@@ -18,18 +18,44 @@ This repository mirrors the free plugin published on WordPress.org as [`hide-my-
 | Documentation | [wpghost.com/kb](https://wpghost.com/kb/) |
 | Websites | [wpghost.com](https://wpghost.com) and [hidemywpghost.com](https://hidemywpghost.com) |
 
-## What problems WP Ghost helps with
+## How WP Ghost prevents attacks
 
-| Problem | What to use in WP Ghost |
-|---|---|
-| Repeated failed logins | Brute Force protection: attempt limits and lockout durations |
-| Bots requesting `wp-login.php` | A custom login URL, with the default address blocked |
-| Visible plugin folders in page source | Paths Security: changed public paths in your site's HTML |
-| Suspicious requests | The 2026 Ghost Firewall, which filters supported attack patterns |
-| Unclear security settings | Security Check and its prioritized task list |
-| Repeated WooCommerce payment attempts | Checkout attempt limits for each IP address |
+WP Ghost is a hack-prevention plugin. Most WordPress hacks start with a bot scan that looks for `/wp-login.php`, `/wp-admin` and known plugin folders, then aims an exploit at what it finds. WP Ghost works on three layers:
 
-WP Ghost focuses on attack prevention and WordPress hardening. It doesn't remove malware from an infected site, so keep WordPress and plugins updated, keep backups, and use a malware scanner when you need to check for infected files.
+| Layer | What it does | Plan |
+|---|---|---|
+| Architecture (Paths Security) | Changes 30+ default paths and plugin and theme names, so a scan finds no WordPress target; the old paths can return a 404 | Free |
+| Filtering (2026 Ghost Firewall) | Rejects exploit requests in URLs, forms, comments, `admin-ajax.php`, the REST API and file uploads before they reach your plugins or database | Free |
+| Intelligence (IP block automation) | Bans an IP address that keeps triggering firewall rules or probing secured paths | Premium |
+
+## Attacks and problems WP Ghost handles
+
+| Attack or problem | How WP Ghost handles it | Plan |
+|---|---|---|
+| Bots fingerprint the site as WordPress from `/wp-admin`, `/wp-login.php` and `/wp-content/plugins/` | Paths Security changes those paths in the site's HTML and can block the defaults | Free |
+| Scanners match plugin and theme folder names to known vulnerabilities before a patch is out | Plugin and theme names are changed in the source code, so the scan doesn't match the site | Free |
+| Version numbers, generator tags and HTML comments reveal the WordPress setup | Footprint removal strips version tags, generator meta, RSD links and comments | Free |
+| Brute force and credential stuffing on `wp-login.php` | A custom login URL, attempt limits, lockouts, and reCAPTCHA or a Math CAPTCHA | Free |
+| Stolen or phished passwords | 2FA with passkeys (Face ID, Touch ID, Windows Hello), authenticator apps or email codes, required by user role if you choose | Free |
+| SQL injection and cross-site scripting (XSS) | The 2026 Ghost Firewall checks URLs, query strings, form and comment fields, JSON and XML bodies | Free |
+| PHP shells uploaded through a form or a vulnerable plugin | Upload checks block PHP files, double extensions such as `.php.jpg`, PHP code inside images and scripts in SVG files | Free |
+| A sign-up request that tries to make itself administrator | Privilege escalation checks block requests that set an admin role or change core options | Free |
+| XML-RPC brute force and pingback abuse | `xmlrpc.php` can be disabled | Free |
+| User lists scraped through the REST API or `?author=1` | REST API access limited to logged-in users and user enumeration blocked | Free |
+| Probes for `.env`, `.git`, `wp-config.php` or `readme.html` | Firewall checks from the 7G level up, and common files hidden | Free |
+| Folder contents listed in the browser | Directory browsing turned off | Free |
+| Clickjacking and injected scripts | Security headers: Content-Security-Policy, HSTS, X-Frame-Options, X-Content-Type-Options | Free |
+| Theme detector sites and copy-paste of page content | Theme Detectors blocking, and right-click and copy shortcuts disabled | Free |
+| WooCommerce card testing | Checkout and failed payment attempt limits for each IP address | Free |
+| The same IP addresses attacking again and again | Manual IP, User-Agent and referrer blocking; automated IP blocking | Free / Premium |
+| Attack traffic from countries the site doesn't serve | Country blocking (Geo-Security) for the whole site or specific paths | Premium |
+| AI crawlers training on site content | AI Copyright Protection rules for `GPTBot`, `ClaudeBot`, `CCBot` and `Bytespider` | Premium |
+| No record of what was blocked or who logged in | Security Threats Log and User Events Log; unlimited entries, 30-day cloud retention and email alerts in Premium | Free / Premium |
+| Broken CSS or a lost login page after changing paths | Ghost Doctor tests and repairs paths; the Safe URL from the recovery file opens the dashboard | Free |
+| A developer needs temporary admin access | Expiring Temporary Logins and one-time Magic Login links, capped at the creator's permission level | Free |
+| Not knowing which setting to fix first | Security Check with a 0 to 100 score and prioritized tasks; AI Security Explanations in Premium | Free / Premium |
+
+WP Ghost does not scan for malware already on disk. Keep WordPress and plugins updated, keep backups, and pair it with a malware scanner if a site needs cleanup after an infection.
 
 ## How to hide wp-login.php and change WordPress paths
 
