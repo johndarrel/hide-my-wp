@@ -201,10 +201,10 @@ See all <a href="https://wpghost.com/features/">WP Ghost Premium features</a>.
 1. Open **Plugins > Add New** in your WordPress admin area.
 2. Search for **"WP Ghost"**.
 3. Click **Install Now**, then click **Activate**.
-4. Open the **WP Ghost menu** in the left sidebar.
-5. Enter your email address to activate your **free access token**.
-6. Save the recovery file containing your **Safe URL** before changing login paths.
-7. Select a preset on the **Level of Security** screen and run Frontend Check or **Ghost Doctor** to confirm your paths load.
+4. Open the **WP Ghost menu** in the left sidebar. Paths stay at the WordPress defaults until you pick a preset.
+5. Save the recovery file containing your **Safe URL** before changing login paths.
+6. Select a preset on the **Level of Security** screen. When you switch to Lite Mode, add your email and click **Back up & Continue** to activate the free account and back up your custom login path.
+7. Run Frontend Check or **Ghost Doctor** to confirm your paths load.
 
 = Manual installation =
 
@@ -212,7 +212,7 @@ See all <a href="https://wpghost.com/features/">WP Ghost Premium features</a>.
 2. Log in to `/wp-admin` as an Administrator.
 3. Open **Plugins > Add New > Upload Plugin**.
 4. Choose `hide-my-wp.zip` and click **Install Now**.
-5. Click **Activate Plugin** and enter your email address to connect your free token.
+5. Click **Activate Plugin**, then open the **WP Ghost menu**.
 
 = Reporting a security vulnerability =
 
