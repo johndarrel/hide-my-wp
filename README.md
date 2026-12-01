@@ -20,13 +20,12 @@ This repository mirrors the free plugin published on WordPress.org as [`hide-my-
 
 ## How WP Ghost prevents attacks
 
-WP Ghost is a hack-prevention plugin. Most WordPress hacks start with a bot scan that looks for `/wp-login.php`, `/wp-admin` and known plugin folders, then aims an exploit at what it finds. WP Ghost works on three layers:
+WP Ghost is a hack-prevention plugin. Most WordPress hacks start with a bot scan that looks for `/wp-login.php`, `/wp-admin` and known plugin folders, then aims an exploit at what it finds. The free plugin works on two layers:
 
 | Layer | What it does |
 |---|---|
 | Architecture (Paths Security) | Changes 30+ default paths and plugin and theme names, so a scan finds no WordPress target; the old paths can return a 404 |
 | Filtering (2026 Ghost Firewall) | Rejects exploit requests in URLs, forms, comments, `admin-ajax.php`, the REST API and file uploads before they reach your plugins or database |
-| Intelligence (IP block automation) | Bans an IP address that keeps triggering firewall rules or probing secured paths (Premium) |
 
 ## Attacks and problems WP Ghost handles
 
@@ -47,13 +46,11 @@ WP Ghost is a hack-prevention plugin. Most WordPress hacks start with a bot scan
 | Clickjacking and injected scripts | Security headers: Content-Security-Policy, HSTS, X-Frame-Options, X-Content-Type-Options |
 | Theme detector sites and copy-paste of page content | Theme Detectors blocking, and right-click and copy shortcuts disabled |
 | WooCommerce card testing | Checkout and failed payment attempt limits for each IP address |
-| The same IP addresses attacking again and again | Manual IP, User-Agent and referrer blocking; automated IP blocking in Premium |
-| Attack traffic from countries the site doesn't serve | Country blocking (Geo-Security) for the whole site or specific paths (Premium) |
-| AI crawlers training on site content | AI Copyright Protection rules for `GPTBot`, `ClaudeBot`, `CCBot` and `Bytespider` (Premium) |
-| No record of what was blocked or who logged in | Security Threats Log and User Events Log; unlimited entries, 30-day cloud retention and email alerts in Premium |
+| The same IP addresses attacking again and again | IP, User-Agent and referrer blocking |
+| No record of what was blocked or who logged in | Security Threats Log and User Events Log |
 | Broken CSS or a lost login page after changing paths | Ghost Doctor tests and repairs paths; the Safe URL from the recovery file opens the dashboard |
 | A developer needs temporary admin access | Expiring Temporary Logins and one-time Magic Login links, capped at the creator's permission level |
-| Not knowing which setting to fix first | Security Check with a 0 to 100 score and prioritized tasks; AI Security Explanations in Premium |
+| Not knowing which setting to fix first | Security Check with a 0 to 100 score and prioritized tasks |
 
 WP Ghost does not scan for malware already on disk. Keep WordPress and plugins updated, keep backups, and pair it with a malware scanner if a site needs cleanup after an infection.
 
@@ -132,33 +129,9 @@ Read the [Ghost Doctor guide](https://wpghost.com/kb/ghost-doctor/) and the [tro
 | Footprint removal | WordPress version numbers and generator tags removed; source map references and HTML comments stripped; `?author=1` queries and unauthenticated REST API user enumeration blocked |
 | Tools | Ghost Doctor; Security Check task list; Text & URL Mapping; one-click login from Softaculous and aaPanel WP Toolkit |
 
-## Free and Premium
+## Security Check
 
-| Feature | Free | Premium |
-|---|---|---|
-| Paths Security and the 3 free presets (Minimal, Lite Mode + Firewall, Lite Mode + Firewall + Brute Force + Logs + 2FA) | Yes | Yes |
-| 2026 Ghost Firewall and the other 4 levels | Yes | Yes |
-| Brute Force protection, CAPTCHA and checkout limits | Yes | Yes |
-| 2FA, Passkeys, Temporary Logins and Magic Login | Yes | Yes |
-| Security Check with a 0 to 100 score | Yes | Yes |
-| Ghost Mode preset (all path changes, hidden file extensions, full footprint removal) | No | Yes |
-| AI Security Explanations (monthly allowance) | No | Yes |
-| Automated IP blocking after repeated firewall or Brute Force blocks | No | Yes |
-| AI Copyright Protection (crawler rules for `GPTBot`, `ClaudeBot`, `PerplexityBot`, `CCBot`, `Bytespider`) | No | Yes |
-| Unlimited log entries with filters, search and CSV export | No | Yes |
-| 30-day cloud event retention | No | Yes |
-| Email alert when Brute Force blocks an IP (Events Log on, at most one every 6 hours) | No | Yes |
-| Country blocking (Geo-Security) for the site or specific paths | No | Yes |
-| File extension hiding for `.php`, `.css`, `.js` and `.json` URLs | No | Yes |
-| One-click database prefix rename, file permission repair and SALT key regeneration | No | Yes |
-
-PerplexityBot supports AI search discovery, not foundation model training. Blocking it can limit how your site appears in that service. See all [WP Ghost Premium features](https://wpghost.com/features/).
-
-## Security Check and AI Security Explanations
-
-Security Check runs locally and gives a free score from 0 to 100 with prioritized tasks. AI Security Explanations, a Premium feature, turns those findings into one instruction per finding for your configuration.
-
-Only the Security Check findings and six setup fields are sent: server type, config writability, rewrite presence, cache plugin presence, security mode and mapped file count. Page content, user records, passwords and database rows are not part of that request.
+Security Check runs locally and gives a free score from 0 to 100 with prioritized tasks, grouped into action bands such as "worth fixing this week".
 
 ## Install
 
@@ -201,7 +174,7 @@ The full list is in the [compatibility guide](https://wpghost.com/kb/wp-ghost-co
 WP Ghost can change and hide default WordPress paths such as `wp-login.php`, filters requests with a firewall, limits brute force logins, adds 2FA and lists hardening tasks in Security Check.
 
 ### Is WP Ghost free?
-Yes. The free WP Ghost plugin on WordPress.org includes Paths Security, the 2026 Ghost Firewall, Brute Force protection, 2FA and Security Check; Premium adds features such as automated IP blocking and cloud event retention.
+Yes. The free WP Ghost plugin on WordPress.org includes Paths Security, the 2026 Ghost Firewall, Brute Force protection, 2FA and Security Check.
 
 ### Does the free version include a WordPress firewall?
 Yes. The free WP Ghost plugin has all 5 firewall levels, including the 2026 Ghost Firewall, which checks for SQL injection, XSS, PHP uploads, privilege escalation, PHP object injection and SSRF.
