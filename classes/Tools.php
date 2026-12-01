@@ -54,10 +54,16 @@ class HMWP_Classes_Tools {
 		// Load multilanguage
 		add_action( "init", array( $this, 'loadMultilanguage' ) );
 
-		// Check and download the GeoIP Database
+		// Download the GeoIP Database in the background
+		add_action( 'hmwp_geoip_download_event', function () {
+			HMWP_Classes_ObjController::getClass( 'HMWP_Models_Geoip_GeoLocator' )->downloadDatabase();
+		} );
+
+		// After a plugin update, the database is downloaded by WP-Cron
 		if ( get_transient( 'hmwp_geoip_download' ) ) {
 			add_action( 'init', function () {
-				HMWP_Classes_ObjController::getClass( 'HMWP_Models_Geoip_GeoLocator' )->downloadDatabase();
+				delete_transient( 'hmwp_geoip_download' );
+				HMWP_Classes_ObjController::getClass( 'HMWP_Models_Geoip_GeoLocator' )->scheduleDownload();
 			} );
 		}
 
@@ -68,6 +74,9 @@ class HMWP_Classes_Tools {
 			self::updateDatabase();
 
 			// Add setting link in plugin
+			// Warn that deactivating resets the settings and custom paths
+			add_action( 'admin_footer-plugins.php', array( $this, 'hookDeactivateWarning' ) );
+
 			add_filter( 'plugin_action_links_' . HMWP_BASENAME, array( $this, 'hookActionlink' ) );
 			add_filter( 'network_admin_plugin_action_links_' . HMWP_BASENAME, array( $this, 'hookActionlink' ) );
 
@@ -77,7 +86,7 @@ class HMWP_Classes_Tools {
 
 		// Add the required options for the remote calls
 		add_filter( 'puc_request_info_options-hide-my-wp', array( $this, 'add_remote_options' ) );
-		add_filter( 'hmwp_wpcall_options', array( $this, 'add_remote_options' ) );
+		add_filter( 'hmwp_wpcall_options', array( $this, 'add_remote_options' ), 10, 2 );
 
 	}
 
@@ -109,6 +118,7 @@ class HMWP_Classes_Tools {
 			//--
 			'api_token'                      => false,
 			'hmwp_token'                     => false,
+			'hmwp_connect_banner'            => 0,
 			//--
 			'hmwp_valid'                     => 1,
 			'hmwp_expires'                   => 0,
@@ -167,6 +177,9 @@ class HMWP_Classes_Tools {
 			'banlist_user_agent'             => array(),
 			'banlist_referrer'               => array(),
 			'block_ai_bots'                  => 0,
+			'hmwp_bot_throttle'              => 0,
+			'hmwp_bot_throttle_limit'        => 5,
+			'hmwp_bot_throttle_retry'        => 120,
 
 			//-- Brute Force
 			'hmwp_bruteforce'                => 0,
@@ -310,7 +323,6 @@ class HMWP_Classes_Tools {
 			'hmwp_disable_drag_drop_message'     => false,
 
 			//--
-			'hmwp_disable_screen_capture'        => 0,
 			'hmwp_file_cache'                    => 0,
 			'hmwp_url_mapping'                   => wp_json_encode( array() ),
 			'hmwp_mapping_classes'               => 1,
@@ -390,13 +402,12 @@ class HMWP_Classes_Tools {
 			//--secure headers
 			'hmwp_sqlinjection'              => 0,
 			'hmwp_sqlinjection_location'     => 'onload',
-			'hmwp_sqlinjection_level'        => 4,
+			'hmwp_sqlinjection_level'        => 5,
 			'hmwp_security_header'           => 0,
 			'hmwp_hide_unsafe_headers'       => 0,
 			'hmwp_security_headers'          => array(
 				"Strict-Transport-Security" => "max-age=15768000;includeSubdomains",
 				"Content-Security-Policy"   => "object-src 'none'",
-				"X-XSS-Protection"          => "1; mode=block",
 			),
 			//--
 			'hmwp_detectors_block'           => 0,
@@ -410,6 +421,8 @@ class HMWP_Classes_Tools {
 				'wp-config-sample.php',
 				'readme.html',
 				'readme.txt',
+				'changelog.txt',
+				'changelog.md',
 				'install.php',
 				'license.txt',
 				'php.ini',
@@ -578,16 +591,83 @@ class HMWP_Classes_Tools {
 	 * @return void
 	 */
 	private static function updateDatabase() {
+		// Read before anything below saves the options: a website that never saved the firewall level
+		$keep_8g   = false;
+		$multisite = ( self::isMultisites() && defined( 'BLOG_ID_CURRENT_SITE' ) );
+		$first_run = false;
+		if ( self::$options['hmwp_ver'] < HMWP_VERSION_ID ) {
+			$saved   = json_decode( (string) ( $multisite ? get_blog_option( BLOG_ID_CURRENT_SITE, HMWP_OPTION ) : get_option( HMWP_OPTION ) ), true );
+			$keep_8g = ( is_array( $saved ) && ! isset( $saved['hmwp_sqlinjection_level'] ) );
+			// No saved version yet: the plugin never ran its update step on this website
+			$first_run = ( ! is_array( $saved ) || empty( $saved['hmwp_ver'] ) );
+		}
+
+		// X-XSS-Protection is deprecated and can open XSS holes, stop sending it (any version, re-packs included)
+		if ( isset( self::$options['hmwp_security_headers'] ) && is_array( self::$options['hmwp_security_headers'] ) && isset( self::$options['hmwp_security_headers']['X-XSS-Protection'] ) ) {
+			unset( self::$options['hmwp_security_headers']['X-XSS-Protection'] );
+			self::saveOptions();
+			// Rebuild the config file rules on the next admin page
+			set_transient( 'hmwp_update', 1 );
+		}
+
+		// The help links moved to wpghost.com; older installs saved the old website (any version, re-packs included)
+		if ( isset( self::$options['hmwp_plugin_website'] ) && preg_match( '#^https?://(www\.)?hidemywpghost\.com/?$#i', (string) self::$options['hmwp_plugin_website'] ) ) {
+			self::$options['hmwp_plugin_website'] = 'https://wpghost.com';
+			self::saveOptions();
+		}
+
+		// Drop the file fallbacks saved from broken links, like a quote or a backslash in the address (any version, re-packs included)
+		if ( ! empty( self::$options['file_mappings'] ) && is_array( self::$options['file_mappings'] ) ) {
+			$mappings = array_filter( self::$options['file_mappings'], array( 'HMWP_Classes_Tools', 'isCleanUrlPath' ) );
+			if ( count( $mappings ) <> count( self::$options['file_mappings'] ) ) {
+				self::saveOptions( 'file_mappings', $mappings );
+			}
+		}
+
+		// Minimal firewall strength moves to Medium once, Minimal stays available in the Firewall settings
+		if ( ! isset( self::$options['hmwp_fw_min_upgraded'] ) ) {
+			$raise = ( isset( self::$options['hmwp_sqlinjection_level'] ) && (int) self::$options['hmwp_sqlinjection_level'] === 1 );
+
+			if ( $raise ) {
+				self::$options['hmwp_sqlinjection_level'] = 2;
+				// Rebuild the config file rules on the next admin page and tell the admin once
+				set_transient( 'hmwp_update', 1 );
+				if ( ! empty( self::$options['hmwp_sqlinjection'] ) ) {
+					set_transient( 'hmwp_fw_medium', 1, WEEK_IN_SECONDS );
+				}
+			}
+
+			self::saveOptions( 'hmwp_fw_min_upgraded', (int) $raise );
+
+			// The last confirmed settings follow, so Restore Settings doesn't bring Minimal back
+			$safe = json_decode( (string) ( $multisite ? get_blog_option( BLOG_ID_CURRENT_SITE, HMWP_OPTION_SAFE ) : get_option( HMWP_OPTION_SAFE ) ), true );
+			if ( is_array( $safe ) && ! empty( $safe ) ) {
+				$safe['hmwp_fw_min_upgraded'] = (int) $raise;
+				if ( isset( $safe['hmwp_sqlinjection_level'] ) && (int) $safe['hmwp_sqlinjection_level'] === 1 ) {
+					$safe['hmwp_sqlinjection_level'] = 2;
+				}
+				if ( $multisite ) {
+					update_blog_option( BLOG_ID_CURRENT_SITE, HMWP_OPTION_SAFE, wp_json_encode( $safe ) );
+				} else {
+					update_option( HMWP_OPTION_SAFE, wp_json_encode( $safe ) );
+				}
+			}
+		}
+
 		// Check if the plugin version is updated
 		if ( self::$options['hmwp_ver'] < HMWP_VERSION_ID ) {
 
-			// Upgrade from Old Version if hmwp_options exist in the database
+			// Settings of the old Lite plugin (hmw_ prefix), left in the database
 			if ( get_option( 'hmw_options_safe' ) ) {
-				$options = json_decode( get_option( 'hmw_options_safe' ), true );
-				// If options are not empty, migrate them to the new format
-				if ( ! empty( $options ) ) {
-					foreach ( $options as $key => $value ) {
-						self::$options[ str_replace( 'hmw_', 'hmwp_', $key ) ] = $value;
+				// Import them on the first run only, never over settings saved in the current format
+				if ( $first_run ) {
+					$old_options = json_decode( get_option( 'hmw_options_safe' ), true );
+					if ( ! empty( $old_options ) && is_array( $old_options ) ) {
+						foreach ( $old_options as $key => $value ) {
+							if ( $key <> 'hmw_ver' ) {
+								self::$options[ str_replace( 'hmw_', 'hmwp_', $key ) ] = $value;
+							}
+						}
 					}
 				}
 
@@ -644,7 +724,6 @@ class HMWP_Classes_Tools {
 					self::$options['hmwp_security_headers'] = array(
 						"Strict-Transport-Security" => "max-age=63072000",
 						"Content-Security-Policy"   => "object-src 'none'",
-						"X-XSS-Protection"          => "1; mode=block",
 					);
 				}
 			}
@@ -674,13 +753,33 @@ class HMWP_Classes_Tools {
 
 			}
 
+			// Websites that never saved the firewall level keep 8G, the 2026 Ghost Firewall default is for new installs
+			if ( $keep_8g ) {
+				self::$options['hmwp_sqlinjection_level'] = 4;
+			}
+
+			// Plugin changelog files give away versions like readme.txt does: hide them wherever readme.txt is hidden
+			if ( isset( self::$options['hmwp_hide_commonfiles_files'] ) && is_array( self::$options['hmwp_hide_commonfiles_files'] ) && in_array( 'readme.txt', self::$options['hmwp_hide_commonfiles_files'], true ) ) {
+				foreach ( array( 'changelog.txt', 'changelog.md' ) as $file ) {
+					if ( ! in_array( $file, self::$options['hmwp_hide_commonfiles_files'], true ) ) {
+						self::$options['hmwp_hide_commonfiles_files'][] = $file;
+					}
+				}
+			}
+
 			// Download the Geo Country database
 			if ( self::$options['hmwp_geoblock'] || self::$options['hmwp_threats_log'] || self::$options['hmwp_activity_log'] ) {
 				set_transient( 'hmwp_geoip_download', 1 );
 			}
 
+			// Older versions gave a page named "login" the custom login address; Yoast keeps it until rebuilt
+			set_transient( 'hmwp_refresh_login_page', 1, DAY_IN_SECONDS );
+
 			// Update the login paths on Cloud when the plugin is updated
 			self::sendLoginPathsApi();
+
+			// Rebuild the config file rules on the next admin page, so new firewall rules reach the server
+			set_transient( 'hmwp_update', 1 );
 
 			// Set the current version ID
 			self::$options['hmwp_ver'] = HMWP_VERSION_ID;
@@ -703,6 +802,27 @@ class HMWP_Classes_Tools {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Get the saved Text Mapping, ready to apply on the content.
+	 *
+	 * @return array|null The from and to lists
+	 */
+	public static function getTextMapping() {
+		$mapping = json_decode( self::getOption( 'hmwp_text_mapping' ), true );
+
+		if ( ! empty( $mapping['from'] ) && ! in_array( 'wp-embed-responsive', $mapping['from'], true ) ) {
+			$index = array_search( 'wp-embed', $mapping['from'], true );
+
+			// Bootstrap 3 and 4 set overflow:hidden on .embed-responsive, so the body class needs its own name.
+			if ( $index !== false && isset( $mapping['to'][ $index ] ) && $mapping['to'][ $index ] === 'embed' ) {
+				array_unshift( $mapping['from'], 'wp-embed-responsive' );
+				array_unshift( $mapping['to'], 'embed-fluid' );
+			}
+		}
+
+		return $mapping;
 	}
 
 	/**
@@ -842,6 +962,35 @@ class HMWP_Classes_Tools {
 	}
 
 	/**
+	 * Ask for confirmation before deactivating, as it resets the settings to default
+	 *
+	 * @return void
+	 */
+	public function hookDeactivateWarning() {
+		// Nothing to lose when the plugin runs on its default settings
+		if ( self::getOption( 'hmwp_mode' ) == 'default' ) {
+			return;
+		}
+
+		/* translators: %s: Plugin name. */
+		$message = sprintf( __( 'Deactivating %s resets its settings and custom paths to default. Deactivate anyway?', 'hide-my-wp' ), self::getOption( 'hmwp_plugin_name' ) );
+
+		if ( HMWP_CLASS_CTA ) {
+			$message = __( 'Moving to Premium? Upload it over this plugin instead, so your settings stay.', 'hide-my-wp' ) . "\n\n" . $message;
+		}
+		?>
+		<script>
+			document.addEventListener('click', function (e) {
+				var link = e.target.closest ? e.target.closest('tr[data-plugin=<?php echo wp_json_encode( HMWP_BASENAME ); ?>] .deactivate a') : null;
+				if (link && !window.confirm(<?php echo wp_json_encode( $message, JSON_HEX_TAG ); ?>)) {
+					e.preventDefault();
+				}
+			});
+		</script>
+		<?php
+	}
+
+	/**
 	 * Add a link to settings in the plugin list
 	 *
 	 * @param  array  $links
@@ -957,6 +1106,39 @@ class HMWP_Classes_Tools {
 		// /wp-login.php, /xmlrpc.php, etc. to skip the firewall.
 		if ( HMWP_Classes_Tools::getValue( 'rest_route' ) <> '' ) {
 			if ( $path == '/' || preg_match( '#/index\.php$#', $path ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * MCP sign-in for AI assistants: OAuth authorize with PKCE, as the MCP spec requires
+	 *
+	 * @return bool
+	 */
+	public static function isMcpAuthorizeRequest() {
+		return self::getValue( 'response_type' ) == 'code' && self::getValue( 'client_id' ) && self::getValue( 'code_challenge' ) && self::getValue( 'code_challenge_method' ) == 'S256';
+	}
+
+	/**
+	 * MCP server path on the REST API (WordPress MCP Adapter, AI Engine, WordPress MCP and similar).
+	 * The MCP endpoint checks access itself; clients first call it without a token to find the sign-in.
+	 *
+	 * @param string $url Request path
+	 *
+	 * @return bool
+	 */
+	public static function isMcpRestRequest( $url ) {
+		// No dot segments, so /wp-json/mcp/../wp/v2/users can't use the exception
+		if ( preg_match( '#/\.{1,2}(/|$)#', str_replace( '\\', '/', rawurldecode( rawurldecode( (string) $url ) ) ) ) ) {
+			return false;
+		}
+
+		$prefixes = array_unique( array( 'wp-json', self::getOption( 'hmwp_wp-json' ) ) );
+		foreach ( $prefixes as $prefix ) {
+			if ( $prefix && preg_match( '#^' . preg_quote( home_url( $prefix, 'relative' ), '#' ) . '/(?:[a-z0-9_-]+/)*(mcp|wpmcp)(/|$)#i', $url ) ) {
 				return true;
 			}
 		}
@@ -1224,7 +1406,8 @@ class HMWP_Classes_Tools {
 
 			// Fix the root path on Multisite
 			$document_root_fix = str_replace( '\\', '/', realpath( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			$slashed_home      = trailingslashit( get_option( 'home' ) );
+			// A subsite's home holds its site path, not a folder: use the main site's home
+			$slashed_home      = trailingslashit( defined( 'BLOG_ID_CURRENT_SITE' ) ? get_blog_option( BLOG_ID_CURRENT_SITE, 'home' ) : get_option( 'home' ) );
 			$base              = wp_parse_url( $slashed_home, PHP_URL_PATH );
 			$root_path         = ('' === $document_root_fix || 0 === strpos( $root_path, $document_root_fix )) ? $document_root_fix . $base : get_home_path();
 
@@ -1346,7 +1529,7 @@ class HMWP_Classes_Tools {
 			if ( $keep_newlines === false ) {
 
 				// Validate the param based on its type
-				if ( in_array( $key, array( 'hmwp_email_address', 'email', 'user_email', 'hmwp_email', 'whitelist_ip', 'banlist_ip', 'log', 'ip' ) ) ) {
+				if ( in_array( $key, array( 'hmwp_email_address', 'email', 'user_email', 'hmwp_email', 'hmwp_notification_email', 'whitelist_ip', 'banlist_ip', 'log', 'ip' ) ) ) {
 					// Validate email address, logs and ip addresses
 					$ret = preg_replace( '/[^A-Za-z0-9-_.+*#:~@\!\'\/]/', '', $ret );
 				} elseif ( strpos( $key , '_message') !== false || in_array( $key, array_keys( HMWP_Classes_ObjController::getClass( 'HMWP_Models_Translate' )->getStrings() ) ) ) {
@@ -1447,7 +1630,8 @@ class HMWP_Classes_Tools {
 		if ( ! empty( $params ) ) {
 			foreach ( $params as $key => $value ) {
 				if ( $key <> '' ) {
-					$parameters .= ( $parameters == "" ? "" : "&" ) . $key . "=" . $value;
+					// Encode the value: a + or a quote must reach the server as sent
+					$parameters .= ( $parameters == "" ? "" : "&" ) . $key . "=" . ( is_scalar( $value ) ? rawurlencode( (string) $value ) : '' );
 				}
 			}
 
@@ -1490,15 +1674,56 @@ class HMWP_Classes_Tools {
 	}
 
 	/**
+	 * Whether a URL points at the account server (or the AI endpoint, which a
+	 * staging site may move with the hmwp_ai_api filter).
+	 *
+	 * @param  string  $url  The request URL.
+	 *
+	 * @return bool
+	 */
+	public static function isAccountUrl( $url ) {
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		if ( $host === '' ) {
+			return false;
+		}
+
+		$trusted = array( _HMWP_API_SITE_, _HMWP_ACCOUNT_SITE_, apply_filters( 'hmwp_ai_api', _HMWP_API_SITE_ ) );
+		foreach ( $trusted as $site ) {
+			if ( $host === strtolower( (string) wp_parse_url( $site, PHP_URL_HOST ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Merge and set default remote options.
 	 *
 	 * @param  array  $options  Custom options to merge with the default remote options.
 	 *
 	 * @return array The merged options array.
 	 */
-	public function add_remote_options( $options ) {
-		return array_replace_recursive( array(
+	public function add_remote_options( $options, $url = null ) {
+
+		// The licence and account tokens only go to the account server. Third
+		// party calls (e.g. the QUIC.cloud IP list) get the old defaults and no
+		// headers. The update checker passes no URL; it only calls the account server.
+		if ( $url !== null && ! self::isAccountUrl( $url ) ) {
+			return array_replace_recursive( array(
 				'sslverify' => _HMWP_CHECK_SSL_,
+				'method'    => 'GET',
+				'timeout'   => 10,
+			), $options );
+		}
+
+		return array_replace_recursive( array(
+				// Always verify the account server's certificate. This used to follow
+				// whether this site runs on HTTPS, which says nothing about the remote
+				// server: on an HTTP-only site anyone on the network path could answer
+				// for the account server, and its replies set plugin options and the
+				// update download URL.
+				'sslverify' => true,
 				'method'    => 'GET',
 				'timeout'   => 10,
 				'headers'   => array(
@@ -1522,7 +1747,7 @@ class HMWP_Classes_Tools {
 	 */
 	public static function hmwp_wpcall( $url, $params, $options ) {
 		// Apply filters to the options array before making the request
-		$options = apply_filters( 'hmwp_wpcall_options', $options );
+		$options = apply_filters( 'hmwp_wpcall_options', $options, $url );
 
 		if ( $options['method'] == 'POST' ) {
 			// Check if the method is POST and handle accordingly
@@ -1549,19 +1774,27 @@ class HMWP_Classes_Tools {
 	 * Perform a local HTTP GET request with specific options.
 	 *
 	 * @param  string  $url  The URL to be requested.
-	 * @param  array  $options  Additional options for the HTTP request. Defaults include 'sslverify' as false and 'timeout' as 10 seconds.
+	 * @param  array  $options  Additional options for the HTTP request. Defaults include 'sslverify' as true and 'timeout' as 10 seconds. A loopback self-call retries unverified if the server can't validate its own certificate.
 	 *
 	 * @return array|WP_Error    The response received from the HTTP request or a WP_Error object in case of an error.
 	 */
 	public static function hmwp_localcall( $url, $options = array() ) {
-		// Predefined options with default values for SSL verification and request timeout
+		// Verify the SSL certificate by default
 		$options = array_merge( array(
-			'sslverify' => false, // Disable SSL verification by default
-			'timeout'   => 10,    // Set timeout to 10 seconds by default
+			'sslverify' => true,
+			'timeout'   => 10,
 		), $options );
 
 		// Perform a GET request using the WordPress HTTP API with the provided options
 		$response = wp_remote_get( $url, $options );
+
+		// A call to the website's own address may retry without SSL verification when the server
+		// can't validate its own certificate on loopback. An external URL is always verified.
+		if ( is_wp_error( $response ) && ! empty( $options['sslverify'] ) &&
+		     wp_parse_url( $url, PHP_URL_HOST ) === wp_parse_url( home_url(), PHP_URL_HOST ) ) {
+			$options['sslverify'] = false;
+			$response = wp_remote_get( $url, $options );
+		}
 
 		// Check if the response has an error
 		if ( is_wp_error( $response ) ) {
@@ -1643,9 +1876,9 @@ class HMWP_Classes_Tools {
 		global $is_apache;
 
 		// Check if custom server type is defined in options
-		if ( HMWP_Classes_Tools::getOption( 'hmwp_server_type' ) <> 'auto' ) {
+		if ( self::getRulesServerType() <> 'auto' ) {
 			// Return true if the custom server type matches Apache or similar types
-			return in_array( HMWP_Classes_Tools::getOption( 'hmwp_server_type' ), array(
+			return in_array( self::getRulesServerType(), array(
 				'apache',
 				'litespeed',
 				'siteground'
@@ -1694,8 +1927,8 @@ class HMWP_Classes_Tools {
 	public static function isLitespeed() {
 		$litespeed = false;
 		// Check if server type is custom defined in the options and matches LiteSpeed
-		if ( HMWP_Classes_Tools::getOption( 'hmwp_server_type' ) <> 'auto' ) {
-			return ( HMWP_Classes_Tools::getOption( 'hmwp_server_type' ) == 'litespeed' );
+		if ( self::getRulesServerType() <> 'auto' ) {
+			return ( self::getRulesServerType() == 'litespeed' );
 		}
 		// Check if server type is custom defined as a constant and matches LiteSpeed
 		if ( defined( 'HMWP_SERVER_TYPE' ) && strtolower( HMWP_SERVER_TYPE ) == 'litespeed' ) {
@@ -1786,8 +2019,8 @@ class HMWP_Classes_Tools {
 		global $is_nginx;
 
 		// Check if a custom-defined server type matches Nginx
-		if ( HMWP_Classes_Tools::getOption( 'hmwp_server_type' ) <> 'auto' ) {
-			if ( HMWP_Classes_Tools::getOption( 'hmwp_server_type' ) == 'nginx' ) {
+		if ( self::getRulesServerType() <> 'auto' ) {
+			if ( self::getRulesServerType() == 'nginx' ) {
 				return true;
 			}
 		}
@@ -1805,6 +2038,94 @@ class HMWP_Classes_Tools {
 	}
 
 	/**
+	 * Get the server the request runs on when it does not fit the selected Server Type.
+	 *
+	 * @return string Apache, LiteSpeed, Nginx or IIS. Empty when they fit or the server is not sure.
+	 */
+	public static function getServerMismatch() {
+		$type = HMWP_Classes_Tools::getOption( 'hmwp_server_type' );
+		$soft = isset( $_SERVER['SERVER_SOFTWARE'] ) ? strtolower( (string) $_SERVER['SERVER_SOFTWARE'] ) : ''; //phpcs:ignore
+
+		// Only the plain server choices and WP Engine are checked. Hosting presets can mix servers.
+		$selected = array(
+			'apache'     => 'htaccess',
+			'litespeed'  => 'htaccess',
+			'siteground' => 'htaccess',
+			'nginx'      => 'nginx',
+			'cloudpanel' => 'nginx',
+			'iis'        => 'iis',
+			'wpengine'   => 'wpengine',
+		);
+
+		if ( $soft === '' || ! isset( $selected[ $type ] ) ) {
+			return '';
+		}
+
+		// WP Engine sets its own server values on every request
+		if ( $type === 'wpengine' && ( isset( $_SERVER['IS_WPE'] ) || isset( $_SERVER['HTTP_X_WPE_SSL'] ) || isset( $_SERVER['HTTP_X_WPENGINE_PHP_VERSION'] ) ) ) { //phpcs:ignore
+			return '';
+		}
+
+		$found = array();
+		$names = array(
+			'litespeed'     => array( 'LiteSpeed', 'htaccess' ),
+			'apache'        => array( 'Apache', 'htaccess' ),
+			'nginx'         => array( 'Nginx', 'nginx' ),
+			'microsoft-iis' => array( 'IIS', 'iis' ),
+		);
+		foreach ( $names as $key => $server ) {
+			if ( strpos( $soft, $key ) !== false ) {
+				$found[ $server[0] ] = $server[1];
+			}
+		}
+
+		// Sure only when the server names one kind, and it is not the selected kind
+		if ( count( array_unique( $found ) ) !== 1 || in_array( $selected[ $type ], $found, true ) ) {
+			return '';
+		}
+
+		$found = array_keys( $found );
+
+		return (string) $found[0];
+	}
+
+	/**
+	 * The Server Type that decides where the rules are written.
+	 * Hosting presets, and a choice the server clearly contradicts, use Autodetect.
+	 *
+	 * @return string
+	 */
+	public static function getRulesServerType() {
+		$type = HMWP_Classes_Tools::getOption( 'hmwp_server_type' );
+
+		// Hosting presets run on Apache or Nginx: detect the server like Autodetect
+		if ( in_array( $type, array( 'local', 'inmotion', 'bitnami', 'godaddy' ), true ) ) {
+			return 'auto';
+		}
+
+		// The server names another kind than the one selected: write the rules for the server that answers
+		if ( self::getServerMismatch() <> '' ) {
+			return 'auto';
+		}
+
+		return $type;
+	}
+
+	/**
+	 * Show the warning when the selected Server Type does not fit the server that answers.
+	 *
+	 * @return void
+	 */
+	public static function showServerMismatch() {
+		if ( $server = self::getServerMismatch() ) {
+			$types = array( 'apache' => 'Apache', 'litespeed' => 'LiteSpeed', 'siteground' => 'SiteGround', 'nginx' => 'Nginx', 'cloudpanel' => 'CloudPanel', 'iis' => 'IIS Windows', 'wpengine' => 'WP Engine' );
+			$type  = self::getOption( 'hmwp_server_type' );
+			/* translators: 1: Detected server name. 2: Selected server type. 3: Opening link HTML. 4: Closing link HTML. */
+			HMWP_Classes_Error::setNotification( wp_kses_post( sprintf( __( 'This website runs on %1$s, but Server Type is set to %2$s. WP Ghost writes its rules for %1$s, so the paths keep working. Set Server Type to Autodetect in %3$sAdvanced > Compatibility%4$s to remove this notice.', 'hide-my-wp' ), '<strong>' . esc_html( $server ) . '</strong>', '<strong>' . esc_html( isset( $types[ $type ] ) ? $types[ $type ] : $type ) . '</strong>', '<a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_advanced&tab=compatibility' ) ) . '" class="text-white" style="text-decoration: underline">', '</a>' ) ), 'danger', false );
+		}
+	}
+
+	/**
 	 * Returns true if server is Wpengine
 	 *
 	 * @return boolean
@@ -1812,8 +2133,8 @@ class HMWP_Classes_Tools {
 	public static function isWpengine() {
 
 		// Check if a custom-defined server type matches WPEngine
-		if ( HMWP_Classes_Tools::getOption( 'hmwp_server_type' ) <> 'auto' ) {
-			return ( HMWP_Classes_Tools::getOption( 'hmwp_server_type' ) == 'wpengine' );
+		if ( self::getRulesServerType() <> 'auto' ) {
+			return ( self::getRulesServerType() == 'wpengine' );
 		}
 
 		// Return true if the custom server type constant matches WPEngine
@@ -1837,6 +2158,22 @@ class HMWP_Classes_Tools {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Returns true if the site itself runs on localhost
+	 *
+	 * @return boolean
+	 */
+	public static function isLocalSite() {
+		static $local = null;
+
+		if ( $local === null ) {
+			$host  = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+			$local = ( in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true ) || substr( $host, - 10 ) === '.localhost' );
+		}
+
+		return (bool) apply_filters( 'hmwp_local_site', $local );
 	}
 
 
@@ -1913,8 +2250,8 @@ class HMWP_Classes_Tools {
 		global $is_IIS, $is_iis7;
 
 		// Check if a custom-defined server type matches IIS Windows
-		if ( HMWP_Classes_Tools::getOption( 'hmwp_server_type' ) <> 'auto' ) {
-			return ( HMWP_Classes_Tools::getOption( 'hmwp_server_type' ) == 'iis' );
+		if ( self::getRulesServerType() <> 'auto' ) {
+			return ( self::getRulesServerType() == 'iis' );
 		}
 
 		// Return true if the custom server type constant matches IIS
@@ -2252,6 +2589,33 @@ class HMWP_Classes_Tools {
 				do_action( 'litespeed_purge_all' );
 			}
 
+			// Page caches keep the HTML with the old paths, empty them too
+			if ( function_exists( 'WP_Optimize' ) && is_object( WP_Optimize() ) && method_exists( WP_Optimize(), 'get_page_cache' ) ) {
+				$wpo = WP_Optimize()->get_page_cache();
+				if ( is_object( $wpo ) && method_exists( $wpo, 'purge' ) ) {
+					$wpo->purge();
+				}
+			}
+			if ( function_exists( 'rocket_clean_domain' ) ) {
+				rocket_clean_domain();
+			}
+			if ( function_exists( 'w3tc_flush_all' ) ) {
+				w3tc_flush_all();
+			}
+			if ( function_exists( 'wp_cache_clear_cache' ) ) {
+				wp_cache_clear_cache();
+			}
+			if ( function_exists( 'sg_cachepress_purge_cache' ) ) {
+				sg_cachepress_purge_cache();
+			}
+			if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
+				autoptimizeCache::clearall();
+			}
+			do_action( 'wpfc_clear_all_cache' );
+			do_action( 'breeze_clear_all_cache' );
+			do_action( 'wphb_clear_page_cache' );
+			do_action( 'cache_enabler_clear_complete_cache' );
+
 			// Redis Object Cache (Till Krüss plugin)
 			if ( function_exists( 'redis_cache_flush' ) ) {
 				redis_cache_flush();
@@ -2296,6 +2660,9 @@ class HMWP_Classes_Tools {
 	public function hmwp_activate() {
 		set_transient( 'hmwp_activate', true );
 
+		// Download the Geo Country database in the background
+		set_transient( 'hmwp_geoip_download', 1 );
+
 		//set restore settings option on plugin activate
 		$lastsafeoptions = self::getOptions( true );
 		if ( isset( $lastsafeoptions['hmwp_mode'] ) && ( $lastsafeoptions['hmwp_mode'] == 'ninja' || $lastsafeoptions['hmwp_mode'] == 'lite' ) ) {
@@ -2329,11 +2696,19 @@ class HMWP_Classes_Tools {
 		//clear the locked ips
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Bruteforce_Database' )->clearBlockedIPs();
 
+		// The flush below must not write the rules back
+		remove_filter( 'rewrite_rules_array', array( $this, 'checkRewriteUpdate' ), 11 );
+
 		//Build the redirect table
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rewrite' )->flushChanges();
 
 		//Delete the compatibility with other plugins
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Compatibility' )->uninstall();
+
+		// Remove the scheduled tasks. They are added again on activation.
+		wp_clear_scheduled_hook( HMWP_CRON );
+		wp_clear_scheduled_hook( HMWP_CRON_ONCE );
+		wp_clear_scheduled_hook( 'hmwp_geoip_download_event' );
 	}
 
 	/**
@@ -2355,6 +2730,9 @@ class HMWP_Classes_Tools {
 				if ( ! HMWP_Classes_Tools::isIIS() ) {
 					//For Nginx and Apache the rules can be inserted separately
 					$rules = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getInjectionRewrite();
+
+					// The firewall rules don't depend on the old paths options
+					$rules .= HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getFirewallRewrite();
 
 					if ( HMWP_Classes_Tools::getOption( 'hmwp_hide_oldpaths' ) || HMWP_Classes_Tools::getOption( 'hmwp_hide_commonfiles' ) ) {
 						$rules .= HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getHideOldPathRewrite();
@@ -2576,6 +2954,79 @@ class HMWP_Classes_Tools {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Check that cleaning the URL takes nothing out of its path
+	 *
+	 * @param  string  $url
+	 *
+	 * @return bool
+	 */
+	public static function isCleanUrlPath( $url ) {
+		if ( ! is_string( $url ) || $url === '' ) {
+			return false;
+		}
+
+		// The server picks the file by its path, the query doesn't count
+		if ( strpos( $url, '?' ) !== false ) {
+			$url = substr( $url, 0, strpos( $url, '?' ) );
+		}
+
+		// Browsers resolve the dot segments before they ask, so a real link has none
+		if ( preg_match( '#/\.\.?(/|$)#', $url ) ) {
+			return false;
+		}
+
+		return ( sanitize_url( $url ) === $url );
+	}
+
+	/**
+	 * Get the path of the current request the way the server reads it
+	 *
+	 * @return string
+	 */
+	public static function getRequestPath() {
+		$path = (string) strtok( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), '?' ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+		// The server decodes the path once before it picks the file
+		return self::getSubsiteRequestPath( untrailingslashit( rawurldecode( $path ) ) );
+	}
+
+	/**
+	 * A subdirectory network serves /site/any/folder/wp-login.php from the root file.
+	 * Read such a request as /site/wp-login.php, so the hidden paths stay hidden on every site.
+	 *
+	 * @param string $path Decoded request path
+	 *
+	 * @return string
+	 */
+	public static function getSubsiteRequestPath( $path ) {
+		if ( ! is_multisite() || ( function_exists( 'is_subdomain_install' ) && is_subdomain_install() ) ) {
+			return $path;
+		}
+
+		// The file that runs, relative to the WordPress root
+		$files = get_included_files();
+		$root  = realpath( ABSPATH );
+		if ( empty( $files[0] ) || ! $root ) {
+			return $path;
+		}
+
+		$root   = trailingslashit( wp_normalize_path( $root ) );
+		$script = wp_normalize_path( $files[0] );
+		if ( strpos( $script, $root ) !== 0 ) {
+			return $path;
+		}
+
+		$tail = '/' . substr( $script, strlen( $root ) );
+		if ( $tail === '/index.php' || strlen( $path ) <= strlen( $tail ) || strcasecmp( substr( $path, - strlen( $tail ) ), $tail ) !== 0 ) {
+			return $path;
+		}
+
+		$site = isset( $GLOBALS['current_blog']->path ) ? (string) $GLOBALS['current_blog']->path : '/';
+
+		return untrailingslashit( $site ) . $tail;
 	}
 
 	public static function searchInString( $haystack, $needles ) {

@@ -362,10 +362,35 @@ class HMWP_Models_ThreatsLog extends HMWP_Models_Firewall_Threats {
 		// Backward compatibility: FW1_ / FW2_ / FW3_ / FW4_ -> FW_
 		$code = preg_replace( '/^FW[0-9]_/', 'FW_', $code );
 
+		// Keep labels for rows logged under the old FW_9G_ codes
+		$code = str_replace( 'FW_9G_', 'FW_GHOST_', (string) $code );
+
 		// Exact overrides (special cases)
 		$exact = array(
 			// XML-RPC is better understood separately than "prohibited URL"
-			'THR_URI_XMLRPC_PROBE' => 'Request to XML-RPC API denied',
+			'THR_URI_XMLRPC_PROBE'   => 'Request to XML-RPC API denied',
+			// 2026 Ghost Firewall request checks
+			'FW_GHOST_ROLE_ESCALATION'  => 'Privilege Escalation',
+			'FW_GHOST_UPLOAD_PHP_SHELL' => 'Malicious File Upload',
+			'FW_GHOST_OBJECT_INJECTION' => 'PHP Object Injection',
+			'FW_GHOST_SSRF'             => 'Server-Side Request Forgery',
+			'FW_GHOST_FIELD_LFI'        => 'File Inclusion Exploits',
+			'FW_GHOST_UA_EXPLOIT_TOOLS' => 'Probing for vulnerable code',
+			'FW_GHOST_UA_FAKE_BROWSER'  => 'Probing for vulnerable code',
+			'FW_GHOST_FIELD_XSS'        => 'Cross-Site Scripting (XSS)',
+			'FW_GHOST_IP_HEADER'        => 'Vulnerability Exploit',
+			'FW_GHOST_QS_PROTO_POLLUTION' => 'Script Injection Attacks',
+			'FW_GHOST_QS_NOSQL_OPERATORS' => 'SQL Injection Attacks',
+			'FW_GHOST_QS_SQLI_CLAUSE'   => 'SQL Injection Attacks',
+			'FW_GHOST_QS_AUTHOR_SQLI'   => 'SQL Injection Attacks',
+			'FW_GHOST_QS_BACKTICK'      => 'Script Injection Attacks',
+			'FW_GHOST_REF_TAGS'         => 'Cross-Site Scripting (XSS)',
+			'FW_GHOST_REST_BATCH'       => 'Vulnerability Exploit',
+			'FW_GHOST_CALLBACK'         => 'Vulnerability Exploit',
+			'FW_GHOST_PACKAGE_URL'      => 'Malicious File Upload',
+			'FW_QS_CLOUD_METADATA'      => 'Server-Side Request Forgery',
+			'FW_QS_MOSCONFIG'           => 'File Inclusion Exploits',
+			'FW_QS_TAG_OPEN'            => 'Cross-Site Scripting (XSS)',
 		);
 		if ( isset( $exact[ $code ] ) ) {
 			return (string) apply_filters( 'hmwp_threats_category_from_code', $exact[ $code ], $code );
@@ -388,6 +413,11 @@ class HMWP_Models_ThreatsLog extends HMWP_Models_Firewall_Threats {
 			if ( strpos( $code, $prefix ) === 0 ) {
 				return (string) apply_filters( 'hmwp_threats_category_from_code', $category, $code );
 			}
+		}
+
+		// A path that climbs folders, in the URL, the query or a form field
+		if ( strpos( $code, 'THR_' ) === 0 && substr( $code, - 18 ) === '_TRAVERSAL_ENCODED' ) {
+			return (string) apply_filters( 'hmwp_threats_category_from_code', 'Directory Traversal Attacks', $code );
 		}
 
 		// Any other THR_ URI indicators default to probing (non-existing PHP, exposed suffixes, odd markers, etc.)
@@ -580,13 +610,13 @@ class HMWP_Models_ThreatsLog extends HMWP_Models_Firewall_Threats {
 		$end   = gmdate( 'd M Y', time() );
 
 		$lines   = array();
-		$lines[] = sprintf( esc_html__( 'Security summary for %1$s', 'hide-my-wp' ), $host );
-		$lines[] = sprintf( esc_html__( 'Week of %1$s to %2$s', 'hide-my-wp' ), $start, $end );
+		$lines[] = sprintf( /* translators: %1$s: site domain */ esc_html__( 'Security summary for %1$s', 'hide-my-wp' ), $host );
+		$lines[] = sprintf( /* translators: %1$s: start date, %2$s: end date */ esc_html__( 'Week of %1$s to %2$s', 'hide-my-wp' ), $start, $end );
 		$lines[] = '';
-		$lines[] = sprintf( esc_html__( 'Threats blocked: %1$d', 'hide-my-wp' ), $blocked );
-		$lines[] = sprintf( esc_html__( 'Threats detected: %1$d', 'hide-my-wp' ), $threats );
-		$lines[] = sprintf( esc_html__( 'Login events recorded: %1$d', 'hide-my-wp' ), $logins );
-		$lines[] = sprintf( esc_html__( 'IP addresses blocked: %1$d', 'hide-my-wp' ), $blockedIps );
+		$lines[] = sprintf( /* translators: %1$d: number of threats */ esc_html__( 'Threats blocked: %1$d', 'hide-my-wp' ), $blocked );
+		$lines[] = sprintf( /* translators: %1$d: number of threats */ esc_html__( 'Threats detected: %1$d', 'hide-my-wp' ), $threats );
+		$lines[] = sprintf( /* translators: %1$d: number of login events */ esc_html__( 'Login events recorded: %1$d', 'hide-my-wp' ), $logins );
+		$lines[] = sprintf( /* translators: %1$d: number of IP addresses */ esc_html__( 'IP addresses blocked: %1$d', 'hide-my-wp' ), $blockedIps );
 
 		if ( ! empty( $top ) ) {
 			$lines[] = '';
@@ -599,16 +629,20 @@ class HMWP_Models_ThreatsLog extends HMWP_Models_Firewall_Threats {
 		}
 
 		$lines[] = '';
-		$lines[] = sprintf( esc_html__( 'See the full log: %1$s', 'hide-my-wp' ), HMWP_Classes_Tools::getSettingsUrl( 'hmwp_log' ) );
+		$lines[] = sprintf( /* translators: %1$s: log page URL */ esc_html__( 'See the full log: %1$s', 'hide-my-wp' ), HMWP_Classes_Tools::getSettingsUrl( 'hmwp_log' ) );
 		$lines[] = '';
-		$lines[] = esc_html__( 'You are receiving this weekly summary from WP Ghost. Turn it off under WP Ghost, Advanced.', 'hide-my-wp' );
+		$lines[] = esc_html__( 'You are receiving this weekly summary from WP Ghost.', 'hide-my-wp' );
+		$lines[] = sprintf( /* translators: %1$s: settings page URL */ esc_html__( 'Turn it off here: %1$s', 'hide-my-wp' ), HMWP_Classes_Tools::getSettingsUrl( 'hmwp_advanced' ) . '&tab=notifications' );
 
 		$to = HMWP_Classes_Tools::getOption( 'hmwp_notification_email' );
 		if ( ! $to || ! is_email( $to ) ) {
 			$to = get_option( 'admin_email' );
 		}
 		if ( $to ) {
-			wp_mail( $to, sprintf( esc_html__( '%1$s: weekly security summary', 'hide-my-wp' ), $host ), implode( "\n", $lines ) );
+			// Keep the domain out of the subject line, which hurts deliverability. Use the site title.
+			$sitename = wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES );
+			$subject  = $sitename ? sprintf( /* translators: %1$s: site title */ esc_html__( '%1$s weekly security summary', 'hide-my-wp' ), $sitename ) : esc_html__( 'Weekly security summary', 'hide-my-wp' );
+			wp_mail( $to, $subject, implode( "\n", $lines ) );
 		}
 	}
 

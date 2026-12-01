@@ -25,6 +25,17 @@ class HMWP_Models_Settings {
 	private $invalid_names;
 
 	/**
+	 * Get the path settings that need validation
+	 *
+	 * @return array
+	 */
+	public function getValidateKeys() {
+		$this->initValidationFields();
+
+		return (array) $this->validate_keys;
+	}
+
+	/**
 	 * Initialize the validation keys and names
 	 *
 	 * @return void
@@ -72,6 +83,10 @@ class HMWP_Models_Settings {
 			'css',
 			'js',
 			'font',
+			'phpmyadmin',
+			'pma',
+			'myadmin',
+			'mysqladmin',
 		) );
 
 	}
@@ -100,6 +115,29 @@ class HMWP_Models_Settings {
 			HMWP_Classes_Error::setNotification( esc_html__( "You can't set both ADMIN and LOGIN with the same name. Please use different names", 'hide-my-wp' ) );
 
 			return;
+		}
+
+		// Two renamed paths can't share the same name, or the rewrites become ambiguous and assets break
+		$path_keys = array(
+			'hmwp_admin_url', 'hmwp_login_url', 'hmwp_activate_url', 'hmwp_lostpassword_url',
+			'hmwp_register_url', 'hmwp_logout_url', 'hmwp_plugin_url', 'hmwp_themes_url',
+			'hmwp_upload_url', 'hmwp_admin-ajax_url', 'hmwp_wp-content_url', 'hmwp_wp-includes_url',
+			'hmwp_author_url',
+		);
+		$seen_paths = array();
+		foreach ( $path_keys as $path_key ) {
+			if ( isset( $params[ $path_key ] ) && trim( (string) $params[ $path_key ] ) <> '' ) {
+				$path_value = strtolower( trim( (string) $params[ $path_key ] ) );
+				if ( isset( $seen_paths[ $path_value ] ) ) {
+					HMWP_Classes_Tools::saveOptions( 'error', true );
+					HMWP_Classes_Tools::saveOptions( 'test_frontend', false );
+					/* translators: 1: Duplicated name wrapped in <strong> tags. */
+					HMWP_Classes_Error::setNotification( wp_kses_post( sprintf( __( "Two custom paths can't use the same name: %1\$s. Please use a different name for each path.", 'hide-my-wp' ), '<strong>' . esc_html( $path_value ) . '</strong>' ) ) );
+
+					return;
+				}
+				$seen_paths[ $path_value ] = $path_key;
+			}
 		}
 
 		// If the selected mode is default, use the default values
@@ -231,11 +269,8 @@ class HMWP_Models_Settings {
 							//Don't check the validation for whitelist URLs
 							if ( isset( $params['hmwp_mode'] ) && $params['hmwp_mode'] <> 'default' ) {
 
-								//check if the name is valid
-								if ( $this->checkValidName( $key, $value ) && $this->checkValidPath( $key, $value ) ) {
-									//Detect Weak Names
-									$this->checkWeakName( $value ); //show weak names
-
+								//check if the name is valid and not weak
+								if ( $this->checkValidName( $key, $value ) && $this->checkValidPath( $key, $value ) && $this->checkWeakName( $key, $value ) ) {
 									HMWP_Classes_Tools::saveOptions( $key, $value );
 								}
 
@@ -259,9 +294,10 @@ class HMWP_Models_Settings {
 	 * @throws Exception
 	 */
 	public function saveRules() {
-		//CLEAR RULES ON DEFAULT
+		// On default mode only the firewall rules stay in the config file, when set to load from it
 		if ( HMWP_Classes_Tools::getOption( 'hmwp_mode' ) == 'default' ) {
-			HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->writeToFile( '', 'HMWP_VULNERABILITY' );
+			$rules = HMWP_Classes_Tools::isIIS() ? '' : HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getFirewallRewrite();
+			HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->writeToFile( $rules, 'HMWP_VULNERABILITY' );
 
 			return;
 		}
@@ -271,6 +307,9 @@ class HMWP_Models_Settings {
 		if ( ! HMWP_Classes_Tools::isIIS() ) {
 			//For Nginx and Apache the rules can be inserted separately
 			$rules = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getInjectionRewrite();
+
+			// The firewall rules don't depend on the old paths options
+			$rules .= HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getFirewallRewrite();
 
 			if ( HMWP_Classes_Tools::getOption( 'hmwp_hide_oldpaths' ) || HMWP_Classes_Tools::getOption( 'hmwp_hide_commonfiles' ) ) {
 				$rules .= HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getHideOldPathRewrite();
@@ -465,6 +504,11 @@ class HMWP_Models_Settings {
 
 			if ( in_array( $key, $this->validate_keys ) ) {
 
+				// A name this site already uses was accepted before: an unchanged save keeps it
+				if ( is_string( $name ) && $name !== '' && $name === HMWP_Classes_Tools::getOption( $key ) ) {
+					return true;
+				}
+
 				// Avoid names that lead to WordPress errors
 				if ( ( $key <> 'hmwp_themes_url' && $name == 'themes' ) || ( $key == 'hmwp_themes_url' && $name == 'assets' ) || ( $key <> 'hmwp_upload_url' && $name == 'uploads' ) || in_array( $name, $this->invalid_names ) ) {
 
@@ -542,8 +586,17 @@ class HMWP_Models_Settings {
 	 *
 	 * @param  string  $name
 	 */
-	public function checkWeakName( $name ) {
-		$invalit_paths = array(
+	public function checkWeakName( $key, $name ) {
+
+		//initialize validation fields
+		$this->initValidationFields();
+
+		//only guard the renamed path keys
+		if ( ! in_array( $key, $this->validate_keys ) ) {
+			return true;
+		}
+
+		$weak_paths = array(
 			'login',
 			'mylogin',
 			'wp-login',
@@ -556,10 +609,14 @@ class HMWP_Models_Settings {
 			'wp-include',
 		);
 
-		if ( in_array( $name, $invalit_paths ) ) {
+		if ( in_array( strtolower( (string) $name ), $weak_paths, true ) ) {
 			/* translators: 1: Weak name wrapped in <strong> tags. */
-			HMWP_Classes_Error::setNotification( wp_kses_post( sprintf( __( 'Weak name detected: %1$s. You need to use another name to increase your website security.', 'hide-my-wp' ), '<strong>' . esc_html( $name ) . '</strong>' ) ) );
+			HMWP_Classes_Error::setNotification( wp_kses_post( sprintf( __( 'Weak name detected: %1$s. Please use a less predictable name to keep the path hidden.', 'hide-my-wp' ), '<strong>' . esc_html( $name ) . '</strong>' ) ) );
+
+			return false;
 		}
+
+		return true;
 	}
 
 	/**
@@ -652,7 +709,10 @@ class HMWP_Models_Settings {
 					do_action( 'hmwp_apply_permalink_changes' );
 
 					if ( $redirect && ! HMWP_Classes_Tools::isNginx() && ! HMWP_Classes_Tools::isCloudPanel() ) {
-						if ( wp_safe_redirect( esc_url_raw( HMWP_Classes_Tools::getSettingsUrl( HMWP_Classes_Tools::getValue( 'page' ) . '&tab=' . HMWP_Classes_Tools::getValue( 'tab' ) ) ) ) ) {
+						// Keep the save confirmation over this redirect, the next page shows it
+						set_transient( 'hmwp_saved_' . get_current_user_id(), HMWP_Classes_Tools::getValue( 'action', 'saved' ), 60 );
+						$tab = HMWP_Classes_Tools::getValue( 'tab' );
+						if ( wp_safe_redirect( esc_url_raw( HMWP_Classes_Tools::getSettingsUrl( HMWP_Classes_Tools::getValue( 'page' ) . ( $tab ? '&tab=' . $tab : '' ) ) ) ) ) {
 							exit;
 						}
 					}

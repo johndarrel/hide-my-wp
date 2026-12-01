@@ -41,6 +41,9 @@ class HMWP_Controllers_Twofactor extends HMWP_Classes_FrontController {
 
 		//Add login & validation hooks
 		add_action( 'wp_login', array( $this, 'hookLogin' ), 10, 2 );
+
+		// XML-RPC never reaches wp_login, so check the second factor on authentication
+		add_filter( 'authenticate', array( $this, 'hookXmlrpcAuthenticate' ), PHP_INT_MAX - 1, 3 );
 		add_action( 'set_auth_cookie', array( $this->model, 'collectAuthCookieTokens' ) );
 		add_action( 'set_logged_in_cookie', array( $this->model, 'collectAuthCookieTokens' ) );
 		add_action( 'init', array( $this->model, 'validateTwoFactor' ) );
@@ -193,10 +196,8 @@ class HMWP_Controllers_Twofactor extends HMWP_Classes_FrontController {
 		}
 
 		// Don't block whitelisted IPs (matches the login flow behavior).
-		if ( isset( $_SERVER['REMOTE_ADDR'] ) ) { // phpcs:ignore WordPress.Security, check isset only
-			if ( HMWP_Classes_ObjController::getClass( 'HMWP_Models_Firewall_Rules' )->isWhitelistedIP( $_SERVER['REMOTE_ADDR'] ) ) { // phpcs:ignore WordPress.Security, filtered in isWhitelistedIP function
-				return;
-			}
+		if ( $this->isWhitelistedVisitor() ) {
+			return;
 		}
 
 		// Only force users in scope that haven't configured 2FA yet.
@@ -240,21 +241,21 @@ class HMWP_Controllers_Twofactor extends HMWP_Classes_FrontController {
 	 */
 	public function hookLogin( $user_login, $user ) {
 
-		if ( isset( $_SERVER['REMOTE_ADDR'] ) ) { // phpcs:ignore WordPress.Security, check isset only
-			$ip = $_SERVER['REMOTE_ADDR']; // phpcs:ignore WordPress.Security, filtered in isWhitelistedIP function
-
-			if ( HMWP_Classes_ObjController::getClass( 'HMWP_Models_Firewall_Rules' )->isWhitelistedIP( $ip ) ) {
-				return;
-			}
-
-			if ( $this->model->isRememberDevice( $user->ID ) ) {
-				return;
-			}
-
-		}
-
 		if ( ! $user ) {
 			$user = wp_get_current_user();
+		}
+
+		if ( $this->isWhitelistedVisitor() ) {
+			return;
+		}
+
+		if ( $this->model->isRememberDevice( $user->ID ) ) {
+			return;
+		}
+
+		// The login form already ran its own second factor (e.g. an email code from a page builder)
+		if ( apply_filters( 'hmwp_2fa_skip_login', false, $user ) ) {
+			return;
 		}
 		/** @var HMWP_Models_Twofactor_Passkey $passkeyService */
 		$passkeyService = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Passkey' );
@@ -273,8 +274,62 @@ class HMWP_Controllers_Twofactor extends HMWP_Classes_FrontController {
 		// Invalidate the current login session to prevent from being re-used.
 		$this->model->destroyCurrentSession( $user );
 
+		// An AJAX login form can't show the 2FA form: the builder's module answers with the 2FA step address in its own format
+		if ( HMWP_Classes_Tools::isAjax() && has_filter( 'hmwp_2fa_ajax_response' ) ) {
+			$url = $this->model->getTwoFactorStepUrl( $user );
+			if ( $url && is_array( $response = apply_filters( 'hmwp_2fa_ajax_response', null, $url, $user ) ) ) {
+				wp_send_json_success( $response );
+			}
+		}
+
 		$this->model->showTwoFactorLogin( $user );
 		exit();
+	}
+
+	/**
+	 * Refuse an XML-RPC login with the account password when the user has 2FA set up
+	 *
+	 * @param WP_User|WP_Error|null $user     The authenticated user.
+	 * @param string                $username The username.
+	 * @param string                $password The password.
+	 *
+	 * @return WP_User|WP_Error|null
+	 * @throws Exception
+	 */
+	public function hookXmlrpcAuthenticate( $user, $username = '', $password = '' ) {
+
+		if ( ! ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) || ! ( $user instanceof WP_User ) || (string) $password === '' ) {
+			return $user;
+		}
+
+		// Only the account password: application passwords and plugin tokens are left to work
+		if ( ! wp_check_password( $password, $user->user_pass, $user->ID ) ) {
+			return $user;
+		}
+
+		if ( $this->isWhitelistedVisitor() || ! $this->model->hasConfiguredTwoFactor( $user ) ) {
+			return $user;
+		}
+
+		return new WP_Error( 'hmwp_2fa_required', esc_html__( 'This account uses two-factor authentication. Use an application password to sign in from apps.', 'hide-my-wp' ) );
+	}
+
+	/**
+	 * Check if the visitor's IP is whitelisted, so the 2FA step is skipped
+	 *
+	 * @return bool
+	 * @throws Exception
+	 */
+	private function isWhitelistedVisitor() {
+		// Same visitor IP as the firewall and brute force, read through the proxy
+		$ip = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Firewall_Server' )->getIp();
+
+		// A loopback IP means a proxy hid the visitor, never skip 2FA for it
+		if ( in_array( $ip, array( '127.0.0.1', '::1' ), true ) ) {
+			return false;
+		}
+
+		return HMWP_Classes_ObjController::getClass( 'HMWP_Models_Firewall_Rules' )->isWhitelistedIP( $ip );
 	}
 
 	/**

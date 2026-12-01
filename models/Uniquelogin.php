@@ -31,6 +31,9 @@ class HMWP_Models_Uniquelogin {
     /** @var string the user redirect to */
 	const USER_REDIRECT = '_hmwpml_redirect_to';
 
+	/** @var array the holds set by this request for the magic link email */
+	private $holds = array();
+
 	/**
 	 * Get valid temporary user based on token
 	 *
@@ -159,6 +162,15 @@ class HMWP_Models_Uniquelogin {
 					return $result;
 				}
 
+				// From the login form: one email per user and per IP in 30 seconds, the link sent before stays valid
+				if ( ! empty( $data['throttle'] ) && ! $this->canSendLoginUrl( $user_id ) ) {
+					$result['error']   = false;
+					$result['held']    = true;
+					$result['user_id'] = $user_id;
+
+					return $result;
+				}
+
 				HMWP_Classes_Tools::saveUserMeta( self::USER_SESSION_CREATED, $this->gtmTimestamp(), $user_id );
 				HMWP_Classes_Tools::saveUserMeta( self::USER_SESSION_EXPIRE, ( $this->gtmTimestamp() + $expire ), $user_id );
 				HMWP_Classes_Tools::saveUserMeta( self::USER_TOKEN_KEY, $this->generateToken( $user_id ), $user_id );
@@ -171,6 +183,90 @@ class HMWP_Models_Uniquelogin {
 
 		return $result;
 
+	}
+
+	/**
+	 * Check if a magic link email can leave now and hold the next ones for 30 seconds
+	 *
+	 * @param int $user_id
+	 *
+	 * @return bool
+	 */
+	public function canSendLoginUrl( $user_id ) {
+
+		/** @var HMWP_Models_Firewall_Server $server */
+		$server = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Firewall_Server' );
+		/** @var HMWP_Models_Bruteforce_Database $database */
+		$database = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Bruteforce_Database' );
+
+		$ip    = $server->getIp();
+		$holds = array( 'hmwp_uniquelogin_sent_' . (int) $user_id );
+
+		// The visitor IP counts too, unless it is whitelisted or shared by all unknown visitors
+		if ( $ip && ! $server->isUnknownIp() && ! in_array( $ip, array( '127.0.0.1', '::1' ), true ) && ! HMWP_Classes_ObjController::getClass( 'HMWP_Models_Firewall_Rules' )->isWhitelistedIP( $ip ) ) {
+			$holds[] = 'hmwp_uniquelogin_ip_' . md5( $ip );
+		}
+
+		$send   = true;
+		$switch = ( HMWP_Classes_Tools::isMultisites() && ! is_main_site() );
+
+		// One request at a time checks and marks the email
+		$lock = $database->lock( 'uniquelogin' );
+
+		if ( $switch ) {
+			switch_to_blog( $database->getMainBlogId() );
+		}
+
+		try {
+
+			foreach ( $holds as $hold ) {
+				if ( get_transient( $hold ) ) {
+					$send = false;
+				}
+			}
+
+			if ( $send ) {
+				foreach ( $holds as $hold ) {
+					set_transient( $hold, 1, 30 );
+				}
+
+				$this->holds = $holds;
+			}
+
+		} finally {
+
+			if ( $switch ) {
+				restore_current_blog();
+			}
+
+			$database->unlock( $lock );
+		}
+
+		return $send;
+	}
+
+	/**
+	 * Remove the hold when the email could not leave, so the user can ask again
+	 *
+	 * @return void
+	 */
+	public function releaseLoginUrl() {
+
+		$switch = ( HMWP_Classes_Tools::isMultisites() && ! is_main_site() );
+
+		if ( $switch ) {
+			switch_to_blog( HMWP_Classes_ObjController::getClass( 'HMWP_Models_Bruteforce_Database' )->getMainBlogId() );
+		}
+
+		foreach ( $this->holds as $hold ) {
+			delete_transient( $hold );
+		}
+
+		if ( $switch ) {
+			restore_current_blog();
+		}
+
+		$this->holds = array();
 	}
 
 	/**
@@ -466,7 +562,8 @@ class HMWP_Models_Uniquelogin {
 	 */
 	public function loginHtml( $error_msg = '' ) {
 
-		$redirect_to = HMWP_Classes_Tools::getValue( 'redirect_to', admin_url() );
+		// Front-end pages don't print the admin address; the server picks the redirect after the magic login
+		$redirect_to = HMWP_Classes_Tools::getValue( 'redirect_to', did_action( 'login_init' ) ? admin_url() : '' );
         $button_text = HMWP_Classes_Tools::getOption( 'hmwp_uniquelogin_title' );
 
 		if ( $page_name = $this->isWooCommerceLoginPage() ) {
@@ -490,6 +587,8 @@ class HMWP_Models_Uniquelogin {
             </div>
         </div>
         <div id="unique_login_form">
+            <?php // Disabled until the script moves it out of the host form, so its fields never post with a password login ?>
+            <fieldset disabled style="border: 0; margin: 0; padding: 0; min-width: 0;">
             <p style="font-size: 1rem; font-weight: 600; margin: 10px 0;">
                 <?php echo esc_html( $button_text ); ?>
             </p>
@@ -504,6 +603,7 @@ class HMWP_Models_Uniquelogin {
                 <input type="submit" id="unique_login_submit" class="button button-primary button-large" value="<?php echo esc_attr__( 'Send', 'hide-my-wp' ); ?>"/>
                 <input type="button" id="unique_login_cancel" class="button button-secondary button-large" value="< <?php echo esc_attr__( 'Back', 'hide-my-wp' ); ?>"/>
             </p>
+            </fieldset>
         </div>
         <style>
             form #unique_login_wrap {
@@ -561,13 +661,29 @@ class HMWP_Models_Uniquelogin {
         </style>
         <script>
             (function () {
-                const unique_login_form = document.querySelector('#unique_login_form'),
-                    wrap = document.querySelector('#unique_login_wrap'),
-                    button = document.querySelector('#unique_login_button');
+                /* This script's own block, so two login forms on one page each keep their link */
+                var unique_login_form = null, wrap = null, el = document.currentScript ? document.currentScript.previousElementSibling : null;
+                while (el && el.id !== 'unique_login_form') {
+                    el = el.previousElementSibling;
+                }
+                if (el) {
+                    unique_login_form = el;
+                    wrap = el.previousElementSibling;
+                } else {
+                    unique_login_form = document.querySelector('#unique_login_form');
+                    wrap = document.querySelector('#unique_login_wrap');
+                }
 
-                var login_form = document.querySelector('#loginform');
-                if (document.querySelector('.woocommerce-form') !== null) {
-                    login_form = document.querySelector('.woocommerce-form');
+                if (wrap === null || unique_login_form === null || wrap.id !== 'unique_login_wrap') {
+                    return;
+                }
+
+                var button = wrap.querySelector('#unique_login_button');
+
+                /* The form this block was printed in: core, WooCommerce or a membership plugin login form */
+                var login_form = wrap.closest('form');
+                if (login_form === null) {
+                    login_form = document.querySelector('.woocommerce-form') || document.querySelector('#loginform');
                 }
 
                 if (login_form !== null) {
@@ -575,12 +691,13 @@ class HMWP_Models_Uniquelogin {
 
                     login_form.parentElement.insertBefore(unique_login_form, login_form);
                     unique_login_form.innerHTML = '<form id="magicloginform" method="post">' + unique_login_form.innerHTML + '</form>';
+                    unique_login_form.querySelector('fieldset').disabled = false;
 
                     button.addEventListener("click", function () {
                         login_form.style.display = 'none';
                         unique_login_form.style.display = 'block';
 
-                        document.querySelector('#unique_login_cancel').addEventListener("click", function () {
+                        unique_login_form.querySelector('#unique_login_cancel').addEventListener("click", function () {
                             unique_login_form.style.display = 'none';
                             login_form.style.display = 'block';
                         });

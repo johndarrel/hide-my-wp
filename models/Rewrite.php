@@ -52,6 +52,14 @@ class HMWP_Models_Rewrite {
 	protected $_keepcomments = null;
 
 	/**
+	 * Old admin and login names found in the request and in visitor text
+	 *
+	 * @var array|null Null until the request is checked
+	 */
+	protected $_inputpaths = null;
+	protected $_visitorpaths = array( 'admin' => false, 'login' => false );
+
+	/**
 	 * HMWP_Models_Rewrite constructor.
 	 */
 	public function __construct() {
@@ -78,6 +86,190 @@ class HMWP_Models_Rewrite {
 			//if not www prefix, add // to the domain
 			//don't add // when the www. is removed because it may not change the paths
 			$this->_siteurl =  '//' . trim( $this->_siteurl, '/' );
+		}
+	}
+
+	/**
+	 * Look for the old admin and login names in a text, however they are written
+	 *
+	 * @param string $text
+	 *
+	 * @return array The keys admin and login, true when the name is there
+	 */
+	public function findDefaultPaths( $text ) {
+		$found = array( 'admin' => false, 'login' => false );
+
+		if ( ! is_string( $text ) || $text === '' ) {
+			return $found;
+		}
+
+		$names = array(
+			'admin' => preg_replace( '/[^a-z0-9]+/', '', strtolower( HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ) ) ),
+			'login' => preg_replace( '/[^a-z0-9]+/', '', strtolower( HMWP_Classes_Tools::getDefault( 'hmwp_login_url' ) ) ),
+		);
+
+		for ( $round = 0; $round < 5; $round ++ ) {
+
+			// Read it with and without the parts a sanitizer would cut: encoded bytes and tags
+			$nobytes = preg_replace( '/%[0-9a-f]{2}/i', '', $text );
+			$notags  = preg_replace( '/<[^>]*>/', '', $text );
+			$neither = is_string( $nobytes ) ? preg_replace( '/<[^>]*>/', '', $nobytes ) : null;
+
+			foreach ( array( $text, $nobytes, $notags, $neither ) as $value ) {
+
+				// Letters and digits only, so separators can't split the name
+				$value = is_string( $value ) ? preg_replace( '/[^a-z0-9]+/', '', strtolower( $value ) ) : null;
+
+				// A text the server can't read counts as a match
+				if ( ! is_string( $value ) ) {
+					return array( 'admin' => true, 'login' => true );
+				}
+
+				foreach ( $names as $key => $name ) {
+					if ( $name <> '' && strpos( $value, $name ) !== false ) {
+						$found[ $key ] = true;
+					}
+				}
+			}
+
+			if ( $found['admin'] && $found['login'] ) {
+				break;
+			}
+
+			// Decode one more layer: URL encoding, HTML entities and \u00XX escapes
+			$decoded = rawurldecode( html_entity_decode( $text, ENT_QUOTES, 'UTF-8' ) );
+			$decoded = preg_replace_callback( '/\\\\+u00([0-9a-f]{2})/i', array( $this, 'decodeEscapedChar' ), $decoded );
+
+			if ( ! is_string( $decoded ) ) {
+				return array( 'admin' => true, 'login' => true );
+			}
+
+			if ( $decoded === $text ) {
+				break;
+			}
+
+			$text = $decoded;
+		}
+
+		return $found;
+	}
+
+	/**
+	 * Turn one \u00XX escape into its character
+	 *
+	 * @param array $match
+	 *
+	 * @return string
+	 */
+	public function decodeEscapedChar( $match ) {
+		return chr( hexdec( $match[1] ) );
+	}
+
+	/**
+	 * Join the keys and the values of a request array into one text
+	 *
+	 * @param mixed $value
+	 *
+	 * @return string
+	 */
+	protected function flattenInput( $value ) {
+		if ( is_array( $value ) ) {
+			$text = '';
+			foreach ( $value as $key => $item ) {
+				$text .= ' ' . $key . ' ' . $this->flattenInput( $item );
+			}
+
+			return $text;
+		}
+
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * Check if the request itself names the old admin or login path
+	 *
+	 * @return array The keys admin and login
+	 */
+	public function getInputPaths() {
+		if ( null === $this->_inputpaths ) {
+
+			// The URL, the query, the form fields, the cookies and the request headers
+			$text = $this->flattenInput( array( $_GET, $_POST, $_COOKIE ) ); //phpcs:ignore WordPress.Security.NonceVerification
+
+			foreach ( $_SERVER as $key => $value ) {
+				if ( is_string( $value ) && ( strpos( $key, 'HTTP_' ) === 0 || $key === 'REQUEST_URI' || $key === 'QUERY_STRING' ) ) {
+					$text .= ' ' . $value;
+				}
+			}
+
+			$this->_inputpaths = $this->findDefaultPaths( $text );
+		}
+
+		return $this->_inputpaths;
+	}
+
+	/**
+	 * Note the visitor text that names the old admin or login path (comments)
+	 *
+	 * @param string $text
+	 *
+	 * @return string The same text
+	 */
+	public function checkVisitorText( $text ) {
+		if ( is_string( $text ) && $text <> '' && ! ( $this->_visitorpaths['admin'] && $this->_visitorpaths['login'] ) ) {
+			$found = $this->findDefaultPaths( $text );
+
+			$this->_visitorpaths['admin'] = ( $this->_visitorpaths['admin'] || $found['admin'] );
+			$this->_visitorpaths['login'] = ( $this->_visitorpaths['login'] || $found['login'] );
+		}
+
+		return $text;
+	}
+
+	/**
+	 * Keep the custom admin and login paths out of a page that repeats visitor text
+	 * The old names stay on the page as the visitor wrote them
+	 *
+	 * @return void
+	 */
+	public function removePrivatePaths() {
+
+		if ( empty( $this->_replace['from'] ) || empty( $this->_replace['to'] ) ) {
+			return;
+		}
+
+		// A logged in user on a dashboard page knows both paths
+		if ( is_admin() && ! HMWP_Classes_Tools::isAjax() && function_exists( 'is_user_logged_in' ) && is_user_logged_in() ) {
+			return;
+		}
+
+		$input = $this->getInputPaths();
+		$admin = ( $input['admin'] || $this->_visitorpaths['admin'] );
+		$login = ( $input['login'] || $this->_visitorpaths['login'] );
+
+		if ( ( ! $admin && ! $login ) || ! apply_filters( 'hmwp_remove_private_paths', true ) ) {
+			return;
+		}
+
+		$adminpath = HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ) . '/';
+		$loginpath = HMWP_Classes_Tools::getDefault( 'hmwp_login_url' );
+		$aligned   = ( isset( $this->_replace['rewrite'] ) && count( $this->_replace['rewrite'] ) === count( $this->_replace['from'] ) );
+
+		foreach ( $this->_replace['from'] as $index => $from ) {
+			if ( ( $admin && $from === $adminpath ) || ( $login && strpos( $from, $loginpath ) === 0 ) ) {
+				unset( $this->_replace['from'][ $index ], $this->_replace['to'][ $index ] );
+
+				if ( $aligned ) {
+					unset( $this->_replace['rewrite'][ $index ] );
+				}
+			}
+		}
+
+		$this->_replace['from'] = array_values( $this->_replace['from'] );
+		$this->_replace['to']   = array_values( $this->_replace['to'] );
+
+		if ( $aligned ) {
+			$this->_replace['rewrite'] = array_values( $this->_replace['rewrite'] );
 		}
 	}
 
@@ -140,6 +332,11 @@ class HMWP_Models_Rewrite {
 					//If there is no buffer
 					if ( strlen( $buffer ) < 255 ) {
 						return $buffer;
+					}
+
+					// Very large page: the rewrite needs a few copies of it in memory
+					if ( strlen( $buffer ) > 1048576 && function_exists( 'wp_raise_memory_limit' ) ) {
+						wp_raise_memory_limit( 'admin' );
 					}
 
 					//Check if other plugins already did the cache
@@ -773,7 +970,7 @@ class HMWP_Models_Rewrite {
 
 		$config_file = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getConfFile();
 
-		$form = '<a href="' . esc_url( add_query_arg( array( 'hmwp_nonce' => wp_create_nonce( 'hmwp_manualrewrite' ), 'action'     => 'hmwp_manualrewrite' ) ) ) . '" class="btn rounded-0 btn-success save" />' . esc_html__( "Okay, I set it up", 'hide-my-wp' ) . '</a>';
+		$form = '<a href="' . esc_url( add_query_arg( array( 'hmwp_nonce' => wp_create_nonce( 'hmwp_manualrewrite' ), 'action'     => 'hmwp_manualrewrite' ) ) ) . '" class="btn rounded-0 btn-success save">' . esc_html__( "Okay, I set it up", 'hide-my-wp' ) . '</a>';
 
 
 		//If Windows Server
@@ -850,7 +1047,7 @@ class HMWP_Models_Rewrite {
 				if ( HMW_DYNAMIC_FILES || ( HMWP_Classes_Tools::getOption( 'hmwp_mapping_text_show' ) && HMWP_Classes_Tools::getOption( 'hmwp_mapping_file' ) ) ) {
                     $rewritecode .= "<IfModule mod_rewrite.c>" . PHP_EOL;
                     $rewritecode .= "RewriteEngine On" . PHP_EOL;
-                    $rewritecode .= "RewriteCond %{HTTP:Cookie} !(wordpress_logged_in_|" . HMWP_LOGGED_IN_COOKIE . ") [NC]" . PHP_EOL;
+                    $rewritecode .= "RewriteCond %{HTTP:Cookie} !(" . join( '|', HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->whitelist_cookies ) . ") [NC]" . PHP_EOL;
                     $rewritecode .= "RewriteCond %{REQUEST_URI} ^" . $home_root . HMWP_Classes_Tools::getOption( 'hmwp_wp-content_url' ) . "/[^\.]+\.[^\.]+ [NC,OR]" . PHP_EOL;
                     $rewritecode .= "RewriteCond %{REQUEST_URI} ^" . $home_root . HMWP_Classes_Tools::getOption( 'hmwp_wp-includes_url' ) . "/[^\.]+\.[^\.]+ [NC,OR]" . PHP_EOL;
                     $rewritecode .= "RewriteCond %{REQUEST_URI} ^" . $home_root . HMWP_Classes_Tools::getOption( 'hmwp_upload_url' ) . "/[^\.]+\.[^\.]+ [NC]" . PHP_EOL;
@@ -926,11 +1123,11 @@ class HMWP_Models_Rewrite {
 
 				if ( HMW_DYNAMIC_FILES || ( HMWP_Classes_Tools::getOption( 'hmwp_mapping_text_show' ) && HMWP_Classes_Tools::getOption( 'hmwp_mapping_file' ) ) ) {
                     $cachecode .= 'set $cond "";' . PHP_EOL;
-                    $cachecode .= 'if ($http_cookie !~* "wordpress_logged_in_|' . HMWP_LOGGED_IN_COOKIE . '" ) {  set $cond cookie; }' . PHP_EOL;
+                    $cachecode .= 'if ($http_cookie !~* "' . join( '|', HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->whitelist_cookies ) . '" ) {  set $cond cookie; }' . PHP_EOL;
                     $cachecode .= 'if ($request_uri ~* ^' . $home_root . HMWP_Classes_Tools::getOption( 'hmwp_wp-content_url' ) . '/[^\.]+\.[^\.]+) { set $cond "${cond}+redirect_uri"; }' . PHP_EOL;
                     $cachecode .= 'if ($request_uri ~* ^' . $home_root . HMWP_Classes_Tools::getOption( 'hmwp_wp-includes_url' ) . '/[^\.]+\.[^\.]+) { set $cond "${cond}+redirect_uri"; }' . PHP_EOL;
                     $cachecode .= 'if ($request_uri ~* ^' . $home_root . HMWP_Classes_Tools::getOption( 'hmwp_upload_url' ) . '/[^\.]+\.[^\.]+) { set $cond "${cond}+redirect_uri"; }' . PHP_EOL;
-                    $cachecode .= 'if ($cond = "cookie+redirect_uri") {  rewrite ^/([_0-9a-zA-Z-]+/)?(.*)\.(js|css|scss)$ index.php?hmwp_url=/$1$2.$3 last; } ' . PHP_EOL . PHP_EOL;
+                    $cachecode .= 'if ($cond = "cookie+redirect_uri") {  rewrite ^/([_0-9a-zA-Z-]+/)?(.*)\.(js|css|scss)$ ' . $home_root . 'index.php?hmwp_url=/$1$2.$3 last; } ' . PHP_EOL . PHP_EOL;
                 }
 
 				if ( HMWP_Classes_Tools::getOption( 'hmwp_file_cache' ) ) {
@@ -944,7 +1141,8 @@ class HMWP_Models_Rewrite {
 				//Add the URL Mapping rules
 				if ( ! empty( $this->_umrewrites ) ) {
 					foreach ( $this->_umrewrites as $rewrite ) {
-						$rewritecode .= 'rewrite ^/' . $rewrite['from'] . ' ' . $rewrite['to'] . ";<br />";
+						// Quoted: a mapped URL may hold ; which ends an unquoted Nginx rule
+						$rewritecode .= 'rewrite "^/' . str_replace( '"', '', $rewrite['from'] ) . '" "' . str_replace( '"', '', $rewrite['to'] ) . "\";<br />";
 					}
 				}
 
@@ -1048,6 +1246,44 @@ class HMWP_Models_Rewrite {
 	 **************************************************/
 
 	/**
+	 * Check if the request path is one of the given paths as a whole, not a part of it
+	 *
+	 * @param string $url Request path
+	 * @param array $paths Relative paths to compare with
+	 *
+	 * @return bool
+	 */
+	private function isSamePath( $url, $paths ) {
+		$url = strtolower( untrailingslashit( (string) $url ) );
+
+		foreach ( (array) $paths as $path ) {
+			if ( $path <> '' && $url === strtolower( untrailingslashit( $path ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check if a real page uses the /login slug (membership plugins like Ultimate Member)
+	 *
+	 * @param string $path Last segment of the URL path
+	 *
+	 * @return bool
+	 */
+	private function isLoginPage( $path ) {
+		if ( $path !== 'login' || ! function_exists( 'get_page_by_path' ) || ! did_action( 'plugins_loaded' ) ) {
+			return false;
+		}
+
+		// Keep the site's own login page; no static cache, a plugin may create the page in this request
+		$page = get_page_by_path( 'login' );
+
+		return ( $page && $page->post_status === 'publish' );
+	}
+
+	/**
 	 * Filters the home URL.
 	 *
 	 * @param string $url The complete site URL including scheme and path.
@@ -1065,6 +1301,11 @@ class HMWP_Models_Rewrite {
 		if ( ! isset( $scheme ) ) {
 			$scheme = ( ( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] == "on" ) || ( defined( 'FORCE_SSL_ADMIN' ) && FORCE_SSL_ADMIN ) || ( function_exists( 'is_ssl' ) && is_ssl() ) ) ? 'https' : 'http' );
 			$url    = set_url_scheme( $url, $scheme );
+		}
+
+		// A nested path like account/login is the site's own page, not the WordPress login
+		if ( is_string( $path ) && strpos( trim( explode( '?', $path, 2 )[0], '/' ), '/' ) !== false ) {
+			return $url;
 		}
 
 		// Get the path from the URL
@@ -1086,7 +1327,7 @@ class HMWP_Models_Rewrite {
 
 		if ( HMWP_Classes_Tools::getDefault( 'hmwp_login_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) ) {
 
-			if ( in_array( $path, array( 'login', 'wp-login', 'wp-login.php' ) ) ) {
+			if ( in_array( $path, array( 'login', 'wp-login', 'wp-login.php' ) ) && ! $this->isLoginPage( $path ) ) {
 
 				// Check if disable and do not redirect to log in
 				if ( HMWP_Classes_Tools::calledSafeUrl( ) ) {
@@ -1158,6 +1399,11 @@ class HMWP_Models_Rewrite {
 			$url    = set_url_scheme( $url, $scheme );
 		}
 
+		// A nested path like account/login is the site's own page, not the WordPress login
+		if ( is_string( $path ) && strpos( trim( explode( '?', $path, 2 )[0], '/' ), '/' ) !== false ) {
+			return $url;
+		}
+
 		// Get the path from the URL
 		$path = wp_parse_url( $url, PHP_URL_PATH);
 		if( $path <> '' && strpos($path, '/') !== false ) {
@@ -1177,7 +1423,7 @@ class HMWP_Models_Rewrite {
 
 		if ( HMWP_Classes_Tools::getDefault( 'hmwp_login_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) ) {
 
-			if ( in_array( $path, array( 'login', 'wp-login', 'wp-login.php' ) ) ) {
+			if ( in_array( $path, array( 'login', 'wp-login', 'wp-login.php' ) ) && ! $this->isLoginPage( $path ) ) {
 
 				// Check if disable and do not redirect to log in
 				if ( HMWP_Classes_Tools::calledSafeUrl( ) ) {
@@ -1735,7 +1981,7 @@ class HMWP_Models_Rewrite {
 
 				//if you do hide URLs is active
 				if ( HMWP_Classes_Tools::doHideURLs() ) {
-					$url = ( isset( $_SERVER['REQUEST_URI'] ) ? untrailingslashit( strtok( wp_unslash( $_SERVER["REQUEST_URI"] ), '?' ) ) : false ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					$url = ( isset( $_SERVER['REQUEST_URI'] ) ? HMWP_Classes_Tools::getRequestPath() : false );
 					$path = HMWP_Classes_Tools::getRelativePath( $redirect );
 
 					if ( strpos( $path, '/' . HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) ) !== false ) {
@@ -1901,6 +2147,8 @@ class HMWP_Models_Rewrite {
 				add_filter( 'hmwp_change_home_url', '__return_false' );
 				add_filter( 'hmwp_change_site_url', '__return_false' );
 
+				$shortcuts = array();
+
 				if ( HMWP_Classes_Tools::isLoggedInUser()) {
 					$paths = array(
 						site_url( 'wp-login.php', 'relative' ),
@@ -1917,8 +2165,9 @@ class HMWP_Models_Rewrite {
 
 					if ( HMWP_Classes_Tools::getOption( 'hmwp_hide_login' ) ) {
 
-						$paths[] = home_url( 'login', 'relative' );
-						$paths[] = site_url( 'login', 'relative' );
+						// Only the exact /login shortcut, not a page like /account/login/
+						$shortcuts[] = home_url( 'login', 'relative' );
+						$shortcuts[] = site_url( 'login', 'relative' );
 
 					}
 
@@ -1930,7 +2179,7 @@ class HMWP_Models_Rewrite {
 				add_filter( 'hmwp_change_site_url', '__return_true' );
 
 				$redirect_url = wp_parse_url( $url, PHP_URL_HOST ) . wp_parse_url( $url, PHP_URL_PATH );
-				if ( HMWP_Classes_Tools::searchInString( $redirect_url, $paths ) ) {
+				if ( HMWP_Classes_Tools::searchInString( $redirect_url, $paths ) || $this->isSamePath( wp_parse_url( $url, PHP_URL_PATH ), $shortcuts ) ) {
 					if ( site_url( HMWP_Classes_Tools::getOption( 'hmwp_login_url' ), 'relative' ) <> $redirect_url ) {
 						return add_query_arg( array( 'nordt' => true ), site_url( HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) ) );
 					}
@@ -1956,7 +2205,7 @@ class HMWP_Models_Rewrite {
 			add_filter( 'hmwp_change_home_url', '__return_false' );
 			add_filter( 'hmwp_change_site_url', '__return_false' );
 
-			$url       = untrailingslashit( strtok( wp_unslash( $_SERVER["REQUEST_URI"] ?? '' ), '?' ) ); //phpcs:ignore
+			$url       = HMWP_Classes_Tools::getRequestPath();
 			$http_post = ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' == $_SERVER['REQUEST_METHOD'] ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
 			// If user is logged in and is not set to hide the admin urls
@@ -2023,16 +2272,26 @@ class HMWP_Models_Rewrite {
 
 						$paths = array(
 							home_url( HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ), 'relative' ),
-							home_url( 'dashboard', 'relative' ),
-							home_url( 'admin', 'relative' ),
 							site_url( HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ), 'relative' ),
-							site_url( 'dashboard', 'relative' ),
-							site_url( 'admin', 'relative' ),
 						);
 						$paths = array_unique( $paths );
 
-						if ( HMWP_Classes_Tools::searchInString( $url, $paths ) ) {
-							if ( site_url( HMWP_Classes_Tools::getOption( 'hmwp_admin_url' ), 'relative' ) <> $url && HMWP_Classes_Tools::getOption( 'hmwp_hide_admin' ) ) {
+						// WordPress redirects only the exact /admin and /dashboard, so pages like /docs/admin/ stay open
+						$shortcuts = array(
+							home_url( 'dashboard', 'relative' ),
+							home_url( 'admin', 'relative' ),
+							site_url( 'dashboard', 'relative' ),
+							site_url( 'admin', 'relative' ),
+						);
+
+						if ( HMWP_Classes_Tools::searchInString( $url, $paths ) || $this->isSamePath( $url, $shortcuts ) ) {
+							// While the safe fallback is on, pages print the default admin-ajax.php, so visitors must reach it
+							$ajax_fallback = ! empty( (array) HMWP_Classes_Tools::getOption( 'file_mappings' ) ) && HMWP_Classes_Tools::searchInString( $url, array(
+								home_url( HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ) . '/' . HMWP_Classes_Tools::getDefault( 'hmwp_admin-ajax_url' ), 'relative' ),
+								site_url( HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ) . '/' . HMWP_Classes_Tools::getDefault( 'hmwp_admin-ajax_url' ), 'relative' )
+							) );
+
+							if ( ! $ajax_fallback && site_url( HMWP_Classes_Tools::getOption( 'hmwp_admin_url' ), 'relative' ) <> $url && HMWP_Classes_Tools::getOption( 'hmwp_hide_admin' ) ) {
 								$this->getNotFound( $url );
 							}
 						}
@@ -2108,6 +2367,8 @@ class HMWP_Models_Rewrite {
 
 						// Initiate paths
 						$paths = array();
+						// The /login shortcut counts only as the whole path, so pages like /account/login/ stay open
+						$shortcuts = array();
 
 						// If the current path is not the custom login path & wp-login path is changed in HMWP
 						if ( site_url( HMWP_Classes_Tools::getOption( 'hmwp_login_url' ), 'relative' ) <> $url && HMWP_Classes_Tools::getDefault( 'hmwp_login_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) ) {
@@ -2128,8 +2389,8 @@ class HMWP_Models_Rewrite {
 							// If there is a POST on login when it's hidden
 							// Allow access on CloudPanel and WP Engine to prevent errors
 							if ( ! $http_post && HMWP_Classes_Tools::getOption( 'hmwp_hide_login' ) ) {
-								$paths[] = home_url( 'login', 'relative' );
-								$paths[] = site_url( 'login', 'relative' );
+								$shortcuts[] = home_url( 'login', 'relative' );
+								$shortcuts[] = site_url( 'login', 'relative' );
 							}
 
 						} elseif ( defined( 'HMWP_DEFAULT_LOGIN' ) && // Custom login is set in other plugins
@@ -2147,8 +2408,8 @@ class HMWP_Models_Rewrite {
 							}
 
 							if ( HMWP_DEFAULT_LOGIN <> 'login' && HMWP_Classes_Tools::getOption( 'hmwp_hide_login' ) ) {
-								$paths[] = home_url( 'login', 'relative' );
-								$paths[] = site_url( 'login', 'relative' );
+								$shortcuts[] = home_url( 'login', 'relative' );
+								$shortcuts[] = site_url( 'login', 'relative' );
 							}
 
 						}
@@ -2158,7 +2419,7 @@ class HMWP_Models_Rewrite {
 
 						if ( ! empty( $paths ) ) {
 							// Search the paths in URL and show not found
-							if ( HMWP_Classes_Tools::searchInString( $url, $paths ) ) {
+							if ( HMWP_Classes_Tools::searchInString( $url, $paths ) || $this->isSamePath( $url, $shortcuts ) ) {
 								$this->getNotFound( $url );
 							}
 						}
@@ -2193,7 +2454,8 @@ class HMWP_Models_Rewrite {
 
 					/////////////////////////////////////////////////////
 					// Disable rest api
-					if ( HMWP_Classes_Tools::getOption( 'hmwp_disable_rest_api' ) ) {
+					// MCP server calls carry their own token and stay reachable for AI assistants
+					if ( HMWP_Classes_Tools::getOption( 'hmwp_disable_rest_api' ) && ! HMWP_Classes_Tools::isMcpRestRequest( $url ) ) {
 						$paths = array(
 							home_url( 'wp-json', 'relative' ),
 							home_url( HMWP_Classes_Tools::getOption( 'hmwp_wp-json' ), 'relative' ),
@@ -2214,7 +2476,9 @@ class HMWP_Models_Rewrite {
 						site_url( 'upgrade.php', 'relative' ),
 						site_url( 'wp-config.php', 'relative' ),
 					);
-					if ( HMWP_Classes_Tools::searchInString( $url, $paths ) ) {
+					// On a network, core updates each site's database through the new admin path, with no login cookie
+					$upgrade = ( HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_admin_url' ) && $this->isSamePath( $url, array( site_url( HMWP_Classes_Tools::getOption( 'hmwp_admin_url' ) . '/upgrade.php', 'relative' ) ) ) );
+					if ( ! $upgrade && HMWP_Classes_Tools::searchInString( $url, $paths ) ) {
 						$this->getNotFound( $url );
 					}
 
@@ -2300,6 +2564,8 @@ class HMWP_Models_Rewrite {
 
 		try {
 
+			$this->hidePoweredBy();
+
 			if ( function_exists( 'status_header' ) ) {
 				status_header( 404 );
 			} else {
@@ -2343,7 +2609,7 @@ class HMWP_Models_Rewrite {
 			}
 
 			/* translators: 1: Requested URI. */
-			echo '<html lang="' . esc_attr( $language ) . '"><meta<head><title>' . esc_html__( '404 Not Found', 'hide-my-wp' ) . '</title></head><body><h1>' . esc_html__( 'Page Not Found', 'hide-my-wp' ) . '</h1><p>' . sprintf( esc_html__( 'The requested URL %1$s was not found on this server.', 'hide-my-wp' ), ( isset( $_SERVER['REQUEST_URI'] ) ? esc_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' ) ) . ' </p></body></html>'; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			echo '<html lang="' . esc_attr( $language ) . '"><head><title>' . esc_html__( '404 Not Found', 'hide-my-wp' ) . '</title></head><body><h1>' . esc_html__( 'Page Not Found', 'hide-my-wp' ) . '</h1><p>' . sprintf( esc_html__( 'The requested URL %1$s was not found on this server.', 'hide-my-wp' ), ( isset( $_SERVER['REQUEST_URI'] ) ? esc_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' ) ) . ' </p></body></html>'; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			exit();
 
 		} catch ( Exception $e ) {
@@ -2359,6 +2625,8 @@ class HMWP_Models_Rewrite {
 	function get403Error() {
 
 		try {
+
+			$this->hidePoweredBy();
 
 			if ( function_exists( 'status_header' ) ) {
 				status_header( 403 );
@@ -2383,7 +2651,7 @@ class HMWP_Models_Rewrite {
 			}
 
 			/* translators: 1: Requested URI. */
-			echo '<html lang="' . esc_attr( $language ) . '"><meta<head><title>' . esc_html__( '403 Forbidden', 'hide-my-wp' ) . '</title></head><body><h1>' . esc_html__( 'Forbidden', 'hide-my-wp' ) . '</h1><p>' . sprintf( esc_html__( 'You don\'t have the permission to access %1$s on this server.', 'hide-my-wp' ), ( isset( $_SERVER['REQUEST_URI'] ) ? esc_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' ) ) . ' </p></body></html>'; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			echo '<html lang="' . esc_attr( $language ) . '"><head><title>' . esc_html__( '403 Forbidden', 'hide-my-wp' ) . '</title></head><body><h1>' . esc_html__( 'Forbidden', 'hide-my-wp' ) . '</h1><p>' . sprintf( esc_html__( 'You don\'t have the permission to access %1$s on this server.', 'hide-my-wp' ), ( isset( $_SERVER['REQUEST_URI'] ) ? esc_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' ) ) . ' </p></body></html>'; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			exit();
 
 		} catch ( Exception $e ) {
@@ -2578,6 +2846,8 @@ class HMWP_Models_Rewrite {
 				$this->clearRedirect();
 				//builder the redirects
 				$this->buildRedirect();
+				// Visitor text never gets the custom admin and login paths
+				$this->removePrivatePaths();
 				//make sure to include the blog url
 				$this->prepareFindReplace();
 
@@ -2592,6 +2862,9 @@ class HMWP_Models_Rewrite {
 				//Do the path replace for all paths
 				if ( isset( $this->_replace['from'] ) && isset( $this->_replace['to'] ) && ! empty( $this->_replace['from'] ) && ! empty( $this->_replace['to'] ) ) {
 					$content = str_ireplace( $this->_replace['from'], $this->_replace['to'], $content );
+
+					// Paths inside URL-encoded settings and base64 inline scripts get the same change
+					$content = $this->replaceEncodedPaths( $content );
 				}
 
 				//If Text Mapping is activated
@@ -2607,11 +2880,6 @@ class HMWP_Models_Rewrite {
 			//emulate other CMS on request
 			$content = $this->emulateCMS( $content );
 
-			//for debug purpose
-			if ( HMWP_Classes_Tools::getValue( 'hmwp_debug' ) ) {
-				$content .= '<pre>' . print_r( $this->_replace, true ) . '</pre>'; //phpcs:ignore
-			}
-
 			//Set the replacement action to prevent multiple calls
 			$this->_replaced = true;
 		}
@@ -2620,6 +2888,51 @@ class HMWP_Models_Rewrite {
 		return $content;
 	}
 
+
+	/**
+	 * Change the old paths written URL-encoded (WooCommerce settings) and inside
+	 * inline scripts that a cache plugin stored as base64 data URLs
+	 *
+	 * @param string $content
+	 *
+	 * @return string
+	 */
+	public function replaceEncodedPaths( $content ) {
+		$from = $to = array();
+		foreach ( $this->_replace['from'] as $key => $value ) {
+			if ( isset( $this->_replace['to'][ $key ] ) && strpos( $value, '/' ) !== false ) {
+				$from[] = rawurlencode( $value );
+				$to[]   = rawurlencode( $this->_replace['to'][ $key ] );
+			}
+		}
+
+		if ( ! empty( $from ) && stripos( $content, '%2F' ) !== false ) {
+			$content = str_ireplace( $from, $to, $content );
+		}
+
+		if ( stripos( $content, ';base64,' ) !== false ) {
+			$replace = $this->_replace;
+			$result  = preg_replace_callback( '/(\b(?:data-)?src=["\']data:(?:text|application)\/(?:x-)?javascript;base64,)([A-Za-z0-9+\/=]+)(["\'])/i', function ( $found ) use ( $replace, $from, $to ) {
+				$script = base64_decode( $found[2], true );
+				if ( $script === false ) {
+					return $found[0];
+				}
+
+				$changed = str_ireplace( $replace['from'], $replace['to'], $script );
+				if ( ! empty( $from ) && stripos( $changed, '%2F' ) !== false ) {
+					$changed = str_ireplace( $from, $to, $changed );
+				}
+
+				return ( $changed === $script ) ? $found[0] : $found[1] . base64_encode( $changed ) . $found[3];
+			}, $content );
+
+			if ( is_string( $result ) ) {
+				$content = $result;
+			}
+		}
+
+		return $content;
+	}
 
 	/**
 	 * Add CMS Emulators for theme detectors
@@ -2696,6 +3009,8 @@ class HMWP_Models_Rewrite {
 			if ( empty( $this->_replace ) ) {
 				//builder the redirects
 				$this->buildRedirect();
+				// Visitor text never gets the custom admin and login paths
+				$this->removePrivatePaths();
 
 				//make sure to include the blog url
 				$this->prepareFindReplace();
@@ -2795,6 +3110,17 @@ class HMWP_Models_Rewrite {
 	public function replaceLinks( $found ) {
 		$url = $found[3];
 
+		// A real href/src/url value never holds an angle bracket; if the capture
+		// has one, the regex ran past a tag boundary (CVE-2026-119159) - leave it.
+		if ( strpos( $url, '<' ) !== false || strpos( $url, '>' ) !== false ) {
+			return $found[0];
+		}
+
+		// A content attribute with spaces is text (a meta description), not a link
+		if ( isset( $found[2] ) && strtolower( $found[2] ) === 'content' && preg_match( '/\s/', trim( $url ) ) ) {
+			return $found[0];
+		}
+
 		//remove hashtags
 		if( strpos( $url, '#' ) !== false ){
 			$url = substr( $url, 0, strpos( $url, '#' ) );
@@ -2822,12 +3148,46 @@ class HMWP_Models_Rewrite {
 	 *
 	 * @return string
 	 */
+	/**
+	 * Resolve the dot segments of a path that starts at the site root
+	 *
+	 * @param string $path
+	 *
+	 * @return string The clean path, or the path as it was when it climbs above the root
+	 */
+	protected function removeDotSegments( $path ) {
+		$query = '';
+		if ( ( $pos = strcspn( $path, '?#' ) ) < strlen( $path ) ) {
+			$query = substr( $path, $pos );
+			$path  = substr( $path, 0, $pos );
+		}
+
+		$parts = array();
+		foreach ( explode( '/', substr( $path, 1 ) ) as $segment ) {
+			if ( $segment === '..' ) {
+				if ( empty( $parts ) ) {
+					return $path . $query;
+				}
+				array_pop( $parts );
+			} elseif ( $segment !== '.' ) {
+				$parts[] = $segment;
+			}
+		}
+
+		return '/' . join( '/', $parts ) . $query;
+	}
+
 	protected function _rel2abs( $rel ) {
 		$scheme    = $host = $path = '';
 		$backslash = false;
 
-		//if relative with preview dir
-		if ( strpos( $rel, "../" ) !== false ) {
+		// A path from the site root with dot segments, like /wp-content/themes/a/css/../img/b.svg, is read in its clean form
+		if ( strpos( $rel, '/' ) === 0 && strpos( $rel, '//' ) !== 0 && strpos( $rel, '\\' ) === false && strpos( $rel, '../' ) !== false ) {
+			$rel = $this->removeDotSegments( $rel );
+		}
+
+		//if relative with parent dir - unescape \/ first so ..\/ can't slip past (CVE-2026-119159)
+		if ( strpos( $rel, "../" ) !== false || strpos( str_replace( '\/', '/', $rel ), "../" ) !== false ) {
 			return $rel;
 		}
 
@@ -2850,6 +3210,11 @@ class HMWP_Models_Rewrite {
 		}
 
 		extract( $base_parts );
+
+		// Keep a custom port (example.com:8080)
+		if ( ! empty( $port ) ) {
+			$host .= ':' . $port;
+		}
 
 		//add the scheme to the URL
 		if ( strpos( $rel, "//" ) === 0 ) {
@@ -2886,6 +3251,44 @@ class HMWP_Models_Rewrite {
 			return $scheme . '://' . $abs;
 
 		}
+	}
+
+	/**
+	 * Remove the devtools source pragmas from the script and style blocks
+	 *
+	 * @param string $content
+	 *
+	 * @return string
+	 */
+	protected function removeSourceMaps( $content ) {
+		$output = '';
+		$offset = 0;
+
+		//Walk the blocks with stripos, a regex over a big inline script hits the PCRE backtrack limit
+		while ( preg_match( '#<(script|style)\b[^>]*>#i', $content, $m, PREG_OFFSET_CAPTURE, $offset ) ) {
+			$start = $m[0][1] + strlen( $m[0][0] );
+
+			//The block ends at the first closing tag, same as in the browser
+			$end = stripos( $content, '</' . $m[1][0], $start );
+			if ( $end === false ) {
+				break;
+			}
+
+			//The URL can't hold quotes, tags or backslashes, so a match never crosses a string boundary
+			if ( strtolower( $m[1][0] ) === 'style' ) {
+				$pattern = '/\/\*[@#][ \t]*source(?:Mapping)?URL=[^\s"\'`<>\\\\*]*\s*\*\//i';
+			} else {
+				$pattern = '/^[ \t]*\/\/[@#][ \t]*source(?:Mapping)?URL=[^\s"\'`<>\\\\]*[ \t]*(\R)?/mi';
+			}
+
+			$code   = substr( $content, $start, $end - $start );
+			$result = preg_replace( $pattern, '', $code );
+
+			$output .= substr( $content, $offset, $start - $offset ) . ( ( null === $result ) ? $code : $result );
+			$offset = $end;
+		}
+
+		return $output . substr( $content, $offset );
 	}
 
 	/**
@@ -2934,6 +3337,19 @@ class HMWP_Models_Rewrite {
 
 
 	/**
+	 * Remove the PHP version header from the current answer
+	 */
+	public function hidePoweredBy() {
+
+		if ( HMWP_Classes_Tools::getOption( 'hmwp_hide_unsafe_headers' ) && function_exists( 'header_remove' ) && ! headers_sent() ) {
+			header_remove( "x-powered-by" );
+			header_remove( "x-cf-powered-by" );
+			header_remove( "server" );
+		}
+
+	}
+
+	/**
 	 * Remove the page headers
 	 */
 	public function hideHeaders() {
@@ -2944,12 +3360,7 @@ class HMWP_Models_Rewrite {
 			//Remove WordPress link from headers
 			header( sprintf( '%s: %s', 'Link', '<' . home_url() . '>; rel=shortlink' ), true );
 
-			if ( function_exists( 'header_remove' ) ) {
-				header_remove( "x-powered-by" );
-				header_remove( "x-cf-powered-by" );
-				header_remove( "server" );
-				header( 'X-Powered-By: -' );
-			}
+			$this->hidePoweredBy();
 		}
 
 		//Remove Pingback from website header
@@ -2973,7 +3384,10 @@ class HMWP_Models_Rewrite {
 
 			if ( ! empty( $headers ) ) {
 				foreach ( $headers as $name => $value ) {
-					if ( $value <> '' ) {
+					// Header name: letters, digits, dash. Value: one line
+					$name  = preg_replace( '/[^A-Za-z0-9\-]/', '', (string) $name );
+					$value = is_scalar( $value ) ? preg_replace( '/[\x00-\x1F\x7F]/', '', (string) $value ) : '';
+					if ( $name <> '' && $value <> '' ) {
 						header( $name . ": " . $value );
 					}
 				}
@@ -3002,7 +3416,7 @@ class HMWP_Models_Rewrite {
 		}
 
 		// Replace custom classes
-		$hmwp_text_mapping = json_decode( HMWP_Classes_Tools::getOption( 'hmwp_text_mapping' ), true );
+		$hmwp_text_mapping = HMWP_Classes_Tools::getTextMapping();
 		if ( isset( $hmwp_text_mapping['from'] ) && ! empty( $hmwp_text_mapping['from'] ) && isset( $hmwp_text_mapping['to'] ) && ! empty( $hmwp_text_mapping['to'] ) ) {
 
 			foreach ( $hmwp_text_mapping['to'] as &$value ) {
@@ -3097,19 +3511,26 @@ class HMWP_Models_Rewrite {
 
 			$admin_url = preg_quote( HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ), '#' );
 
-			// "\/wp-*.php" entry: element + trailing comma, then leading comma + element (for the last element in the array)
-			$find[]    = '#"[^"]*\\\\?/wp\-\*\.php"\s*,#i';
-			$replace[] = '';
+			// "\/wp-*.php" and "\/wp-admin\/*" entries, each with one adjacent comma
+			// A JSON string only: no unescaped quote and no < or >, so a match can't leave the string
+			$str   = '"(?:[^"\\\\<>]|\\\\.)*';
+			$rules = array(
+				'#' . $str . '\\\\?/wp\-\*\.php"\s*,#i'                => '',
+				'#,\s*' . $str . '\\\\?/wp\-\*\.php"#i'                => '',
+				'#' . $str . '\\\\?/' . $admin_url . '\\\\?/\*"\s*,#i' => '',
+				'#,\s*' . $str . '\\\\?/' . $admin_url . '\\\\?/\*"#i' => '',
+			);
 
-			$find[]    = '#,\s*"[^"]*\\\\?/wp\-\*\.php"#i';
-			$replace[] = '';
+			// Only inside the speculation rules script, never in the page text (comments, names)
+			$cleaned = preg_replace_callback( '#(<script\b[^>]*\btype=["\']?speculationrules["\']?[^>]*>)([\s\S]*?)(</script\s*>)#i', function ( $m ) use ( $rules ) {
+				$json = preg_replace( array_keys( $rules ), array_values( $rules ), $m[2] );
 
-			// "\/wp-admin\/*" entry: element + trailing comma, then leading comma + element
-			$find[]    = '#"[^"]*\\\\?/' . $admin_url . '\\\\?/\*"\s*,#i';
-			$replace[] = '';
+				return $m[1] . ( $json !== null ? $json : $m[2] ) . $m[3];
+			}, $content );
 
-			$find[]    = '#,\s*"[^"]*\\\\?/' . $admin_url . '\\\\?/\*"#i';
-			$replace[] = '';
+			if ( $cleaned !== null ) {
+				$content = $cleaned;
+			}
 
 		}
 
@@ -3125,18 +3546,8 @@ class HMWP_Models_Rewrite {
 		}
 
 		if ( HMWP_Classes_Tools::getOption( 'hmwp_hide_source_map' ) ) {
-			// Remove devtools source pragmas (JS)
-			// Stop at the URL end, a minified page puts </script> and the rest of the HTML on the same line
-			$find[]    = '/^[ \t]*\/\/[@#][ \t]*sourceMappingURL=[^\s<]*[ \t]*(\R)?/mi';
-			$replace[] = '';
-			$find[]    = '/^[ \t]*\/\/[@#][ \t]*sourceURL=[^\s<]*[ \t]*(\R)?/mi';
-			$replace[] = '';
-
-			// Remove devtools source pragmas (CSS)
-			$find[]    = '/\/\*[@#]\s*sourceMappingURL=.*?\*\//is';
-			$replace[] = '';
-			$find[]    = '/\/\*[@#]\s*sourceURL=.*?\*\//is';
-			$replace[] = '';
+			// Only inside script and style blocks, the rest of the page holds user text (comments, attributes)
+			$content = $this->removeSourceMaps( $content );
 		}
 
 			//Remove versions
@@ -3189,7 +3600,8 @@ class HMWP_Models_Rewrite {
 			$find[]    = '/(<style[^>]*)[\s]id=[\'"][0-9a-zA-Z._-]+[\'"]([^>]*>)/i';
 			$replace[] = '$1 $2';
 
-			$find[]    = '/(<script[^>]*)[\s]id=[\'"][0-9a-zA-Z._-]+[\'"]([^>]*>)/i';
+			// Only the WordPress script handles (-js, -js-extra, ...); template and data ids are read by JS
+			$find[]    = '/(<script[^>]*)[\s]id=[\'"][0-9a-zA-Z._-]+-js(?:-extra|-before|-after|-translations)?[\'"]([^>]*>)/i';
 			$replace[] = '$1 $2';
 
 			$find[]    = '/<meta[^>]*name=[\'"]msapplication-TileImage[\'"][^>]*>/i';
@@ -3243,6 +3655,8 @@ class HMWP_Models_Rewrite {
 			$this->clearRedirect();
 			//builder the redirects
 			$this->buildRedirect();
+			// Visitor text never gets the custom admin and login paths
+			$this->removePrivatePaths();
 			//make sure to include the blog url
 			$this->prepareFindReplace();
 
@@ -3262,6 +3676,51 @@ class HMWP_Models_Rewrite {
 
 		}
 
+	}
+
+	/**
+	 * Keep the custom admin and ajax paths out of robots.txt
+	 *
+	 * @param string $output The robots.txt content
+	 *
+	 * @return string
+	 */
+	public function hideRobotsPaths( $output ) {
+
+		if ( ! is_string( $output ) || $output === '' ) {
+			return $output;
+		}
+
+		// WordPress writes these two paths from the admin URL
+		$root  = rtrim( (string) wp_parse_url( site_url(), PHP_URL_PATH ), '/' );
+		$admin = (string) wp_parse_url( admin_url(), PHP_URL_PATH );
+		$ajax  = (string) wp_parse_url( admin_url( 'admin-ajax.php' ), PHP_URL_PATH );
+
+		if ( $admin === $root . '/wp-admin/' && $ajax === $root . '/wp-admin/admin-ajax.php' ) {
+			return $output;
+		}
+
+		$lines = explode( "\n", $output );
+
+		foreach ( $lines as $index => $line ) {
+
+			$pos = strpos( $line, ':' );
+			if ( $pos === false ) {
+				continue;
+			}
+
+			$name  = substr( $line, 0, $pos + 1 );
+			$value = trim( substr( $line, $pos + 1 ) );
+
+			// The default path takes the place of the custom one
+			if ( $ajax <> '' && ( $value === $ajax || strpos( $value, $ajax . '?' ) === 0 ) ) {
+				$lines[ $index ] = $name . ' ' . $root . '/wp-admin/admin-ajax.php' . substr( $value, strlen( $ajax ) );
+			} elseif ( strlen( $admin ) > 1 && ( $value === rtrim( $admin, '/' ) || strpos( $value, $admin ) === 0 ) ) {
+				$lines[ $index ] = $name . ' ' . $root . '/wp-admin/' . (string) substr( $value, strlen( $admin ) );
+			}
+		}
+
+		return join( "\n", $lines );
 	}
 
 	/**
@@ -3287,8 +3746,20 @@ class HMWP_Models_Rewrite {
 
 					$array = explode( "\n", $content );
 
+					// Lines with the admin, login or ajax path go, the default ones and the custom ones a plugin may have written
+					$paths = array( 'wp-admin', 'wp-login.php' );
+					foreach ( array( 'hmwp_admin_url', 'hmwp_login_url', 'hmwp_admin-ajax_url' ) as $key ) {
+						$path = trim( (string) HMWP_Classes_Tools::getOption( $key ), '/' );
+						if ( $path !== '' && $path !== HMWP_Classes_Tools::getDefault( $key ) ) {
+							$paths[] = $path;
+						}
+					}
+					$pattern = '#/(?:' . join( '|', array_map( function ( $path ) {
+						return preg_quote( $path, '#' );
+					}, $paths ) ) . ')(?=[/?\s*$]|$)#i';
+
 					foreach ( $array as $index => $row ) {
-						if ( strpos( $row, '/wp-admin' ) !== false || strpos( $row, '/wp-login.php' ) !== false ) {
+						if ( strpos( $row, '/wp-admin' ) !== false || strpos( $row, '/wp-login.php' ) !== false || preg_match( $pattern, $row ) ) {
 							unset( $array[ $index ] );
 						}
 					}
@@ -3430,6 +3901,23 @@ class HMWP_Models_Rewrite {
 	}
 
 	/**
+	 * Show not found when a visitor asks for an author by user ID.
+	 *
+	 * @return void
+	 * @throws Exception
+	 */
+	public function hideAuthorId() {
+		global $wp;
+
+		// Author pages by name and logged-in users are not touched
+		if ( empty( $wp->query_vars['author'] ) || is_user_logged_in() ) {
+			return;
+		}
+
+		$this->getNotFound( false );
+	}
+
+	/**
 	 * Hide the 'rest_route' parameter when the REST API path is changed.
 	 *
 	 * @return void
@@ -3468,16 +3956,27 @@ class HMWP_Models_Rewrite {
 		remove_action( 'wp_head', 'wp_oembed_add_host_js' );
 
 		// Remove the oembed/1.0/embed REST route.
-		add_filter( 'rest_endpoints', function ( $endpoints ){
-			if( isset($endpoints['/oembed/1.0/embed']) ){
-				unset( $endpoints['/oembed/1.0/embed'] );
-			}
-			return $endpoints;
-		} );
+		add_filter( 'rest_endpoints', array( $this, 'disableEmbedRoute' ) );
 
 		// Turn off oEmbed auto discovery.
 		add_filter( 'embed_oembed_discover', '__return_false' );
 
+	}
+
+	/**
+	 * Remove the public oEmbed route from the REST API.
+	 * The proxy route stays, the editor uses it.
+	 *
+	 * @param array $endpoints
+	 *
+	 * @return array
+	 */
+	public function disableEmbedRoute( $endpoints ) {
+		if ( is_array( $endpoints ) && isset( $endpoints['/oembed/1.0/embed'] ) ) {
+			unset( $endpoints['/oembed/1.0/embed'] );
+		}
+
+		return $endpoints;
 	}
 
 	/**

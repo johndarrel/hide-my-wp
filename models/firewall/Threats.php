@@ -106,7 +106,7 @@ class HMWP_Models_Firewall_Threats {
 
 		// Probes and prohibited paths (must run BEFORE fast-exit)
 		$prohibited = $this->matchProhibitedUrl( $path );
-		if ( $prohibited ) {
+		if ( $prohibited && ! $this->isWhitelistedCode( $prohibited['code'] ) ) {
 			return $prohibited;
 		}
 		// Fast exit for non-probe, non-blocked, non-payload requests
@@ -119,6 +119,15 @@ class HMWP_Models_Firewall_Threats {
 		$match   = $this->matchThreatPatterns( $payload );
 		if ( $match ) {
 			return $match;
+		}
+
+		// Form fields hold visitor text, so patterns that also match normal sentences are skipped
+		if ( strtolower( (string) $method ) == 'post' && ! empty( $params ) ) {
+			$post  = 'post=' . $this->capString( rawurldecode( http_build_query( $this->redactPostArray( $params ) ) ), 4000 );
+			$match = $this->matchThreatPatterns( $post, 'request', array( 'THR_QS_XSS_DOCUMENT_COOKIE', 'THR_QS_FI_FILE_STREAM' ) );
+			if ( $match ) {
+				return $match;
+			}
 		}
 
 		return false;
@@ -280,6 +289,11 @@ class HMWP_Models_Firewall_Threats {
 				return false;
 			}
 
+			// A custom path the server mapped to a real PHP file is not a probe either
+			if ( $this->servedByPhpFile() ) {
+				return false;
+			}
+
 			// Non-existing PHP requested => classic probe
 			return array(
 				'code'    => 'THR_URI_PHP_NONEXISTENT',
@@ -390,6 +404,29 @@ class HMWP_Models_Firewall_Threats {
 
 
 	/**
+	 * Check if the server ran a real PHP file for this request.
+	 * Custom admin, ajax, plugin and theme paths reach their file through a rewrite rule.
+	 *
+	 * @return bool
+	 */
+	protected function servedByPhpFile() {
+
+		if ( empty( $_SERVER['SCRIPT_FILENAME'] ) ) {
+			return false;
+		}
+
+		// Not unslashed: this runs before WordPress slashes the server values
+		$script = str_replace( '\\', '/', (string) $_SERVER['SCRIPT_FILENAME'] ); // phpcs:ignore
+
+		// index.php answers every path that matches no file, so it proves nothing
+		if ( substr( $script, - 4 ) !== '.php' || basename( $script ) === 'index.php' ) {
+			return false;
+		}
+
+		return @is_file( $script ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+	}
+
+	/**
 	 * Determines if the given path corresponds to an allowed PHP endpoint.
 	 *
 	 * @return array List of the allowed PHP endpoints.
@@ -424,7 +461,8 @@ class HMWP_Models_Firewall_Threats {
 	 * @return string A concatenated string representing the processed URI, GET, or POST data to be used for threat analysis.
 	 */
 	protected function buildThreatHaystack( $uri, $method, $params ) {
-		$parts = array();
+		$parts  = array();
+		$method = strtolower( (string) $method );
 
 		$parts[] = 'uri=' . rawurldecode( (string) $uri );
 
@@ -432,12 +470,22 @@ class HMWP_Models_Firewall_Threats {
 			$parts[] = 'get=' . $this->capString( rawurldecode( http_build_query( $params ) ), 4000 );
 		}
 
-		if ( $method == 'post' && ! empty( $params ) ) {
-			// Cap POST payload aggressively for performance and privacy
-			$parts[] = 'post=' . $this->capString( rawurldecode( http_build_query( $this->redactPostArray( $params ) ) ), 4000 );
-		}
-
 		return implode( '&', $parts );
+	}
+
+	/**
+	 * Check if a threat code is in the whitelist_rules option
+	 *
+	 * @param string $code
+	 *
+	 * @return bool
+	 * @throws Exception
+	 */
+	protected function isWhitelistedCode( $code ) {
+		/** @var HMWP_Models_Firewall_Rules $rules */
+		$rules = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Firewall_Rules' );
+
+		return $rules->checkWhitelistRule( (string) $code );
 	}
 
 	/**
@@ -446,10 +494,12 @@ class HMWP_Models_Firewall_Threats {
 	 * and also performs an additional direct check for directory traversal sequences.
 	 *
 	 * @param string $haystack The input string to be analyzed for potential threats.
+	 * @param string $area The request area used in the traversal code.
+	 * @param array $skip Threat codes not checked on this haystack.
 	 *
 	 * @return array|false An array containing threat details if a match is found, or false if no match is detected.
 	 */
-	protected function matchThreatPatterns( $haystack, $area = 'request' ) {
+	protected function matchThreatPatterns( $haystack, $area = 'request', $skip = array() ) {
 
 		$haystack = (string) $haystack;
 		if ( $haystack === '' ) {
@@ -458,6 +508,11 @@ class HMWP_Models_Firewall_Threats {
 
 		$patterns = $this->getThreatPatterns();
 		foreach ( $patterns as $regex => $code ) {
+			//A whitelisted pattern is skipped on its own, the patterns after it still run
+			if ( in_array( $code, $skip, true ) || $this->isWhitelistedCode( $code ) ) {
+				continue;
+			}
+
 			if ( preg_match( $regex, $haystack ) ) {
 				return array(
 					'code'     => (string) $code,
@@ -468,9 +523,10 @@ class HMWP_Models_Firewall_Threats {
 		}
 
 		$traversalRegex = '#(\.\./|%2e%2e%2f|%252e%252e%252f)#i';
-		if ( preg_match( $traversalRegex, $haystack ) ) {
+		$traversalCode  = 'THR_' . strtoupper( (string) $area ) . '_TRAVERSAL_ENCODED';
+		if ( ! $this->isWhitelistedCode( $traversalCode ) && preg_match( $traversalRegex, $haystack ) ) {
 			return array(
-				'code'     => 'THR_' . strtoupper( (string) $area ) . '_TRAVERSAL_ENCODED',
+				'code'     => $traversalCode,
 				'area'     => (string) $area,
 				'pattern'  => $traversalRegex,
 			);
@@ -494,7 +550,7 @@ class HMWP_Models_Firewall_Threats {
 			'#\binformation_schema\b#i'         => 'THR_QS_SQLI_INFORMATION_SCHEMA',
 			'#\bsleep\s*\(#i'                   => 'THR_QS_SQLI_SLEEP_FUNC',
 			'#\binto\s+outfile\b#i'             => 'THR_QS_SQLI_INTO_OUTFILE',
-			'#(\bor\b|\band\b)\s+1\s*=\s*1\b#i' => 'THR_QS_SQLI_TAUTOLOGY_1EQ1',
+			'#(\bor\b|\band\b)(?:\s|\+)+[\'"]?1[\'"]?\s*=\s*[\'"]?1\b#i' => 'THR_QS_SQLI_TAUTOLOGY_1EQ1',
 			//--
 			'#\bonerror\s*=\s*#i' => 'THR_QS_XSS_ONERROR',
 			'#\bonload\s*=\s*#i'  => 'THR_QS_XSS_ONLOAD',
@@ -508,7 +564,7 @@ class HMWP_Models_Firewall_Threats {
 			//--
 			'#\bgzinflate\s*\(#i' => 'THR_QS_MAL_GZINFLATE',
 			'#\bstr_rot13\s*\(#i' => 'THR_QS_MAL_STR_ROT13',
-			'#/(?:phpmyadmin|pma|myadmin|mysqladmin)(?:/|$)#' => 'THR_URI_PMA_PROBE',
+			'#uri=/(?:phpmyadmin|pma|myadmin|mysqladmin)(?:/|$)#i' => 'THR_URI_PMA_PROBE',
 
 			// URI probes
 			'#uri=/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}(?:[/?\#]|$)#i' => 'THR_URI_EMAIL_PATH',
@@ -534,8 +590,6 @@ class HMWP_Models_Firewall_Threats {
 			return array();
 		}
 
-		$redact = array( 'pwd', 'pass', 'password', 'token', 'nonce', '_wpnonce', 'authorization', 'auth' );
-
 		$out = array();
 		$max = 30;
 
@@ -546,7 +600,7 @@ class HMWP_Models_Firewall_Threats {
 
 			$key = sanitize_key( (string) $k );
 
-			if ( in_array( $key, $redact, true ) ) {
+			if ( $this->isSecretField( $key ) ) {
 				$out[ $key ] = '[redacted]';
 				continue;
 			}
@@ -560,6 +614,18 @@ class HMWP_Models_Firewall_Threats {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Check if a request field holds a password, key or card detail
+	 * Covers pass1/pass2, password_1, account_password, stripe_token, card_cvc and similar names
+	 *
+	 * @param string $key Field name, already passed through sanitize_key()
+	 *
+	 * @return bool
+	 */
+	protected function isSecretField( $key ) {
+		return (bool) preg_match( '/(pass|pwd|token|nonce|secret|card|cvv|cvc|^auth$|^authorization$|^key$|_key$)/', (string) $key );
 	}
 
 	/**
@@ -656,8 +722,6 @@ class HMWP_Models_Firewall_Threats {
 			return array();
 		}
 
-		$redact = array( 'pwd', 'pass', 'password', 'token', 'nonce', '_wpnonce', 'auth', 'authorization' );
-
 		$out = array();
 		$max = 50;
 
@@ -668,7 +732,7 @@ class HMWP_Models_Firewall_Threats {
 
 			$key = sanitize_key( (string) $k );
 
-			if ( in_array( $key, $redact, true ) ) {
+			if ( $this->isSecretField( $key ) ) {
 				$out[ $key ] = '[hidden]';
 				continue;
 			}

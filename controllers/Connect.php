@@ -48,16 +48,21 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 
 		if ( $response && $response = json_decode( $response, true ) ) {
 
-			HMWP_Classes_Tools::saveOptions( 'hmwp_token', ( $response['token'] ?? 0 ) );
-			HMWP_Classes_Tools::saveOptions( 'api_token', ( $response['api_token'] ?? false ) );
-			HMWP_Classes_Tools::saveOptions( 'error', isset( $response['error'] ) );
-
 			if ( ! isset( $response['error'] ) ) {
+				// Save the connection only on success. An API error must not
+				// clear it or switch the path changes off.
+				HMWP_Classes_Tools::saveOptions( 'hmwp_token', ( $response['token'] ?? 0 ) );
+				HMWP_Classes_Tools::saveOptions( 'api_token', ( $response['api_token'] ?? false ) );
+				HMWP_Classes_Tools::saveOptions( 'error', false );
+
+				// Back up the current login path right away
+				HMWP_Classes_Tools::sendLoginPathsApi();
+
 				if ( $redirect_to <> '' ) {
 					wp_safe_redirect( $redirect_to );
 					exit();
 				}
-			} elseif ( isset( $response['message'] ) ) {
+			} elseif ( isset( $response['message'] ) && is_string( $response['message'] ) ) {
 				HMWP_Classes_Error::setNotification( $response['message'], 'notice', false );
 			}
 		} else {
@@ -83,6 +88,65 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 
 		return $response;
 
+	}
+
+	/**
+	 * The settings work from the first open: without a token, use the local one the Skip button sets
+	 *
+	 * @return void
+	 */
+	public static function ensureLocalToken() {
+		if ( ! HMWP_Classes_Tools::getOption( 'hmwp_token' ) ) {
+			HMWP_Classes_Tools::saveOptions( 'hmwp_token', md5( home_url() ) );
+			HMWP_Classes_Tools::saveOptions( 'error', false );
+			HMWP_Classes_Tools::saveOptionsBackup();
+
+			// Only new installs get the banner; sites that chose Skip before stay as they are
+			HMWP_Classes_Tools::saveOptions( 'hmwp_connect_banner', 1 );
+		}
+	}
+
+	/**
+	 * Show the activation page only when the user asks for it (banner, sidebar or Lite Mode notice)
+	 *
+	 * @return bool
+	 */
+	public static function showActivation() {
+		return ! HMWP_Classes_Tools::getOption( 'api_token' ) && HMWP_Classes_Tools::getValue( 'hmwp_connect' );
+	}
+
+	/**
+	 * Small banner that can be closed, instead of the full activation page
+	 *
+	 * @return void
+	 */
+	public static function activationBanner() {
+		// Lite Mode or a new login path was saved without the backup: ask once, right after the save
+		if ( ! HMWP_Classes_Tools::getOption( 'api_token' ) && get_transient( 'hmwp_backup_notice_' . get_current_user_id() ) ) {
+			delete_transient( 'hmwp_backup_notice_' . get_current_user_id() );
+			HMWP_Classes_Error::setNotification( self::activationMessage(), 'notice', false );
+
+			return;
+		}
+
+		if ( ! HMWP_Classes_Tools::getOption( 'hmwp_connect_banner' ) || HMWP_Classes_Tools::getOption( 'api_token' ) || HMWP_Classes_Tools::getValue( 'hmwp_connect' ) ) {
+			return;
+		}
+
+		// First open is still in Default mode, so the text offers the backup for the path the user will choose
+		HMWP_Classes_Error::setNotification( self::activationMessage( esc_html__( 'Activate free protection to back up your custom login path. If you forget it, you won\'t lose access to your dashboard.', 'hide-my-wp' ) ), 'notice', true );
+	}
+
+	/**
+	 * The login path backup message with the activation button
+	 *
+	 * @param  string  $text  Escaped text before the button (default: the "not backed up yet" sentence)
+	 *
+	 * @return string
+	 */
+	public static function activationMessage( $text = '' ) {
+		return ( $text ? $text : esc_html__( 'Your custom login path is not backed up yet. If you forget it, you may lose access to your dashboard.', 'hide-my-wp' ) ) .
+		       ' <a href="' . esc_url( add_query_arg( 'hmwp_connect', 1, HMWP_Classes_Tools::getSettingsUrl() ) ) . '" class="btn btn-success btn-sm rounded-0 ml-3">' . esc_html__( 'Activate Now', 'hide-my-wp' ) . '</a>';
 	}
 
 	/**
@@ -114,10 +178,9 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 
 			case 'hmwp_reconnect':
 
-				// Clear the current connection and start over
-				$redirect_to = HMWP_Classes_Tools::getSettingsUrl();
+				// Open the activation page; the settings keep working with the local token
+				$redirect_to = add_query_arg( 'hmwp_connect', 1, HMWP_Classes_Tools::getSettingsUrl() );
 
-				HMWP_Classes_Tools::saveOptions( 'hmwp_token', false );
 				HMWP_Classes_Tools::saveOptions( 'error', false );
 
 				wp_safe_redirect( $redirect_to );

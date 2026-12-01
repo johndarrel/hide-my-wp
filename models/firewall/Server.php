@@ -16,6 +16,9 @@ class HMWP_Models_Firewall_Server {
 
 	private $ips = array();
 
+	/** @var bool True when a proxy hid the visitor IP and 127.0.0.1 is only a placeholder */
+	private $unknown = false;
+
 	/**
 	 * Retrieves the client IP address from a list of server variables.
 	 * The method prioritizes filtering and validating IPs, excluding localhost addresses.
@@ -46,7 +49,25 @@ class HMWP_Models_Firewall_Server {
 			}
 		}
 
+		// No public IP found: a private REMOTE_ADDR, or a loopback one with forwarding headers, is a proxy
+		// hiding the visitor, not the server calling itself
+		$remote = $ips['REMOTE_ADDR'] ?? '';
+		$loopback = ( $remote === '::1' || strpos( $remote, '127.' ) === 0 );
+		$forwarded = ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) || ! empty( $_SERVER['HTTP_X_REAL_IP'] ) || ! empty( $_SERVER['HTTP_FORWARDED'] ) || ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ); //phpcs:ignore
+		$this->unknown = ( $this->ip === '127.0.0.1' && $remote !== '' && ( ! $loopback || $forwarded ) );
+
 		return $this->ip;
+	}
+
+	/**
+	 * Check if the visitor IP couldn't be read (127.0.0.1 is only a placeholder)
+	 *
+	 * @return bool
+	 */
+	public function isUnknownIp() {
+		$this->getIp();
+
+		return $this->unknown;
 	}
 
 
@@ -102,11 +123,25 @@ class HMWP_Models_Firewall_Server {
 			return false;
 		}
 
+		// A list "client, proxy1, proxy2": take the last public IP, the one the nearest proxy added
 		if ( strpos( $ip, ',' ) !== false ) {
-			$ip = preg_replace( '/[\s,]/', '', explode( ',', $ip ) );
+			foreach ( array_reverse( array_map( 'trim', explode( ',', $ip ) ) ) as $item ) {
+				$item = $this->getCleanIp( $item );
+				if ( $item && ! $this->isPrivate( $item ) && $item !== '::1' ) {
+					return $item;
+				}
+			}
+
+			return false;
 		}
 
-		return $this->getCleanIp( $ip );
+		// A forwarded header never gives a private or loopback address, only REMOTE_ADDR can
+		$ip = $this->getCleanIp( $ip );
+		if ( $ip && $header !== 'REMOTE_ADDR' && ( $this->isPrivate( $ip ) || $ip === '::1' ) ) {
+			return false;
+		}
+
+		return $ip;
 	}
 
 	/**
@@ -133,11 +168,17 @@ class HMWP_Models_Firewall_Server {
 				$headers[] = 'HTTP_CF_CONNECTING_IP';
 			}
 
-			// Same-host reverse proxy (nginx/Apache -> PHP): REMOTE_ADDR is loopback/private.
-			if ( $this->isPrivate( $remote ) || $remote === '::1' ) {
+			// Same-host reverse proxy (nginx/Apache -> PHP): REMOTE_ADDR is loopback.
+			// Other private proxies pass client headers unchanged, so they need the admin's trusted header.
+			if ( $remote === '::1' || strpos( $remote, '127.' ) === 0 ) {
 				$headers[] = 'HTTP_X_REAL_IP';
-				$headers[] = 'HTTP_X_MIDDLETON_IP';
 			}
+		}
+
+		// QUIC.cloud CDN edge: the visitor is in X-Forwarded-For. Its own service calls send none,
+		// so they keep the QUIC.cloud IP and its whitelist
+		if ( $remote && ( $quic = get_transient( 'hmwp_lispeed_ips' ) ) && in_array( $remote, (array) json_decode( $quic, true ), true ) ) {
+			$headers[] = 'HTTP_X_FORWARDED_FOR';
 		}
 
 		// Allow site owners to refine the trusted headers for non-standard setups.
@@ -274,10 +315,10 @@ class HMWP_Models_Firewall_Server {
 			return ( ( $ip_long & $mask ) === ( $subnet_long & $mask ) );
 		}
 
-		// IPv6
-		if ( strpos( $ip, ':' ) !== false && strpos( $subnet, ':' ) !== false && $this->isIPv6Support() ) {
-			$ip_bin     = @inet_pton( $ip );
-			$subnet_bin = @inet_pton( $subnet );
+		// IPv6, also on PHP without the sockets extension: inetPton() has a PHP fallback // 11.2026
+		if ( strpos( $ip, ':' ) !== false && strpos( $subnet, ':' ) !== false ) {
+			$ip_bin     = filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ? $this->inetPton( $ip ) : false;
+			$subnet_bin = filter_var( $subnet, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ? $this->inetPton( $subnet ) : false;
 
 			if ( $ip_bin === false || $subnet_bin === false || $bits < 0 || $bits > 128 ) {
 				return false;

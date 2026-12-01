@@ -72,6 +72,25 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 	}
 
 	/**
+	 * Check if the Nginx config file holds rules the include line would load
+	 *
+	 * @return bool
+	 */
+	private function hasNginxRules() {
+		$config_file = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getConfFile();
+		$wp_filesystem = HMWP_Classes_ObjController::initFilesystem();
+
+		if ( ! $config_file || ! $wp_filesystem->exists( $config_file ) ) {
+			return false;
+		}
+
+		// Settings like the Minimal preset write no rules, so there is nothing to include
+		$rules = preg_replace( '/^\s*#.*$/m', '', (string) $wp_filesystem->get_contents( $config_file ) );
+
+		return trim( $rules ) !== '';
+	}
+
+	/**
 	 * Called on Menu hook
 	 * Init the Settings page
 	 *
@@ -97,7 +116,10 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 			include_once ABSPATH . '/wp-admin/includes/plugin.php';
 		}
 
-		if ( HMWP_Classes_Tools::isNginx() && HMWP_Classes_Tools::getOption( 'test_frontend' ) && HMWP_Classes_Tools::getOption( 'hmwp_mode' ) <> 'default' ) {
+		// Warn when the selected Server Type does not fit the server that answers
+		HMWP_Classes_Tools::showServerMismatch();
+
+		if ( HMWP_Classes_Tools::isNginx() && HMWP_Classes_Tools::getOption( 'test_frontend' ) && HMWP_Classes_Tools::getOption( 'hmwp_mode' ) <> 'default' && $this->hasNginxRules() ) {
 			$config_file = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getConfFile();
 			if ( HMWP_Classes_Tools::isLocalFlywheel() ) {
 				if ( strpos( $config_file, '/includes/' ) !== false ) {
@@ -111,9 +133,24 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
             }
 		}
 
+		// Show the confirmation of a save that ended in a redirect
+		if ( $saved = get_transient( 'hmwp_saved_' . get_current_user_id() ) ) {
+			delete_transient( 'hmwp_saved_' . get_current_user_id() );
+			if ( $saved == 'hmwp_restore' ) {
+				HMWP_Classes_Error::setNotification( esc_html__( 'Great! The backup is restored.', 'hide-my-wp' ), 'success' );
+			} else {
+				HMWP_Classes_Error::setNotification( esc_html__( 'Saved', 'hide-my-wp' ), 'success' );
+			}
+		}
+
+		// The login test is waiting: say it on every settings page, the gate is on Change Paths
+		if ( $page <> 'hmwp_permalinks' && HMWP_Classes_Tools::getOption( 'test_frontend' ) && HMWP_Classes_Tools::getOption( 'hmwp_mode' ) <> 'default' ) {
+			HMWP_Classes_Error::setNotification( esc_html__( 'Your paths have changed. Confirm you can still log in.', 'hide-my-wp' ) . ' <a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_permalinks' ) ) . '" class="btn btn-default btn-sm ml-3">' . esc_html__( 'Change Paths', 'hide-my-wp' ) . '</a>' );
+		}
+
 		// Setting Alerts based on Logout and Error statements
 		if ( get_transient( 'hmwp_restore' ) == 1 ) {
-			$restoreLink = '<a href="' . esc_url( add_query_arg( array( 'hmwp_nonce' => wp_create_nonce( 'hmwp_restore_settings' ), 'action'     => 'hmwp_restore_settings' ) ) ) . '" class="btn btn-default btn-sm ml-3" />' . esc_html__( "Restore Settings", 'hide-my-wp' ) . '</a>';
+			$restoreLink = '<a href="' . esc_url( add_query_arg( array( 'hmwp_nonce' => wp_create_nonce( 'hmwp_restore_settings' ), 'action'     => 'hmwp_restore_settings' ) ) ) . '" class="btn btn-default btn-sm ml-3">' . esc_html__( "Restore Settings", 'hide-my-wp' ) . '</a>';
 			HMWP_Classes_Error::setNotification( esc_html__( 'Do you want to restore the last saved settings?', 'hide-my-wp' ) . $restoreLink );
 		}
 
@@ -147,12 +184,15 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 
         wp_enqueue_script( 'clipboard' );
 
-		// Show connect for activation
-		if ( ! HMWP_Classes_Tools::getOption( 'hmwp_token' ) ) {
+		// Activation is a banner now; the full page opens only when asked
+		HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Connect' );
+		HMWP_Controllers_Connect::ensureLocalToken();
+		if ( HMWP_Controllers_Connect::showActivation() ) {
 			$this->show( 'Connect' );
 
 			return;
 		}
+		HMWP_Controllers_Connect::activationBanner();
 
 		if ( HMWP_Classes_Tools::getOption( 'error' ) ) {
 			HMWP_Classes_Error::setNotification( esc_html__( 'There is a configuration error in the plugin. Please Save the settings again and follow the instruction.', 'hide-my-wp' ) );
@@ -160,6 +200,13 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 
 		if ( HMWP_Classes_Tools::isWpengine() ) {
 			add_filter( 'hmwp_option_hmwp_mapping_url_show', "__return_false" );
+		}
+
+		// Shown once after the firewall strength moved from Minimal to Medium
+		if ( get_transient( 'hmwp_fw_medium' ) ) {
+			delete_transient( 'hmwp_fw_medium' );
+			/* translators: 1: Opening anchor tag. 2: Closing anchor tag. */
+			HMWP_Classes_Error::setNotification( wp_kses_post( sprintf( __( 'Firewall Strength is now set to Medium for better protection. You can change it anytime in %1$sFirewall settings%2$s.', 'hide-my-wp' ), '<a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_firewall&tab=firewall', true ) ) . '">', '</a>' ) ) );
 		}
 
 		// Check compatibilities with other plugins
@@ -197,8 +244,9 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
             $this->eventsListTable = HMWP_Classes_ObjController::getClass( 'HMWP_Models_EventsListTable' );
 		}
 
+        // Only the plugin's own message is shown, never text from the URL
         if ( HMWP_Classes_Tools::getValue( 'hmwp_message' ) ) {
-            HMWP_Classes_Error::setNotification( HMWP_Classes_Tools::getValue( 'hmwp_message', false, true ), 'success' );
+            HMWP_Classes_Error::setNotification( esc_html__( 'Saved', 'hide-my-wp' ), 'success' );
         }
 
 	}
@@ -226,8 +274,9 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 			}
 		}
 
+		// Only the plugin's own message is shown, never text from the URL
 		if ( HMWP_Classes_Tools::getValue( 'hmwp_message' ) ) {
-			HMWP_Classes_Error::setNotification( HMWP_Classes_Tools::getValue( 'hmwp_message', false, true ), 'success' );
+			HMWP_Classes_Error::setNotification( esc_html__( 'Saved', 'hide-my-wp' ), 'success' );
 		}
 
 	}
@@ -448,6 +497,10 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 		switch ( HMWP_Classes_Tools::getValue( 'action' ) ) {
 			case 'hmwp_settings':
 
+				// Mode and login path before this save, for the backup notice below
+				$old_mode  = HMWP_Classes_Tools::getOption( 'hmwp_mode' );
+				$old_login = HMWP_Classes_Tools::getOption( 'hmwp_login_url' );
+
 				//Save the settings
 				if ( isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] === 'POST' ) {
 
@@ -481,6 +534,20 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
                     HMWP_Classes_Tools::saveOptions( 'hmwp_uniquelogin_title', HMWP_Classes_Tools::getValue( 'hmwp_uniquelogin_title' ) );
 
                 }
+
+				// Lite Mode step: activate with the email from the Lite Mode window (before the redirect below), so the new login path is backed up
+				if ( ! HMWP_Classes_Tools::getOption( 'api_token' ) ) {
+					HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Connect' );
+					$email = sanitize_email( HMWP_Classes_Tools::getValue( 'hmwp_email', '' ) );
+
+					if ( $email <> '' ) {
+						HMWP_Controllers_Connect::checkAccountApi( $email );
+					} elseif ( HMWP_Classes_Tools::getOption( 'hmwp_mode' ) <> 'default' && HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) <> HMWP_Classes_Tools::getDefault( 'hmwp_login_url' )
+					           && ( $old_mode <> HMWP_Classes_Tools::getOption( 'hmwp_mode' ) || $old_login <> HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) ) ) {
+						// Shown on the next page, after the save redirect
+						set_transient( 'hmwp_backup_notice_' . get_current_user_id(), 1, 300 );
+					}
+				}
 
 				//load the after saving settings process
 				if ( $this->model->applyPermalinksChanged() ) {
@@ -577,6 +644,13 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 
                     // Save the rest of the settings
 					$this->model->saveValues( $_POST ); //phpcs:ignore
+
+					// Visitor IP header from the site's own proxy, stored as the PHP server key (X-Real-IP -> HTTP_X_REAL_IP)
+					$ip_header = strtoupper( str_replace( '-', '_', preg_replace( '/[^A-Za-z0-9_-]/', '', (string) HMWP_Classes_Tools::getValue( 'trusted_ip_header', '' ) ) ) );
+					if ( $ip_header !== '' && $ip_header !== 'REMOTE_ADDR' && strpos( $ip_header, 'HTTP_' ) !== 0 ) {
+						$ip_header = 'HTTP_' . $ip_header;
+					}
+					HMWP_Classes_Tools::saveOptions( 'trusted_ip_header', $ip_header === 'REMOTE_ADDR' ? '' : $ip_header );
 
 					// If no change is made on settings, just return
 					if ( ! $this->model->checkOptionsChange() ) {
@@ -772,7 +846,13 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
                 // Add action for later use
                 do_action( 'hmwp_logsettings_saved' );
 
-                if ( wp_safe_redirect( esc_url_raw( remove_query_arg( array( 'hmwp_nonce', 'action' ) ) ) ) ) {
+                // The notice above is lost on redirect, pass it in the URL like the whitelist actions
+                $redirect = remove_query_arg( array( 'hmwp_nonce', 'action', 'hmwp_message' ) );
+                if ( ! HMWP_Classes_Tools::getOption( 'error' ) ) {
+                    $redirect = add_query_arg( 'hmwp_message', esc_html__( 'Saved', 'hide-my-wp' ), $redirect );
+                }
+
+                if ( wp_safe_redirect( esc_url_raw( $redirect ) ) ) {
                     exit;
                 }
 
@@ -859,6 +939,9 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 				// Add action for later use
 				do_action( 'hmwp_confirmed_settings' );
 
+				// Tell the user the confirmation was taken
+				HMWP_Classes_Error::setNotification( esc_html__( 'Great! The new paths are loading correctly.', 'hide-my-wp' ), 'success' );
+
 				break;
 			case 'hmwp_manualrewrite':
 				HMWP_Classes_Tools::saveOptions( 'error', false );
@@ -921,22 +1004,35 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 
             case 'hmwp_rollback_stable':
 
-                HMWP_Classes_Tools::setHeader( 'html' );
+                if ( ! current_user_can( 'update_plugins' ) ) {
+                    return;
+                }
+
                 $plugin_slug = 'hide-my-wp';
 
                 /** @var HMWP_Models_Rollback $rollback */
                 $rollback    = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rollback' );
+                $version     = HMWP_Classes_Tools::getValue( 'hmwp_rollback_version' );
+
+                // Only the versions offered on the page
+                if ( ! in_array( $version, $rollback->getVersions(), true ) ) {
+                    HMWP_Classes_Error::setNotification( esc_html__( 'Select a version from the list.', 'hide-my-wp' ) );
+                    break;
+                }
 
                 $rollback->set_plugin( array(
-                        'version'     => HMWP_STABLE_VERSION,
-                        'plugin_name' => _HMWP_ROOT_DIR_,
+                        'version'     => $version,
+                        'plugin_name' => HMWP_BASENAME,
                         'plugin_slug' => $plugin_slug,
-                        'package_url' => sprintf( 'https://downloads.wordpress.org/plugin/%s.%s.zip', $plugin_slug, HMWP_STABLE_VERSION ),
+                        'package_url' => sprintf( 'https://downloads.wordpress.org/plugin/%s.%s.zip', $plugin_slug, $version ),
                 ) );
 
-                $rollback->run();
+                $result = $rollback->run();
 
-                wp_die( '', esc_html( "Rollback to Previous Version" ), [ 'response' => 200 ] );
+                /* translators: %s: plugin version number. */
+                $message = is_wp_error( $result ) ? $result->get_error_message() : sprintf( esc_html__( 'Version %s is installed.', 'hide-my-wp' ), esc_html( $version ) );
+
+                wp_die( '<p>' . wp_kses_post( $message ) . '</p><p><a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_backup' ) ) . '">' . esc_html__( 'Back to the plugin', 'hide-my-wp' ) . '</a></p>', esc_html__( 'Rollback', 'hide-my-wp' ), array( 'response' => 200 ) );
 			case 'hmwp_restore':
 
 				$tmp_options = array(
@@ -968,7 +1064,11 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 						if ( is_array( $options ) && isset( $options['hmwp_ver'] ) ) {
 							foreach ( $options as $key => $value ) {
 								if ( !in_array($key, $tmp_options) ) {
-									HMWP_Classes_Tools::saveOptions( $key, $value );
+									// Only known settings, with the same checks a normal save makes
+									$value = $this->sanitizeRestoreValue( $key, $value );
+									if ( $value !== null ) {
+										HMWP_Classes_Tools::saveOptions( $key, $value );
+									}
 								}
 							}
 
@@ -1003,6 +1103,14 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 				} else {
 					if ( $data = json_decode( wp_remote_retrieve_body( $response ) ) ) {
 
+						// Install only an https package from the account server, into a plain folder name
+						$package = isset( $data->download_url ) ? (string) $data->download_url : '';
+						if ( ! isset( $data->slug, $data->name, $data->version ) || ! preg_match( '/^[a-z0-9\-]+$/', (string) $data->slug )
+						     || wp_parse_url( $package, PHP_URL_SCHEME ) !== 'https' || ! HMWP_Classes_Tools::isAccountUrl( $package ) ) {
+							HMWP_Classes_Error::setNotification( esc_html__( "Can't download the plugin.", 'hide-my-wp' ) );
+							break;
+						}
+
                         /** @var HMWP_Models_Rollback $rollback */
 						$rollback = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rollback' );
 
@@ -1036,6 +1144,11 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 
                 set_transient( 'hmwp_disable', 1, 300 );
 
+                // Clean URL, so a refresh does not start the 5 minutes again
+                if ( wp_safe_redirect( esc_url_raw( remove_query_arg( array( 'hmwp_nonce', 'action' ) ) ) ) ) {
+                    exit;
+                }
+
                 break;
             case 'hmwp_pause_disable':
 
@@ -1044,6 +1157,11 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
                 }
 
                 delete_transient( 'hmwp_disable' );
+
+                // Clean URL, so the nonce does not stay in the address bar
+                if ( wp_safe_redirect( esc_url_raw( remove_query_arg( array( 'hmwp_nonce', 'action' ) ) ) ) ) {
+                    exit;
+                }
 
                 break;
             case 'hmwp_update_product_name':
@@ -1296,4 +1414,108 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 		echo '<noscript><style>.tab-panel {display: block;}</style></noscript>';
 	}
 
+
+	/**
+	 * Check a value from a settings backup before it is saved
+	 *
+	 * @param string $key   The option name.
+	 * @param mixed  $value The value from the backup file.
+	 *
+	 * @return mixed|null The value to save, or null to keep the current setting.
+	 */
+	private function sanitizeRestoreValue( $key, $value ) {
+
+		// Unknown settings, or a different type than the plugin uses, are skipped
+		if ( ! array_key_exists( $key, (array) HMWP_Classes_Tools::$options ) ) {
+			return null;
+		}
+
+		// Lists a save stores as JSON text: restored also over their empty default
+		$json_lists = array( 'hmwp_geoblock_countries', 'hmwp_geoblock_urls', 'whitelist_ip', 'whitelist_urls', 'whitelist_rules', 'banlist_ip', 'banlist_hostname', 'banlist_user_agent', 'banlist_referrer' );
+		if ( in_array( $key, $json_lists, true ) ) {
+			$list = is_array( $value ) ? $value : json_decode( (string) $value, true );
+			if ( ! is_array( $list ) ) {
+				return null;
+			}
+			$items = array();
+			foreach ( $list as $item ) {
+				if ( is_scalar( $item ) ) {
+					$item = ( $key === 'hmwp_geoblock_countries' ) ? preg_replace( '/[^A-Za-z]/', '', (string) $item ) : wp_strip_all_tags( str_replace( array( "\r", "\n" ), ' ', (string) $item ) );
+					if ( $item !== '' ) {
+						$items[] = $item;
+					}
+				}
+			}
+
+			return wp_json_encode( $items );
+		}
+
+		$current = HMWP_Classes_Tools::$options[ $key ];
+		if ( is_array( $current ) !== is_array( $value ) ) {
+			return null;
+		}
+
+		/** @var HMWP_Models_Settings $settings */
+		$settings = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Settings' );
+		// Paths go into the server config: same characters and checks as on the Change Paths page
+		if ( in_array( $key, $settings->getValidateKeys(), true ) ) {
+			if ( ! is_string( $value ) || ! preg_match( '/^[a-z0-9\-_\/.]*$/i', $value ) || ! $settings->checkValidName( $key, $value ) || ! $settings->checkValidPath( $key, $value ) ) {
+				return null;
+			}
+
+			return $value;
+		}
+
+		// Mapping lists and file lists: the same characters a normal save keeps
+		$lists = array(
+			'hmwp_url_mapping'            => '/[^A-Za-z0-9-_;:=%.#\/\?]/',
+			'hmwp_text_mapping'           => '/[^A-Za-z0-9-_.+*#:;~{}\!\s\/]/',
+			'hmwp_cdn_urls'               => '/[^A-Za-z0-9-_.:\/]/',
+			'hmwp_hide_commonfiles_files' => '/[^A-Za-z0-9\-_.]/',
+			'hmwp_hide_oldpaths_types'    => '/[^A-Za-z0-9]/',
+		);
+		if ( isset( $lists[ $key ] ) ) {
+			$pattern = $lists[ $key ];
+			$strip   = function ( $item ) use ( &$strip, $pattern ) {
+				if ( is_array( $item ) ) {
+					return array_map( $strip, $item );
+				}
+
+				return is_scalar( $item ) ? preg_replace( $pattern, '', (string) $item ) : '';
+			};
+
+			if ( is_array( $value ) ) {
+				return array_values( array_filter( $strip( $value ), 'strlen' ) );
+			}
+
+			$list = json_decode( (string) $value, true );
+
+			return wp_json_encode( is_array( $list ) ? $strip( $list ) : array() );
+		}
+
+		$clean = function ( $item, $is_key = false ) use ( &$clean, $key ) {
+			if ( is_array( $item ) ) {
+				$out = array();
+				foreach ( $item as $k => $v ) {
+					$k = is_string( $k ) ? $clean( $k, true ) : $k;
+					$out[ $k ] = $clean( $v );
+				}
+
+				return $out;
+			}
+
+			if ( ! is_string( $item ) ) {
+				return $item;
+			}
+
+			// Header names stay header names; no line breaks or tags in any value
+			if ( $is_key && $key === 'hmwp_security_headers' ) {
+				return preg_replace( '/[^A-Za-z0-9\-]/', '', $item );
+			}
+
+			return wp_strip_all_tags( str_replace( array( "\r", "\n" ), ' ', $item ) );
+		};
+
+		return $clean( $value );
+	}
 }

@@ -97,8 +97,12 @@ class HMWP_Controllers_EventsLog extends HMWP_Classes_FrontController {
 			return $user;
 		}
 
-        // Log the successful authentication process
-		$this->model->save( $action );
+        // Log the successful authentication process, with the user who signed in (builder forms don't post 'log')
+		if ( $user instanceof WP_User ) {
+			$this->model->save( $action, array( 'username' => $user->user_login ), $user->ID );
+		} else {
+			$this->model->save( $action );
+		}
 
 		return $user;
 	}

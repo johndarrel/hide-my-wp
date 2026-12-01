@@ -475,7 +475,9 @@ if ( ! isset( $view ) ) {
                                             <div class="col-sm-12 p-0 switch switch-sm">
                                                 <input type="hidden" name="hmwp_brute_checkout" value="0"/>
                                                 <input type="checkbox" id="hmwp_brute_checkout" name="hmwp_brute_checkout" class="switch" <?php echo( HMWP_Classes_Tools::getOption( 'hmwp_brute_checkout' ) ? 'checked="checked"' : '' ) ?> value="1"/>
-                                                <label for="hmwp_brute_checkout"><?php echo esc_html__( 'Checkout Protection', 'hide-my-wp' ); ?></label>
+                                                <label for="hmwp_brute_checkout"><?php echo esc_html__( 'Checkout Protection', 'hide-my-wp' ); ?>
+                                                    <a href="<?php echo esc_url( HMWP_Classes_Tools::getOption('hmwp_plugin_website') . '/kb/brute-force-attack-protection/#ghost-checkout-protection' ) ?>" target="_blank" class="d-inline ml-1"><i class="dashicons dashicons-editor-help d-inline"></i></a>
+                                                </label>
                                                 <div class="text-black-50 ml-5"><?php echo esc_html__( 'Stop card testing fraud by limiting repeated checkout attempts and failed payments from the same IP.', 'hide-my-wp' ); ?></div>
                                             </div>
                                         </div>
