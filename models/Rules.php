@@ -1594,6 +1594,8 @@ class HMWP_Models_Rules {
 				$rules .= 'set $cond "";' . PHP_EOL;
 				$rules .= 'if ($http_cookie !~* "' . join( '|', $this->whitelist_cookies ) . '") {  set $cond cookie; }' . PHP_EOL;
 				$rules .= 'if ($request_uri ~* author=\d+$) { set $cond "${cond}+author_uri"; }' . PHP_EOL;
+				// ActivityPub profile requests go on to WordPress, which hides the ID when ActivityPub is off
+				$rules .= 'if ($http_accept ~* "application/(activity\+json|ld\+json)") { set $cond "${cond}+ap"; }' . PHP_EOL;
 				$rules .= 'if ($cond = "cookie+author_uri") {  return 404; } ' . PHP_EOL;
 			}
 
@@ -1642,6 +1644,8 @@ class HMWP_Models_Rules {
 				$admin_paths = array_unique( array( HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ), HMWP_Classes_Tools::getOption( 'hmwp_admin_url' ) ) );
 				$rules .= "RewriteCond %{REQUEST_URI} !/(" . join( '|', array_map( 'preg_quote', array_filter( $admin_paths ) ) ) . ") [NC]" . PHP_EOL;
 				$rules .= "RewriteCond %{QUERY_STRING} ^author=\d+ [NC]" . PHP_EOL;
+				// ActivityPub profile requests go on to WordPress, which hides the ID when ActivityPub is off
+				$rules .= "RewriteCond %{HTTP:Accept} !application/(activity\+json|ld\+json) [NC]" . PHP_EOL;
 				$rules .= "RewriteRule ^(.*)$ - [L,R=404]" . PHP_EOL;
 				$rules .= "</IfModule>" . PHP_EOL . PHP_EOL;
 			}
@@ -1708,8 +1712,9 @@ class HMWP_Models_Rules {
 				$rules .= '
                     <rule name="WpGhost: block_author_id" stopProcessing="true">
                         <match url="(.*)"/>
-                        <conditions logicalGrouping="MatchAny">
+                        <conditions logicalGrouping="MatchAll">
                           <add input="{QUERY_STRING}" pattern="^author=\d+" negate="false" />
+                          <add input="{HTTP_ACCEPT}" pattern="application/(activity\+json|ld\+json)" negate="true" />
                         </conditions>
                         <action type="CustomResponse" statusCode="404" statusReason="File Not Found" statusDescription="The requested path was not found" />
                     </rule>';

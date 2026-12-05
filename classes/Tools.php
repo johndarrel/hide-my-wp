@@ -1147,6 +1147,48 @@ class HMWP_Classes_Tools {
 	}
 
 	/**
+	 * Check if an ActivityPub server asks for a profile, with the ActivityPub plugin active
+	 *
+	 * @return bool
+	 */
+	public static function isActivityPubRequest() {
+		if ( ! self::isPluginActive( 'activitypub/activitypub.php' ) ) {
+			return false;
+		}
+
+		$accept = isset( $_SERVER['HTTP_ACCEPT'] ) ? (string) $_SERVER['HTTP_ACCEPT'] : ''; //phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+
+		return (bool) preg_match( '#application/(activity\+json|ld\+json)#i', $accept );
+	}
+
+	/**
+	 * Check if it's a click or open link of The Newsletter Plugin, which sends them through the REST API
+	 *
+	 * @param string $url The relative URL.
+	 *
+	 * @return bool
+	 */
+	public static function isNewsletterRestRequest( $url ) {
+		if ( ! self::isPluginActive( 'newsletter/plugin.php' ) ) {
+			return false;
+		}
+
+		// No dot segments, so the link route can't open another REST route
+		if ( preg_match( '#/\.{1,2}(/|$)#', str_replace( '\\', '/', rawurldecode( rawurldecode( (string) $url ) ) ) ) ) {
+			return false;
+		}
+
+		$prefixes = array_unique( array( 'wp-json', self::getOption( 'hmwp_wp-json' ) ) );
+		foreach ( $prefixes as $prefix ) {
+			if ( $prefix && preg_match( '#^' . preg_quote( home_url( $prefix, 'relative' ), '#' ) . '/tnp/(o|l)/#i', $url ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Check if it's Ajax call
 	 *
 	 * @return bool

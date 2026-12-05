@@ -520,6 +520,14 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				'message'  => esc_html__( "Your server is broadcasting its PHP version in HTTP response headers. This information helps attackers identify which PHP vulnerabilities may apply to your server.", 'hide-my-wp' ),
 				'solution' => wp_kses_post( __( "Set <code>expose_php = off</code> in php.ini, or contact your hosting provider to disable it.", 'hide-my-wp' ) ),
 			),
+			'checkSecurityHeaders'  => array(
+				'name'     => esc_html__( "Security Headers are not delivered", 'hide-my-wp' ),
+				'value'    => false,
+				'valid'    => false,
+				'warning'  => false,
+				'message'  => esc_html__( "Security Headers are switched on, but your home page response doesn't include them. Browsers only apply these headers when the server sends them.", 'hide-my-wp' ),
+				'solution' => wp_kses_post( __( "On Apache, ask your hosting provider to enable <code>mod_headers</code>. If a proxy or CDN sits in front of the site, check that it passes these headers. Then start the scan again.", 'hide-my-wp' ) ),
+			),
 			'checkPHPSafe'          => array(
 				'name'     => esc_html__( "PHP safe_mode is on", 'hide-my-wp' ),
 				'value'    => false,
@@ -1930,6 +1938,52 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 			'value' => ( HMWP_Classes_Tools::getOption( 'hmwp_hide_version' ) ? 'Removed' : 'Visible' ),
 			'valid' => ( HMWP_Classes_Tools::getOption( 'hmwp_hide_version' ) ),
 		);
+	}
+
+	/**
+	 * Check that the Security Headers set in WP Ghost reach the visitor (report only, nothing is changed)
+	 *
+	 * @return array
+	 */
+	public function checkSecurityHeaders() {
+
+		$expected = array();
+		if ( HMWP_Classes_Tools::getOption( 'hmwp_security_header' ) ) {
+			foreach ( (array) HMWP_Classes_Tools::getOption( 'hmwp_security_headers' ) as $name => $value ) {
+				if ( is_string( $name ) && $name <> '' && is_scalar( $value ) && (string) $value <> '' ) {
+					$expected[] = $name;
+				}
+			}
+		}
+
+		// Nothing to deliver, or the home page could not be read: no alarm
+		if ( empty( $expected ) ) {
+			return array( 'value' => esc_html__( 'No', 'hide-my-wp' ), 'valid' => true );
+		}
+
+		if ( ! isset( $this->html ) || $this->html == '' ) {
+			$this->getSourceCode();
+		}
+
+		if ( empty( $this->headers ) ) {
+			return array( 'value' => esc_html__( 'No', 'hide-my-wp' ), 'valid' => true );
+		}
+
+		// The headers list ignores letter case
+		$missing = array();
+		foreach ( $expected as $name ) {
+			if ( ! isset( $this->headers[ $name ] ) ) {
+				$missing[] = $name;
+			}
+		}
+
+		$check = ( count( $missing ) == count( $expected ) );
+
+		return array(
+			'value' => ( $check ? esc_html( join( ', ', $missing ) ) : esc_html__( 'No', 'hide-my-wp' ) ),
+			'valid' => ( ! $check ),
+		);
+
 	}
 
 	/**

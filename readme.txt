@@ -332,6 +332,11 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Fix - User Events records logins from WooCommerce, Bricks and other forms
 * Fix - Temporary accounts login message shows the right text in every language
 * Update - Free activation comes with Lite Mode to back up your login path
+* Fix - 2FA after Bricks and other AJAX logins accepts the code
+* Update - Compatibility with ActivityPub author profiles for fediverse followers
+* Update - Compatibility with The Newsletter Plugin open and click links
+* New - Security Check shows Security Headers that don't reach visitors
+* Fix - Lost password and register links keep their redirect address
 = 7.0.22 (27 Nov 2026) =
 * New - Math and reCAPTCHA checks on Bricks login, lost password and sign-up forms
 * New - Math and reCAPTCHA checks on Essential Addons Login | Register forms

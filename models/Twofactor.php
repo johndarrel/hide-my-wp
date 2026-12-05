@@ -378,7 +378,11 @@ class HMWP_Models_Twofactor {
 
         $user_id     = HMWP_Classes_Tools::getValue( 'wp-auth-id' );
         $nonce       = HMWP_Classes_Tools::getValue( 'wp-auth-nonce' );
+        // An AJAX login (page builder form) reaches this step without a redirect: go where a normal login goes
         $redirect_to = HMWP_Classes_Tools::getValue( 'redirect_to', '' );
+        if ( $redirect_to === '' ) {
+            $redirect_to = admin_url();
+        }
 
         if ( ! $user_id || ! $nonce ) {
             return;
@@ -446,6 +450,17 @@ class HMWP_Models_Twofactor {
 
         }
 
+        // Opening the step page is not a code submission: show the form (email codes are sent there)
+        if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== strtoupper( $_SERVER['REQUEST_METHOD'] ) ) { // phpcs:ignore WordPress.Security, no need for escape
+            $login_nonce = $this->createLoginNonce( $user->ID );
+            if ( empty( $login_nonce ) ) {
+                wp_die( esc_html__( 'Failed to create a login nonce.', 'hide-my-wp' ) );
+            }
+
+            $this->loginHtml( $user, $login_nonce['key'], $redirect_to, '' );
+            exit;
+        }
+
         // Rate limit 2FA authentication attempts.
         $this->checkUserAttemptsLimit( $user );
 
@@ -499,6 +514,9 @@ class HMWP_Models_Twofactor {
                 exit;
             }
 
+            // The user is logged in: never fall through to the invalid code message
+            wp_safe_redirect( admin_url() );
+            exit;
         }
 
         do_action( 'wp_login_failed', $user->user_login, new WP_Error( 'hmwp_invalid_attempt', __( 'ERROR: Invalid verification code.', 'hide-my-wp' ) ) );

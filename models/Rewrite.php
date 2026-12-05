@@ -2427,8 +2427,8 @@ class HMWP_Models_Rewrite {
 					}
 
 					/////////////////////////////////////////////////////
-					// Hide the author url when changed
-					if ( HMWP_Classes_Tools::getDefault( 'hmwp_author_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_author_url' ) ) {
+					// Hide the author url when changed (ActivityPub servers keep the profile address they follow)
+					if ( HMWP_Classes_Tools::getDefault( 'hmwp_author_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_author_url' ) && ! HMWP_Classes_Tools::isActivityPubRequest() ) {
 						$paths = array(
 							home_url( 'author', 'relative' ) . '/',
 							site_url( 'author', 'relative' ) . '/',
@@ -2455,7 +2455,8 @@ class HMWP_Models_Rewrite {
 					/////////////////////////////////////////////////////
 					// Disable rest api
 					// MCP server calls carry their own token and stay reachable for AI assistants
-					if ( HMWP_Classes_Tools::getOption( 'hmwp_disable_rest_api' ) && ! HMWP_Classes_Tools::isMcpRestRequest( $url ) ) {
+					// Newsletter click and open links stay reachable for the recipients
+					if ( HMWP_Classes_Tools::getOption( 'hmwp_disable_rest_api' ) && ! HMWP_Classes_Tools::isMcpRestRequest( $url ) && ! HMWP_Classes_Tools::isNewsletterRestRequest( $url ) ) {
 						$paths = array(
 							home_url( 'wp-json', 'relative' ),
 							home_url( HMWP_Classes_Tools::getOption( 'hmwp_wp-json' ), 'relative' ),
@@ -2862,6 +2863,7 @@ class HMWP_Models_Rewrite {
 				//Do the path replace for all paths
 				if ( isset( $this->_replace['from'] ) && isset( $this->_replace['to'] ) && ! empty( $this->_replace['from'] ) && ! empty( $this->_replace['to'] ) ) {
 					$content = str_ireplace( $this->_replace['from'], $this->_replace['to'], $content );
+					$content = $this->fixActionQuery( $content );
 
 					// Paths inside URL-encoded settings and base64 inline scripts get the same change
 					$content = $this->replaceEncodedPaths( $content );
@@ -2995,6 +2997,28 @@ class HMWP_Models_Rewrite {
 
 
 	/**
+	 * Put back the "?" when a lost password, register or logout link carried more parameters
+	 *
+	 * @param string $content
+	 *
+	 * @return string
+	 */
+	public function fixActionQuery( $content ) {
+
+		foreach ( array( 'hmwp_lostpassword_url', 'hmwp_register_url', 'hmwp_logout_url' ) as $option ) {
+			$path = (string) HMWP_Classes_Tools::getOption( $option );
+
+			// The custom path took the place of "?action=...", so the next parameter starts the query again
+			if ( $path <> '' && stripos( $content, $path ) !== false ) {
+				$fixed = preg_replace( '#(/' . preg_quote( $path, '#' ) . ')(&\#038;|&amp;|&)(?=[a-z0-9_\-\[\]%]+=)#i', '$1?', $content );
+				$content = ( $fixed === null ) ? $content : $fixed;
+			}
+		}
+
+		return $content;
+	}
+
+	/**
 	 * Rename the paths in URL with the new ones
 	 *
 	 * @param  $url
@@ -3028,6 +3052,7 @@ class HMWP_Models_Rewrite {
 
 				//Don't replace include if content was already replaced
 				$url = str_ireplace( $this->_replace['from'], $this->_replace['to'], $url );
+				$url = $this->fixActionQuery( $url );
 			}
 		}
 
@@ -3909,8 +3934,8 @@ class HMWP_Models_Rewrite {
 	public function hideAuthorId() {
 		global $wp;
 
-		// Author pages by name and logged-in users are not touched
-		if ( empty( $wp->query_vars['author'] ) || is_user_logged_in() ) {
+		// Author pages by name, logged-in users and ActivityPub profile requests are not touched
+		if ( empty( $wp->query_vars['author'] ) || is_user_logged_in() || HMWP_Classes_Tools::isActivityPubRequest() ) {
 			return;
 		}
 

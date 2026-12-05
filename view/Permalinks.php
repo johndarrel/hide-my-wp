@@ -1292,7 +1292,7 @@
                                 </div>
                             <?php } else{ ?>
                                 <div class="col-sm-12 text-danger text-center p-0 my-3">
-                                    <?php echo esc_html__( 'To customize the REST API path, ou need to set the permalink structure to friendly URL (without index.php).', 'hide-my-wp' ); ?>
+                                    <?php echo esc_html__( 'To customize the REST API path, you need to set the permalink structure to friendly URL (without index.php).', 'hide-my-wp' ); ?>
                                 </div>
                             <?php } ?>
                             <div class="col-sm-12 row mb-1 ml-1 p-2">

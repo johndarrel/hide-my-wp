@@ -4653,7 +4653,7 @@ msgstr ""
 
 #: view/Brute.php:214
 #: view/Brute.php:316
-msgid "Jananese"
+msgid "Japanese"
 msgstr ""
 
 #: view/Brute.php:215
@@ -6102,7 +6102,7 @@ msgid "Update the settings on %s to refresh the paths after changing the REST AP
 msgstr ""
 
 #: view/Permalinks.php:1293
-msgid "To customize the REST API path, ou need to set the permalink structure to friendly URL (without index.php)."
+msgid "To customize the REST API path, you need to set the permalink structure to friendly URL (without index.php)."
 msgstr ""
 
 #: view/Permalinks.php:1301
@@ -7318,4 +7318,16 @@ msgstr ""
 
 #: controllers/Connect.php:137
 msgid "Activate free protection to back up your custom login path. If you forget it, you won't lose access to your dashboard."
+msgstr ""
+
+#: controllers/SecurityCheck.php
+msgid "Security Headers are not delivered"
+msgstr ""
+
+#: controllers/SecurityCheck.php
+msgid "Security Headers are switched on, but your home page response doesn't include them. Browsers only apply these headers when the server sends them."
+msgstr ""
+
+#: controllers/SecurityCheck.php
+msgid "On Apache, ask your hosting provider to enable <code>mod_headers</code>. If a proxy or CDN sits in front of the site, check that it passes these headers. Then start the scan again."
 msgstr ""
