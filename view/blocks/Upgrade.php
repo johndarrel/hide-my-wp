@@ -48,13 +48,13 @@
                     </div>
 
                     <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid #e3e6ec; margin-bottom: 12px;">
-                        <span style="font-size: 34px; font-weight: 700; color: #1c2029; line-height: 1;">$2.48/mo</span>
-                        <span style="font-size: 13px; color: #5f6675;">5 websites: $119 for 48 months</span>
+                        <span style="font-size: 34px; font-weight: 700; color: #1c2029; line-height: 1;">$1.02/mo</span>
+                        <span style="font-size: 13px; color: #5f6675;">1 website: $49 for 48 months</span>
                     </div>
 
                     <a id="cta-btn" href="https://wpghost.com/plugin-offer-ghost5/?utm_source=social&utm_medium=banner&utm_campaign=free&utm_id=offer" target="_blank" style="display: block; background: #3F72AF; color: #fff; text-align: center; font-size: 15px; font-weight: 600; padding: 13px 16px; text-decoration: none;">Get Premium</a>
 
-                    <div style="text-align: center; font-size: 12px; color: #5f6675; margin-top: 10px;">30-day money-back guarantee. Renews at $119/yr after 48 months.</div>
+                    <div style="text-align: center; font-size: 12px; color: #5f6675; margin-top: 10px;">30-day money-back guarantee. Renews at $49/yr after 48 months.</div>
 
                     <div style="text-align: center; margin-top: 8px;">
                         <span data-dismiss="modal" style="font-size: 13px; color: #5f6675; cursor: pointer;">Continue with free version</span>
