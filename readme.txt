@@ -39,19 +39,16 @@ Paths Security rewrites public routes and can block requests to their old addres
 
 = 2026 Ghost Firewall =
 
-Version 7.0.15 made the 2026 Ghost Firewall the default filter on new installs. Version 7.0.21 adds checks inside the request: form fields, JSON and XML bodies, file uploads and cookies. Choose it under **WP Ghost > Firewall & Headers > Firewall Strength**.
+The 2026 Ghost Firewall is WP Ghost's own set of rules, built for the threats WordPress websites face in 2026, for maximum website protection. It checks addresses, form fields, JSON and XML bodies, file uploads and cookies, and it is the default on new installs. Choose it under **WP Ghost > Firewall & Headers > Firewall Strength**.
 
 WP Ghost uses server rules and application checks, depending on the request and configuration. Test forms and checkout after changing firewall settings.
 
 = Firewall levels =
 
-* **Minimal:** checks query strings
-* **Medium:** 6G rules for query strings and user agents
-* **7G Firewall:** 7G rules for query strings, URLs and user agents
-* **8G Firewall:** 8G rules for query strings, URLs, user agents and referrers
-* **2026 Ghost Firewall** (recommended): the 8G rules plus the request checks below
+* **2026 Ghost Firewall** (recommended): WP Ghost's own rules for maximum protection, with all the checks listed below
+* **Lighter levels:** Minimal, Medium, 7G and 8G, for websites that need fewer checks
 
-From the 7G level up, WP Ghost also blocks probes for exposed files such as `.env`, `.git` and `composer.json`, and checks visitor comment and form submissions.
+The 2026 Ghost Firewall also blocks probes for exposed files such as `.env`, `.git` and `composer.json`, and checks visitor comment and form submissions.
 
 = What the 2026 Ghost Firewall checks =
 
@@ -129,7 +126,7 @@ Only the findings on your Security Check screen and six setup parameters (server
 
 = 2. Firewall and login security =
 
-* Filter requests with **5 firewall levels**: Minimal, Medium (6G), 7G, 8G and the **2026 Ghost Firewall**
+* Filter requests with the **2026 Ghost Firewall**, or choose a lighter firewall level
 * Block **Theme Detectors** crawlers that look up your theme and plugins
 * Whitelist trusted **IP addresses, paths and firewall rule codes**
 * Log in without passwords using **Passkey 2FA** (Face ID, Touch ID, Windows Hello, or hardware keys)
