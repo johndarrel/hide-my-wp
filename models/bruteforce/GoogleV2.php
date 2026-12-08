@@ -77,6 +77,11 @@ class HMWP_Models_Bruteforce_GoogleV2 extends HMWP_Models_Bruteforce_Abstract {
 	 * reCAPTCHA head and login form
 	 */
 	public function head() {
+		static $loaded = false;
+		if ( $loaded ) {
+			return;
+		}
+		$loaded = true;
         ?><script src='https://www.google.com/recaptcha/api.js?hl=<?php echo esc_attr( HMWP_Classes_Tools::getOption( 'brute_captcha_language' ) <> '' ? HMWP_Classes_Tools::getOption( 'brute_captcha_language' ) : get_locale() ) ?>' async defer></script><?php //phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript ?>
         <style> #login {  min-width: 354px; } </style><?php
 	}
@@ -86,12 +91,8 @@ class HMWP_Models_Bruteforce_GoogleV2 extends HMWP_Models_Bruteforce_Abstract {
 	 */
 	public function form() {
 		if ( HMWP_Classes_Tools::getOption( 'brute_captcha_site_key' ) <> '' && HMWP_Classes_Tools::getOption( 'brute_captcha_secret_key' ) <> '' ) {
-			global $hmwp_bruteforce;
-
-			//load header first if not triggered
-			if ( ! $hmwp_bruteforce && ! did_action( 'login_head' ) ) {
-				$this->head();
-			}
+			// The head hook runs only with login protection on: load here too, once
+			$this->head();
 
             ?><div class="g-recaptcha" data-sitekey="<?php echo esc_attr( HMWP_Classes_Tools::getOption( 'brute_captcha_site_key' ) ) ?>" data-theme="<?php echo esc_attr( HMWP_Classes_Tools::getOption( 'brute_captcha_theme' ) ) ?>" data-callback="hmwpRecaptchaSolved" data-expired-callback="hmwpRecaptchaReset" data-error-callback="hmwpRecaptchaReset" style="margin: 12px 0 24px 0;"></div>
             <script>

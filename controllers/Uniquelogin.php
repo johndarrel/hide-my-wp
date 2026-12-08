@@ -149,6 +149,7 @@ class HMWP_Controllers_Uniquelogin extends HMWP_Classes_FrontController {
 
 					//disable brute force reCaptcha on temporary login
 					add_filter( 'hmwp_option_brute_use_math', '__return_false' );
+					add_filter( 'hmwp_option_brute_use_turnstile', '__return_false' );
 					add_filter( 'hmwp_option_brute_use_captcha', '__return_false' );
 					add_filter( 'hmwp_option_brute_use_captcha_v3', '__return_false' );
 
@@ -256,6 +257,7 @@ class HMWP_Controllers_Uniquelogin extends HMWP_Classes_FrontController {
 			remove_all_actions( 'wp_login_failed' );
 
 			add_filter( 'hmwp_option_brute_use_math', '__return_false' );
+			add_filter( 'hmwp_option_brute_use_turnstile', '__return_false' );
 			add_filter( 'hmwp_option_brute_use_captcha', '__return_false' );
 			add_filter( 'hmwp_option_brute_use_captcha_v3', '__return_false' );
 

@@ -37,7 +37,7 @@ class HMWP_Models_Compatibility_Blocksy extends HMWP_Models_Compatibility_Abstra
 		// Math and reCAPTCHA v2 work in the modal; reCAPTCHA v3 binds to the forms on page load, before the modal forms exist
 		$name = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Brute' )->getName();
 
-		return in_array( $name, array( 'Math', 'GoogleV2' ), true ) ? true : $check;
+		return in_array( $name, array( 'Math', 'GoogleV2', 'Turnstile' ), true ) ? true : $check;
 	}
 
 }

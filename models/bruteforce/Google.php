@@ -159,12 +159,8 @@ class HMWP_Models_Bruteforce_Google extends HMWP_Models_Bruteforce_Abstract {
              HMWP_Classes_Tools::getOption( 'brute_google_api_key' ) <> '' &&
              HMWP_Classes_Tools::getOption( 'brute_google_site_key' ) <> '' ) {
 
-            global $hmwp_bruteforce;
-
-            // load header first if isn't triggered
-            if ( ! $hmwp_bruteforce && ! did_action( 'login_head' ) ) {
-                $this->head();
-            }
+            // The head hook runs only with login protection on: load here too, once
+            $this->head();
 
             if ( HMWP_Classes_Tools::getOption( 'brute_google_checkbox' ) ) { ?>
                 <div class="g-recaptcha" data-sitekey="<?php echo esc_attr( HMWP_Classes_Tools::getOption( 'brute_google_site_key' ) ) ?>" data-action="LOGIN" style="margin: 12px 0 24px 0;"></div>

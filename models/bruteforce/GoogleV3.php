@@ -111,12 +111,8 @@ class HMWP_Models_Bruteforce_GoogleV3 extends HMWP_Models_Bruteforce_Abstract {
      */
     public function form() {
         if ( HMWP_Classes_Tools::getOption( 'brute_captcha_site_key_v3' ) <> '' && HMWP_Classes_Tools::getOption( 'brute_captcha_secret_key_v3' ) <> '' ) {
-            global $hmwp_bruteforce;
-
-            //load header first if not triggered
-            if ( ! $hmwp_bruteforce && ! did_action( 'login_head' ) ) {
-                $this->head();
-            }
+            // The head hook runs only with login protection on: load here too, once
+            $this->head();
 
             ?>
             <script>

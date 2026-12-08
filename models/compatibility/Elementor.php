@@ -35,7 +35,7 @@ class HMWP_Models_Compatibility_Elementor extends HMWP_Models_Compatibility_Abst
 		}
 
 		// Already has a captcha field
-		if ( strpos( $content, 'brute_ck' ) !== false || strpos( $content, 'g-recaptcha' ) !== false ) {
+		if ( strpos( $content, 'brute_ck' ) !== false || strpos( $content, 'g-recaptcha' ) !== false || ( strpos( $content, 'cf-turnstile' ) !== false && HMWP_Classes_ObjController::getClass( 'HMWP_Models_Brute' )->getName() === 'Turnstile' ) ) {
 			return $content;
 		}
 

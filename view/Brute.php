@@ -113,6 +113,7 @@ if ( ! isset( $view ) ) {
 
                                 <div class="border-top"></div>
                                 <input type="hidden" value="<?php echo( HMWP_Classes_Tools::getOption( 'brute_use_math' ) ? '1' : '0' ) ?>" name="brute_use_math">
+                                <input type="hidden" value="<?php echo( HMWP_Classes_Tools::getOption( 'brute_use_turnstile' ) ? '1' : '0' ) ?>" name="brute_use_turnstile">
                                 <?php if ( HMWP_Classes_Tools::getOption( 'brute_use_google_enterprise' ) ) { ?>
                                     <input type="hidden" name="brute_use_captcha" value="0"/>
                                     <input type="hidden" name="brute_use_captcha_v3" value="0"/>
@@ -127,6 +128,7 @@ if ( ! isset( $view ) ) {
 
                                 <div class="col-sm-12 group_autoload d-flex justify-content-center btn-group btn-group-lg mt-3 px-0" role="group">
                                     <button type="button" class="btn btn-outline-info brute_use_math mx-1 py-4 px-4 <?php echo( HMWP_Classes_Tools::getOption( 'brute_use_math' ) ? 'active' : '' ) ?>"><?php echo esc_html__( 'Math reCAPTCHA', 'hide-my-wp' ); ?></button>
+                                    <button type="button" class="btn btn-outline-info brute_use_turnstile mx-1 py-4 px-4 <?php echo( HMWP_Classes_Tools::getOption( 'brute_use_turnstile' ) ? 'active' : '' ) ?>"><?php echo esc_html__( 'Cloudflare Turnstile', 'hide-my-wp' ) ?></button>
                                     <?php if ( HMWP_Classes_Tools::getOption( 'brute_use_google_enterprise' ) ) { ?>
                                         <button type="button" class="btn btn-outline-info brute_use_google mx-1 py-4 px-4 <?php echo( HMWP_Classes_Tools::getOption( 'brute_use_google' ) ? 'active' : '' ) ?>"><?php echo esc_html__( 'Google reCAPTCHA', 'hide-my-wp' ) ?></button>
                                     <?php }else{ ?>
@@ -136,6 +138,48 @@ if ( ! isset( $view ) ) {
                                         <?php } ?>
                                     <?php } ?>
                                 </div>
+
+                                <div class="brute_use_turnstile" <?php echo( ! HMWP_Classes_Tools::getOption( 'brute_use_turnstile' ) ? 'style="display:none;"' : '' ) ?>>
+                                    <div class="col-sm-12 text-center py-3 mx-0 my-3">
+                                        <?php echo wp_kses_post( sprintf( /* translators: 1: Opening anchor tag. 2: Closing anchor tag. */ __( '%1$sClick here%2$s to create or view keys for Cloudflare Turnstile.', 'hide-my-wp' ), '<a href="https://dash.cloudflare.com/?to=/:account/turnstile" class="mx-1 text-link font-weight-bold text-uppercase" target="_blank">', '</a>' ) ); ?>
+                                    </div>
+                                    <div class="col-sm-12 row py-3 mx-0 my-3">
+                                        <div class="col-md-4 p-0 font-weight-bold"><?php echo esc_html__( 'Site Key', 'hide-my-wp' ); ?>:</div>
+                                        <div class="col-md-8 p-0 input-group">
+                                            <input type="text" class="form-control " name="brute_turnstile_site_key" value="<?php echo esc_attr( HMWP_Classes_Tools::getOption( 'brute_turnstile_site_key' ) ) ?>"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-12 row py-3 mx-0 my-3">
+                                        <div class="col-md-4 p-0 font-weight-bold"><?php echo esc_html__( 'Secret Key', 'hide-my-wp' ); ?>:</div>
+                                        <div class="col-md-8 p-0 input-group">
+                                            <input type="password" class="form-control " name="brute_turnstile_secret_key" value="<?php echo esc_attr( HMWP_Classes_Tools::getOption( 'brute_turnstile_secret_key' ) ) ?>" style="-webkit-text-security: disc;"/>
+                                        </div>
+                                    </div>
+
+                                    <?php $type = 'turnstile'; include _HMWP_THEME_DIR_ . 'blocks/RecaptchaCheck.php'; ?>
+                                </div>
+                                <script>
+                                    jQuery(function ($) {
+                                        var others = ['brute_use_math', 'brute_use_google', 'brute_use_captcha', 'brute_use_captcha_v3'];
+                                        $('button.brute_use_turnstile').on('click', function () {
+                                            $.each(others, function (i, name) {
+                                                $('input[name=' + name + ']').val(0);
+                                                $('div.' + name).hide();
+                                            });
+                                            $('input[name=brute_use_turnstile]').val(1);
+                                            $(this).siblings().removeClass('active');
+                                            $(this).addClass('active');
+                                            $('div.brute_use_turnstile').show();
+                                        });
+                                        $.each(others, function (i, name) {
+                                            $('button.' + name).on('click', function () {
+                                                $('input[name=brute_use_turnstile]').val(0);
+                                                $('button.brute_use_turnstile').removeClass('active');
+                                                $('div.brute_use_turnstile').hide();
+                                            });
+                                        });
+                                    });
+                                </script>
 
                                 <?php if ( HMWP_Classes_Tools::getOption( 'brute_use_google_enterprise' ) ) { ?>
                                     <div class="brute_use_google" <?php echo( ! HMWP_Classes_Tools::getOption( 'brute_use_google' ) ? 'style="display:none;"' : '' ) ?>>
@@ -528,7 +572,7 @@ if ( ! isset( $view ) ) {
                     <h3 class="card-title"><?php echo esc_html__( 'Features', 'hide-my-wp' ); ?></h3>
                     <ul class="text-info" style="margin-left: 16px; list-style: circle;">
                         <li><?php echo esc_html__( "Limit the number of allowed login attempts using normal login form.", 'hide-my-wp' ); ?></li>
-                        <li><?php echo esc_html__( "Math & Google reCaptcha verification while logging in.", 'hide-my-wp' ); ?></li>
+                        <li><?php echo esc_html__( "reCaptcha verification while logging in.", 'hide-my-wp' ); ?></li>
                         <li><?php echo esc_html__( "Manually block/unblock IP addresses.", 'hide-my-wp' ); ?></li>
                         <li><?php echo esc_html__( "Manually whitelist trusted IP addresses.", 'hide-my-wp' ); ?></li>
                         <li><?php echo esc_html__( "Option to inform user about remaining attempts on login page.", 'hide-my-wp' ); ?></li>

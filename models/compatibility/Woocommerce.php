@@ -243,7 +243,7 @@ class HMWP_Models_Compatibility_Woocommerce extends HMWP_Models_Compatibility_Ab
 		add_action( 'woocommerce_login_form', array( $bruteforce, 'form' ), 99 );
 
 		if ( HMWP_Classes_Tools::getOption( 'hmwp_bruteforce_register' ) ) {
-			if ( ! HMWP_Classes_Tools::getOption( 'brute_use_captcha_v3' ) ) {
+			if ( HMWP_Classes_ObjController::getClass( 'HMWP_Models_Brute' )->getName() !== 'GoogleV3' ) {
 
 				add_filter( 'woocommerce_registration_errors', function ( $errors, $sanitizedLogin, $userEmail ) {
 

@@ -4929,7 +4929,7 @@ msgid "Limit the number of allowed login attempts using normal login form."
 msgstr ""
 
 #: view/Brute.php:529
-msgid "Math & Google reCaptcha verification while logging in."
+msgid "reCaptcha verification while logging in."
 msgstr ""
 
 #: view/Brute.php:530
@@ -7330,4 +7330,76 @@ msgstr ""
 
 #: controllers/SecurityCheck.php
 msgid "On Apache, ask your hosting provider to enable <code>mod_headers</code>. If a proxy or CDN sits in front of the site, check that it passes these headers. Then start the scan again."
+msgstr ""
+
+#: models/bruteforce/Turnstile.php
+msgid "%1$sThe security check failed%2$s. Please try again."
+msgstr ""
+
+#: view/Brute.php
+msgid "Cloudflare Turnstile"
+msgstr ""
+
+#: view/Brute.php
+msgid "%1$sClick here%2$s to create or view keys for Cloudflare Turnstile."
+msgstr ""
+
+#: view/blocks/RecaptchaCheck.php
+msgid "Cloudflare Turnstile could not be loaded. Check the connection to challenges.cloudflare.com."
+msgstr ""
+
+#: view/blocks/RecaptchaCheck.php
+msgid "Cloudflare refused the Site Key. Check the key and the domains it is registered for."
+msgstr ""
+
+#: view/blocks/RecaptchaCheck.php
+msgid "Complete the check above to verify the keys with Cloudflare."
+msgstr ""
+
+#: view/blocks/RecaptchaCheck.php
+msgid "Check the Turnstile keys"
+msgstr ""
+
+#: view/blocks/RecaptchaCheck.php
+msgid "Run this check before you save, so a wrong key can't lock you out of your login page."
+msgstr ""
+
+#: controllers/Brute.php
+msgid "Cloudflare could not be reached from this server."
+msgstr ""
+
+#: controllers/Brute.php
+msgid "Cloudflare rejected the keys. Check that the Site Key and the Secret Key belong together."
+msgstr ""
+
+#: controllers/Brute.php
+msgid "The Turnstile keys are valid."
+msgstr ""
+
+#: controllers/Overview.php
+msgid "WP-CLI Commands"
+msgstr ""
+
+#: controllers/Overview.php
+msgid "Set up, copy and recover WP Ghost from the command line with wp hmwp. Switch it off if WP-CLI should not change WP Ghost settings."
+msgstr ""
+
+#: controllers/Review.php
+msgid "Has WP Ghost been useful on your site?"
+msgstr ""
+
+#: controllers/Review.php
+msgid "Your review on WordPress.org really matters. It helps other site owners find WP Ghost, so the plugin can grow and stay free. If you have a minute, please share your honest experience."
+msgstr ""
+
+#: controllers/Review.php
+msgid "Write a review"
+msgstr ""
+
+#: controllers/Review.php
+msgid "Maybe later"
+msgstr ""
+
+#: controllers/Review.php
+msgid "I've already reviewed it"
 msgstr ""

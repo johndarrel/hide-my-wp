@@ -214,8 +214,12 @@ class HMWP_Controllers_Brute extends HMWP_Classes_FrontController {
 		$type  = HMWP_Classes_Tools::getValue( 'type' );
 		$token = HMWP_Classes_Tools::getValue( 'token' );
 
-		if ( ! in_array( $type, array( 'v2', 'v3', 'enterprise' ), true ) ) {
+		if ( ! in_array( $type, array( 'v2', 'v3', 'enterprise', 'turnstile' ), true ) ) {
 			wp_send_json_error( array( 'message' => esc_html__( 'Unknown reCAPTCHA type.', 'hide-my-wp' ) ) );
+		}
+
+		if ( $type == 'turnstile' ) {
+			$this->checkTurnstile( $token );
 		}
 
 		if ( $token == '' ) {
@@ -321,6 +325,39 @@ class HMWP_Controllers_Brute extends HMWP_Classes_FrontController {
 		wp_send_json_success( array(
 			'message' => esc_html__( 'The reCAPTCHA keys are valid. Google verified a token issued for this Site Key with your credentials.', 'hide-my-wp' ),
 			'details' => $details,
+		) );
+	}
+
+	/**
+	 * Verify the Turnstile keys typed in the settings form
+	 *
+	 * @param string $token The token of the test widget.
+	 *
+	 * @return void Sends the JSON answer and ends the request.
+	 */
+	private function checkTurnstile( $token ) {
+		$secret = HMWP_Classes_Tools::getValue( 'secret_key' );
+
+		if ( $secret == '' ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Fill in the Secret Key first.', 'hide-my-wp' ) ) );
+		}
+
+		$response = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Bruteforce_Turnstile' )->checkToken( $secret, $token );
+
+		if ( empty( $response ) ) {
+			wp_send_json_error( array( 'message' => esc_html__( 'Cloudflare could not be reached from this server.', 'hide-my-wp' ) ) );
+		}
+
+		if ( empty( $response['success'] ) ) {
+			wp_send_json_error( array(
+				'message' => esc_html__( 'Cloudflare rejected the keys. Check that the Site Key and the Secret Key belong together.', 'hide-my-wp' ),
+				'details' => isset( $response['error-codes'] ) ? array_values( (array) $response['error-codes'] ) : array(),
+			) );
+		}
+
+		wp_send_json_success( array(
+			'message' => esc_html__( 'The Turnstile keys are valid.', 'hide-my-wp' ),
+			'details' => array(),
 		) );
 	}
 

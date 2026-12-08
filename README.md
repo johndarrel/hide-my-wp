@@ -8,7 +8,7 @@ This repository mirrors the free plugin published on WordPress.org as [`hide-my-
 |---|---|
 | Plugin name on WordPress.org | Hide My WP Ghost - Security & Firewall |
 | Slug | `hide-my-wp` |
-| Current version | 7.0.23 |
+| Current version | 7.1.01 |
 | Requires WordPress | 5.8 or later |
 | Tested up to | WordPress 7.1 |
 | Requires PHP | 7.4 or later |

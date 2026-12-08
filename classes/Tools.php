@@ -195,6 +195,7 @@ class HMWP_Classes_Tools {
 			'trusted_ip_header'              => '',
 
 			//Temporary Login
+			'hmwp_wpcli'                     => 1,
 			'hmwp_templogin'                 => 0,
 			'hmwp_templogin_role'            => 'administrator',
 			'hmwp_templogin_redirect'        => false,
@@ -263,6 +264,9 @@ class HMWP_Classes_Tools {
 			'brute_captcha_theme'            => 'light',
 			'brute_captcha_language'         => '',
 			//reCaptcha V2
+			'brute_use_turnstile'            => 0,
+			'brute_turnstile_site_key'       => '',
+			'brute_turnstile_secret_key'     => '',
 			'brute_use_captcha_v3'           => 0,
 			'brute_captcha_site_key_v3'      => '',
 			'brute_captcha_secret_key_v3'    => '',

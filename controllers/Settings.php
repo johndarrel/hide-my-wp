@@ -1035,16 +1035,6 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
                 wp_die( '<p>' . wp_kses_post( $message ) . '</p><p><a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_backup' ) ) . '">' . esc_html__( 'Back to the plugin', 'hide-my-wp' ) . '</a></p>', esc_html__( 'Rollback', 'hide-my-wp' ), array( 'response' => 200 ) );
 			case 'hmwp_restore':
 
-				$tmp_options = array(
-					'hmwp_token',
-					'api_token',
-					'hmwp_plugin_name',
-					'hmwp_plugin_menu',
-					'hmwp_plugin_logo',
-					'hmwp_plugin_website',
-					'hmwp_plugin_account_show',
-				);
-
 				//Initialize WordPress Filesystem
 				$wp_filesystem = HMWP_Classes_ObjController::initFilesystem();
 
@@ -1062,15 +1052,7 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 						$options = json_decode( $options, true );
 
 						if ( is_array( $options ) && isset( $options['hmwp_ver'] ) ) {
-							foreach ( $options as $key => $value ) {
-								if ( !in_array($key, $tmp_options) ) {
-									// Only known settings, with the same checks a normal save makes
-									$value = $this->sanitizeRestoreValue( $key, $value );
-									if ( $value !== null ) {
-										HMWP_Classes_Tools::saveOptions( $key, $value );
-									}
-								}
-							}
+							$this->restoreOptions( $options );
 
 							//load the after saving settings process
 							if ( $this->model->applyPermalinksChanged() ) {
@@ -1414,6 +1396,38 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 		echo '<noscript><style>.tab-panel {display: block;}</style></noscript>';
 	}
 
+
+	/**
+	 * Save the settings from a backup, with the same checks a normal save makes
+	 *
+	 * @param array $options Settings read from the backup file.
+	 *
+	 * @return array The settings of this version that were not restored.
+	 */
+	public function restoreOptions( $options ) {
+		// The account and white label values stay as this site has them
+		$keep = array( 'hmwp_token', 'api_token', 'hmwp_plugin_name', 'hmwp_plugin_menu', 'hmwp_plugin_logo', 'hmwp_plugin_website', 'hmwp_plugin_account_show' );
+
+		// One captcha at a time: a backup that names one switches off those it doesn't know
+		$captchas = array( 'brute_use_math', 'brute_use_turnstile', 'brute_use_google', 'brute_use_captcha', 'brute_use_captcha_v3' );
+		if ( array_intersect( $captchas, array_keys( $options ) ) ) {
+			$options += array_fill_keys( $captchas, 0 );
+		}
+
+		$skipped = array();
+		foreach ( $options as $key => $value ) {
+			if ( ! in_array( $key, $keep, true ) ) {
+				$clean = $this->sanitizeRestoreValue( $key, $value );
+				if ( $clean !== null ) {
+					HMWP_Classes_Tools::saveOptions( $key, $clean );
+				} elseif ( array_key_exists( $key, (array) HMWP_Classes_Tools::$options ) ) {
+					$skipped[] = $key;
+				}
+			}
+		}
+
+		return $skipped;
+	}
 
 	/**
 	 * Check a value from a settings backup before it is saved

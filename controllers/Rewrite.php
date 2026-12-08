@@ -604,6 +604,11 @@ class HMWP_Controllers_Rewrite extends HMWP_Classes_FrontController {
 		// Show the menu for admins only
 		HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Menu' )->hookInit();
 
+		// Review request on the plugin pages
+		if ( is_admin() ) {
+			HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Review' );
+		}
+
 	}
 
 }

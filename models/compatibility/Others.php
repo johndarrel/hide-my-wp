@@ -487,7 +487,7 @@ class HMWP_Models_Compatibility_Others extends HMWP_Models_Compatibility_Abstrac
 		$http_post = ( isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' == $_SERVER['REQUEST_METHOD'] );
 
 		//check the brute force
-		if ( $check && $url && $http_post && ! HMWP_Classes_Tools::getIsset( 'brute_ck' ) && ! HMWP_Classes_Tools::getIsset( 'g-recaptcha-response' ) ) {
+		if ( $check && $url && $http_post && ! HMWP_Classes_Tools::getIsset( 'brute_ck' ) && ! HMWP_Classes_Tools::getIsset( 'g-recaptcha-response' ) && ! ( HMWP_Classes_Tools::getIsset( 'cf-turnstile-response' ) && HMWP_Classes_ObjController::getClass( 'HMWP_Models_Brute' )->getName() === 'Turnstile' ) ) {
 
 			// Only the login, lost password and register pages print the captcha; a form on any other page is not checked
 			if ( $url ) {

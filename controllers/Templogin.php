@@ -200,6 +200,7 @@ class HMWP_Controllers_Templogin extends HMWP_Classes_FrontController {
 
 					// Disable brute force reCaptcha on temporary login
 					add_filter( 'hmwp_option_brute_use_math', '__return_false' );
+					add_filter( 'hmwp_option_brute_use_turnstile', '__return_false' );
 					add_filter( 'hmwp_option_brute_use_captcha', '__return_false' );
 					add_filter( 'hmwp_option_brute_use_captcha_v3', '__return_false' );
 

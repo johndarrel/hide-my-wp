@@ -21,6 +21,10 @@ class HMWP_Models_Brute {
 			return 'Math';
 		}
 
+		if ( HMWP_Classes_Tools::getOption( 'brute_use_turnstile' ) ) {
+			return 'Turnstile';
+		}
+
 		if ( HMWP_Classes_Tools::getOption( 'brute_use_google_enterprise' ) ) {
 			if ( HMWP_Classes_Tools::getOption( 'brute_use_google' ) ) {
 				return 'Google';

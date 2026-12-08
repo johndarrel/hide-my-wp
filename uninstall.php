@@ -34,6 +34,7 @@ delete_option( HMWP_SECURITY_CHECK );
 delete_option( HMWP_SECURITY_CHECK_IGNORE );
 delete_option( HMWP_SECURITY_CHECK_TIME );
 delete_option( HMWP_SALT_CHANGED );
+delete_site_option( 'hmwp_review' );
 wp_clear_scheduled_hook( HMWP_CRON );
 
 // Delete the Geo Country database saved in uploads

@@ -69,6 +69,7 @@ class HMWP_Models_Compatibility {
 			'two-factor/two-factor.php'                                                     => 'HMWP_Models_Compatibility_TwoFactor',
 			'hcaptcha-for-forms-and-more/hcaptcha.php'                                      => 'HMWP_Models_Compatibility_hCaptcha',
 			'mainwp-child/mainwp-child.php'                                                 => 'HMWP_Models_Compatibility_MainWP',
+			'mainwp/mainwp.php'                                                             => 'HMWP_Models_Compatibility_MainWP',
 			'elementor/elementor.php'                                                       => 'HMWP_Models_Compatibility_Elementor',
 			'essential-addons-for-elementor-lite/essential_adons_elementor.php'             => 'HMWP_Models_Compatibility_EssentialAddons',
 			'blocksy-companion/blocksy-companion.php'                                       => 'HMWP_Models_Compatibility_Blocksy',

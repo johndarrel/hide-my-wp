@@ -1928,6 +1928,7 @@ class HMWP_Models_Firewall_Rules {
 
 		// Disable brute force reCaptcha on whitelist paths
 		add_filter( 'hmwp_option_brute_use_math', '__return_false' );
+		add_filter( 'hmwp_option_brute_use_turnstile', '__return_false' );
 		add_filter( 'hmwp_option_brute_use_captcha', '__return_false' );
 		add_filter( 'hmwp_option_brute_use_captcha_v3', '__return_false' );
 		add_filter( 'hmwp_preauth_check', '__return_false' );
