@@ -1394,6 +1394,12 @@ class HMWP_Models_Rewrite {
 			return $url;
 		}
 
+		// Another plugin (a language plugin with a folder per language) can leave a double slash after the host in the login address.
+		// The server redirects that address and the browser drops the username and password of the login form.
+		if ( in_array( $scheme, array( 'login', 'login_post' ), true ) && is_string( $url ) ) {
+			$url = preg_replace( '#^((?:https?:)?//[^/?\#]+)/{2,}#', '$1/', $url );
+		}
+
 		if ( ! isset( $scheme ) ) {
 			$scheme = ( ( ( isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] == "on" ) || ( defined( 'FORCE_SSL_ADMIN' ) && FORCE_SSL_ADMIN ) || ( function_exists( 'is_ssl' ) && is_ssl() ) ) ? 'https' : 'http' );
 			$url    = set_url_scheme( $url, $scheme );
@@ -1967,6 +1973,22 @@ class HMWP_Models_Rewrite {
 	 * @throws Exception
 	 */
 	public function sanitize_redirect( $redirect, $status = '' ) {
+
+		// A redirect of the custom login page to itself, only with other slashes, loses a login POST: skip it
+		if ( is_string( $redirect ) && $redirect !== '' && isset( $_SERVER['REQUEST_URI'] ) && HMWP_Classes_Tools::getDefault( 'hmwp_login_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) ) {
+			$request = wp_unslash( $_SERVER['REQUEST_URI'] ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$cur     = (string) wp_parse_url( $request, PHP_URL_PATH );
+			$to      = (string) wp_parse_url( $redirect, PHP_URL_PATH );
+			$host    = wp_parse_url( $redirect, PHP_URL_HOST );
+			$same    = ( $host === null || ( isset( $_SERVER['HTTP_HOST'] ) && strtolower( (string) $host ) === strtolower( preg_replace( '#:\d+$#', '', wp_unslash( $_SERVER['HTTP_HOST'] ) ) ) ) ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$login   = trim( (string) HMWP_Classes_Tools::getOption( 'hmwp_login_url' ), '/' );
+			$norm    = function ( $path ) {
+				return strtolower( trim( preg_replace( '#/{2,}#', '/', $path ), '/' ) );
+			};
+			if ( $same && $login !== '' && $cur !== $to && $norm( $cur ) === strtolower( $login ) && $norm( $to ) === $norm( $cur ) && (string) wp_parse_url( $redirect, PHP_URL_QUERY ) === (string) wp_parse_url( $request, PHP_URL_QUERY ) ) {
+				return false;
+			}
+		}
 
 		//correct wp-admin redirect
 		if ( HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_admin_url' ) ) {
