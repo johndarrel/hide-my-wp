@@ -32,13 +32,22 @@ class HMWP_Models_Compatibility_Wpml extends HMWP_Models_Compatibility_Abstract 
 		}
 
 		//Anchored at the site root, the REST prefix already covers the tm and ate routes
-		if (
-			$uri &&
-			HMWP_Classes_Tools::matchRootPath( $uri, array(
-				HMWP_Classes_Tools::getOption( 'hmwp_wp-json' ) . '/wpml',
-				HMWP_Classes_Tools::getDefault( 'hmwp_wp-json' ) . '/wpml',
-			) )
-		) {
+		//WPML also calls them under a language folder (/es/wp-json/wpml/...) when the admin works in a second language
+		$rest = array(
+			HMWP_Classes_Tools::getOption( 'hmwp_wp-json' ) . '/wpml',
+			HMWP_Classes_Tools::getDefault( 'hmwp_wp-json' ) . '/wpml',
+		);
+		if ( $uri && ! HMWP_Classes_Tools::matchRootPath( $uri, $rest ) ) {
+			$root = wp_parse_url( get_option( 'home' ), PHP_URL_PATH );
+			$root = ( is_string( $root ) ? untrailingslashit( $root ) : '' );
+			$rel  = ( $root !== '' && strpos( $uri, $root . '/' ) === 0 ) ? substr( $uri, strlen( $root ) ) : $uri;
+
+			if ( preg_match( '#^/[a-z]{2,3}(?:[_-][A-Za-z0-9]{2,8})?(/.*)$#', $rel, $lang ) ) {
+				$uri = $root . $lang[1];
+			}
+		}
+
+		if ( $uri && HMWP_Classes_Tools::matchRootPath( $uri, $rest ) ) {
 			add_filter( 'hmwp_process_hide_urls', '__return_false' );
 			add_filter( 'hmwp_process_firewall', '__return_false' );
 			add_filter( 'hmwp_process_threats', '__return_false' );
