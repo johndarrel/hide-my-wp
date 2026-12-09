@@ -732,7 +732,8 @@ class HMWP_Models_Files {
 		}
 
 		// Get the home root path
-		$path = wp_parse_url( home_url(), PHP_URL_PATH );
+		// A site address ending in a slash has the path "/": it must not strip the first slash of the request
+		$path = untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) );
 
 		// Backslash the paths
 		if ( $path <> '' ) {
