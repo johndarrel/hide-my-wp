@@ -196,6 +196,8 @@ class HMWP_Classes_Tools {
 
 			//Temporary Login
 			'hmwp_wpcli'                     => 1,
+			'hmwp_ai_abilities'              => 0, // read-only abilities for AI assistants (WordPress 6.9+)
+			'hmwp_ai_abilities_paths'        => 0, // also share the login and admin addresses
 			'hmwp_templogin'                 => 0,
 			'hmwp_templogin_role'            => 'administrator',
 			'hmwp_templogin_redirect'        => false,

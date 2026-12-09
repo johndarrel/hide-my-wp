@@ -168,6 +168,7 @@ Only the findings on your Security Check screen and six setup parameters (server
 * Rewrite specific CSS class names, IDs, or URLs in page output with **Text & URL Mapping**
 * Log in with one click from **Softaculous** (cPanel, Plesk, DirectAdmin, Webuzo, CentOS Web Panel) and **aaPanel WP Toolkit**
 * Set up, copy and recover settings from the command line with **WP-CLI**: `wp hmwp status`, `wp hmwp mode lite`, `wp hmwp import`, `wp hmwp recover`
+* Let an AI assistant read your WP Ghost status, settings, Security Check and threat statistics through an MCP plugin. Read only, off by default, and it never sees keys, tokens or the Safe URL
 
 = WP Ghost Premium features =
 
@@ -325,6 +326,7 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 = 7.1.01 (8 Dec 2026) =
 * New - WP-CLI commands to set up, copy and recover WP Ghost: wp hmwp
 * New - Cloudflare Turnstile option in Brute Force protection
+* New - Optional read-only access for AI assistants through MCP plugins
 * Fix - Lost password and sign-up captcha loads with login protection off
 * Fix - MainWP child sites can install uploaded plugins with hidden paths
 * Update - Optional review request on WP Ghost pages after two weeks

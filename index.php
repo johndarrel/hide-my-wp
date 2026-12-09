@@ -75,6 +75,11 @@ if ( ! defined( 'HMW_VERSION' ) ) {
 				}
 			}
 
+			// Read-only abilities for AI assistants (MCP plugins read the WordPress Abilities registry)
+			if ( ! ( defined( 'HMWP_DISABLE' ) && HMWP_DISABLE ) && function_exists( 'wp_register_ability' ) && HMWP_Classes_Tools::getOption( 'hmwp_ai_abilities' ) ) {
+				HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Abilities' );
+			}
+
 			// If the disabled signal is on, return
 			// Don't run cron hooks and update if there are installations
 			if ( defined( 'HMWP_DISABLE' ) && HMWP_DISABLE ) {

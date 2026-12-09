@@ -7403,3 +7403,63 @@ msgstr ""
 #: controllers/Review.php
 msgid "I've already reviewed it"
 msgstr ""
+
+#: controllers/Abilities.php
+msgid "Read-only information about the WP Ghost security settings of this website."
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Get WP Ghost status"
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Returns the WP Ghost version, edition, security mode, firewall strength and which protections are on."
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Get WP Ghost settings"
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Returns the main WP Ghost settings as on/off values and numbers. Custom paths, keys, tokens and addresses are never included."
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Get WP Ghost Security Check result"
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Returns how many checks of the last Security Check passed and failed, and the names of the failed ones."
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Get WP Ghost threat statistics"
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Returns how many requests WP Ghost logged or blocked in the last 7 days, by rule. No IP addresses."
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Get WP Ghost login and admin addresses"
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Returns the login and admin addresses of this website, for an owner who forgot them. Never the Safe URL."
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "AI Assistants (Read Only)"
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Let an AI assistant connected through an MCP plugin read your WP Ghost status, settings, Security Check and threat statistics. It can only read, and it never sees keys, tokens or the Safe URL. Needs WordPress 6.9 or later."
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "AI Assistants: Show My Login Address"
+msgstr ""
+
+#: controllers/Abilities.php
+msgid "Also let the AI assistant tell you your login and admin addresses if you forget them. The answer is stored in the chat history of your AI service. Application passwords used by AI clients skip two-factor login. Turn it off if you don't want that."
+msgstr ""
