@@ -226,7 +226,7 @@ The full policy is in the plugin's `SECURITY.md` file, and bundled third-party c
 * <a href="https://wpghost.com/kb/2026-ghost-firewall/">2026 Ghost Firewall guide</a>
 * <a href="https://wpghost.com/kb/ghost-doctor/">Ghost Doctor self-check and repair guide</a>
 * <a href="https://wpghost.com/kb/wp-ghost-paths-not-working-ghost-doctor/">Troubleshooting paths with Ghost Doctor</a>
-* <a href="https://dev.to/cifi/10-best-free-wordpress-security-plugins-for-2027-2ka3">Free WordPress security plugins compared</a>, an article by the WP Ghost team (tested December 2026)
+* <a href="https://dev.to/cifi/10-best-free-wordpress-security-plugins-for-2027-2ka3">Free WordPress security plugins compared</a>, an article by an official WP Ghost partner (tested December 2026)
 
 == Screenshots ==
 
