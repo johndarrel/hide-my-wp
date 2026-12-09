@@ -10,7 +10,7 @@ This repository mirrors the free plugin published on WordPress.org as [`hide-my-
 | Slug | `hide-my-wp` |
 | Current version | 7.1.01 |
 | Requires WordPress | 5.8 or later |
-| Tested up to | WordPress 7.1 |
+| Tested up to | WordPress 7.2 |
 | Requires PHP | 7.4 or later |
 | Web servers | Nginx, Apache, LiteSpeed, IIS |
 | License | GPLv2 or later |

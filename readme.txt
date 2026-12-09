@@ -2,7 +2,7 @@
 Contributors: johndarrel
 Tags: security,firewall,brute force,login,hide my wp
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 7.1.01
 License: GPLv2 or later
