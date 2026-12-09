@@ -1357,7 +1357,7 @@ class HMWP_Models_Rewrite {
 						$url = substr( $url, 0, stripos( $url, '?' ) );
 					}
 
-					$url .= '/' . HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) . $query;
+					$url = untrailingslashit( $url ) . '/' . HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) . $query;
 
 					if ( HMWP_Classes_Tools::getValue( 'nordt' ) ) {
 						$url = add_query_arg( array( 'nordt' => true ), $url );
@@ -1459,7 +1459,7 @@ class HMWP_Models_Rewrite {
 						$url = substr( $url, 0, stripos( $url, '?' ) );
 					}
 
-					$url .= '/' . HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) . $query;
+					$url = untrailingslashit( $url ) . '/' . HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) . $query;
 
 					if ( HMWP_Classes_Tools::getValue( 'nordt' ) ) {
 						$url = add_query_arg( array( 'nordt' => true ), $url );
@@ -1875,7 +1875,7 @@ class HMWP_Models_Rewrite {
 
 		if ( HMWP_Classes_Tools::getOption( 'hmwp_logout_url' ) <> '' ) {
 			//add the new URL
-			$url = home_url() . '/' . add_query_arg( array( '_wpnonce' => $args['_wpnonce'] ), HMWP_Classes_Tools::getOption( 'hmwp_logout_url' ) );
+			$url = untrailingslashit( home_url() ) . '/' . add_query_arg( array( '_wpnonce' => $args['_wpnonce'] ), HMWP_Classes_Tools::getOption( 'hmwp_logout_url' ) );
 		}
 
 		return $url;
