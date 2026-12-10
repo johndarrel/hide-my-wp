@@ -509,7 +509,7 @@ if ( function_exists( 'wp_roles' ) ) {
                                             <label for="hmwp_disable_random"><?php echo esc_html__( 'Disable Random Post URL', 'hide-my-wp' ); ?>
                                                 <a href="<?php echo esc_url( HMWP_Classes_Tools::getOption('hmwp_plugin_website') . '/kb/disable-wordpress-random-post-url/' ) ?>" target="_blank" class="d-inline ml-1"><i class="dashicons dashicons-editor-help d-inline"></i></a>
                                             </label>
-                                            <div class="text-black-50 ml-5"><?php echo esc_html__( 'Show a 404 for /random and ?random, which WordPress 7.2 added and which show that your site runs WordPress.', 'hide-my-wp' ); ?></div>
+                                            <div class="text-black-50 ml-5"><?php echo esc_html__( "Show a 404 for /random and ?random if you don't use random posts. These addresses show that your site runs WordPress.", 'hide-my-wp' ); ?></div>
                                         </div>
                                     </div>
                                 </div>

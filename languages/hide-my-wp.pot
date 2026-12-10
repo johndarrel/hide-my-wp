@@ -7467,5 +7467,5 @@ msgstr ""
 msgid "Disable Random Post URL"
 msgstr ""
 
-msgid "Show a 404 for /random and ?random, which WordPress 7.2 added and which show that your site runs WordPress."
+msgid "Show a 404 for /random and ?random if you don't use random posts. These addresses show that your site runs WordPress."
 msgstr ""
