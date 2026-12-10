@@ -7463,3 +7463,9 @@ msgstr ""
 #: controllers/Abilities.php
 msgid "Also let the AI assistant tell you your login and admin addresses if you forget them. The answer is stored in the chat history of your AI service. Application passwords used by AI clients skip two-factor login. Turn it off if you don't want that."
 msgstr ""
+
+msgid "Disable Random Post URL"
+msgstr ""
+
+msgid "Show a 404 for /random and ?random, which WordPress 7.2 added and which show that your site runs WordPress."
+msgstr ""

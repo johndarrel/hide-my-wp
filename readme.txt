@@ -327,6 +327,7 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * New - WP-CLI commands to set up, copy and recover WP Ghost: wp hmwp
 * New - Cloudflare Turnstile option in Brute Force protection
 * New - Optional read-only access for AI assistants through MCP plugins
+* New - Option to turn off the WordPress 7.2 random post address
 * Fix - Lost password and sign-up captcha loads with login protection off
 * Fix - MainWP child sites can install uploaded plugins with hidden paths
 * Update - Optional review request on WP Ghost pages after two weeks

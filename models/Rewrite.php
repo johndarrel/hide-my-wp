@@ -1266,6 +1266,24 @@ class HMWP_Models_Rewrite {
 	}
 
 	/**
+	 * Show a 404 instead of redirecting /random or ?random to a post
+	 *
+	 * Only requests WordPress itself treats as random are changed: a page with the slug "random",
+	 * single posts and plugins that switch the core feature off keep working.
+	 *
+	 * @return void
+	 */
+	public function disableRandomPost() {
+		global $wp_the_query;
+
+		if ( function_exists( 'wp_is_random_content_query' ) && $wp_the_query instanceof WP_Query && wp_is_random_content_query( $wp_the_query ) ) {
+			$wp_the_query->set_404();
+			status_header( 404 );
+			nocache_headers();
+		}
+	}
+
+	/**
 	 * Check if a real page uses the /login slug (membership plugins like Ultimate Member)
 	 *
 	 * @param string $path Last segment of the URL path

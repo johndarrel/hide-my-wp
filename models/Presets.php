@@ -113,6 +113,8 @@ class HMWP_Models_Presets {
 				return __( 'Hide Source Map References', 'hide-my-wp' );
 			case 'hmwp_disable_embeds':
 				return __( 'Hide Embed scripts', 'hide-my-wp' );
+			case 'hmwp_disable_random':
+				return __( 'Disable Random Post URL', 'hide-my-wp' );
 			case 'hmwp_disable_manifest':
 				return __( 'Hide WLW Manifest scripts', 'hide-my-wp' );
 			case 'hmwp_mapping_text_show':

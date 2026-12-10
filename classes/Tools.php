@@ -299,6 +299,7 @@ class HMWP_Classes_Tools {
 			'hmwp_disable_emojicons'         => 0,
 			'hmwp_disable_manifest'          => 1,
 			'hmwp_disable_embeds'            => 0,
+			'hmwp_disable_random'            => 0,
 			'hmwp_disable_debug'             => 1,
 			//--
 			'hmwp_disable_click'             => 0,

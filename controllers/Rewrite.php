@@ -440,6 +440,11 @@ class HMWP_Controllers_Rewrite extends HMWP_Classes_FrontController {
 				$this->model->disableEmbeds();
 			}
 
+			// Show a 404 for the random post address of WordPress 7.2
+			if ( HMWP_Classes_Tools::getOption( 'hmwp_disable_random' ) ) {
+				add_action( 'template_redirect', array( $this->model, 'disableRandomPost' ), 0 );
+			}
+
 			// Disable the admin bar whe users are hidden in admin
 			// Only if the config file is working correctly
 			if ( empty( (array) HMWP_Classes_Tools::getOption( 'file_mappings' ) ) || HMWP_Classes_Tools::isLoggedInUser() ) {
