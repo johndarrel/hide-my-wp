@@ -187,6 +187,10 @@ PerplexityBot supports AI search discovery, not foundation model training. Revie
 
 See all <a href="https://wpghost.com/features/">WP Ghost Premium features</a>.
 
+= Compare free WordPress security plugins =
+
+Read <a href="https://dev.to/cifi/10-best-free-wordpress-security-plugins-for-2027-2ka3">10 best free WordPress security plugins for 2027</a>, an article by an official WP Ghost partner who tested them in December 2026.
+
 == Technical compatibility ==
 
 * **Hosting environments:** WP Engine, Kinsta, Flywheel, SiteGround, InMotion Hosting, HostGator, GoDaddy, DreamHost, FastComet, Bitnami Apache, Bitnami Nginx, Google Cloud, AWS Lightsail, LiteSpeed Hosting, Ploi.io, CloudPanel, RunCloud, **Softaculous**, aaPanel, Rocket.net, and YunoHost.
@@ -227,7 +231,6 @@ The full policy is in the plugin's `SECURITY.md` file, and bundled third-party c
 * <a href="https://wpghost.com/kb/2026-ghost-firewall/">2026 Ghost Firewall guide</a>
 * <a href="https://wpghost.com/kb/ghost-doctor/">Ghost Doctor self-check and repair guide</a>
 * <a href="https://wpghost.com/kb/wp-ghost-paths-not-working-ghost-doctor/">Troubleshooting paths with Ghost Doctor</a>
-* <a href="https://dev.to/cifi/10-best-free-wordpress-security-plugins-for-2027-2ka3">Free WordPress security plugins compared</a>, an article by an official WP Ghost partner (tested December 2026)
 
 == Screenshots ==
 
