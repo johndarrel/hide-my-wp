@@ -553,6 +553,7 @@ class HMWP_Classes_Tools {
 			'hmwp_disable_embeds'            => 1,
 			'hmwp_disable_manifest'          => 1,
 			'hmwp_disable_emojicons'         => 1,
+			'hmwp_disable_random'            => 1,
 			//--
 
 		);
