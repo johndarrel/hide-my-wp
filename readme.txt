@@ -90,7 +90,7 @@ Security Check runs locally and provides a free score from 0 to 100, with priori
 
 Clicking **AI Security Explanations** sends those findings and setup details to generate a report for your configuration.
 
-**AI Security Explanations require a connected WP Ghost account with an active subscription** and use a **monthly allowance of checks**.
+**AI Security Explanations come with WP Ghost Premium** and use a **monthly allowance of checks**.
 
 = What the report returns =
 
@@ -291,7 +291,7 @@ It checks URLs, query strings, user agents, referrers, form fields, JSON and XML
 **Ghost Doctor** starts when you click **Start Diagnosis** under **WP Ghost > Level of Security** and saves a snapshot for **Undo All Changes**.
 
 = What are AI Security Explanations? =
-**AI Security Explanations** turn Security Check findings into instructions for your configuration and require an **active subscription** with a monthly check allowance.
+**AI Security Explanations** turn Security Check findings into instructions for your configuration. They come with **WP Ghost Premium** and a monthly check allowance.
 
 = What data does AI Security Explanations send? =
 The request contains Security Check findings and six setup fields: server type, config writability, rewrite presence, cache plugin presence, security mode and mapped file count.
@@ -334,6 +334,8 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Fix - Lost password and sign-up captcha loads with login protection off
 * Fix - MainWP child sites can install uploaded plugins with hidden paths
 * Update - Optional review request on WP Ghost pages after two weeks
+* Update - Preset 3 turns on two-factor login
+* Fix - Hide Admin Toolbar roles apply only when the option is on
 
 = 7.0.23 (30 Nov 2026) =
 * Update - Security update: Checkout Protection verifies WooPay checkout requests
@@ -539,7 +541,7 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 
 = 7.0.09 (17 August 2026) =
 
-* New - AI Security Explanations: every finding on the Security Check page explained for your own website, in plain language
+* New - AI Security Explanations in WP Ghost Premium: every finding on the Security Check page explained for your own website, in plain language
 * New - AI Security Explanations rank your findings by what actually exposes your site, using your server type, your rules and your security mode
 * New - A plain-language summary of your whole website, above the list of what to fix
 * New - Open Details on any finding to read why it matters on your server and what an attacker would do with it
@@ -628,8 +630,8 @@ Major Release: Security Score, Login Page Designer, Passkey 2FA, Security Threat
 * New - Two-Factor Authentication by Passkey (Face ID, Touch ID, Windows Hello)
 * New - Each user can pick their preferred 2FA method from their profile
 * New - Trust current browser option for 2FA, skip verification on trusted devices
-* New - Hide WordPress Common Files (wp-config.php, readme.html, license.txt, php.ini)
-* New - Hide WordPress Common Paths with file extension filtering (html, txt, lock)
+* New - Hide WordPress Common Files with a default list (wp-config.php, readme.html, license.txt, php.ini)
+* New - Hide WordPress Common Paths for html, txt and lock files; choosing the lists is in WP Ghost Premium
 * New - Hide User Enumeration to block author discovery scans
 * New - Dark mode support (browser-based)
 * New - Translation in Indonesian (id_ID) language
@@ -677,8 +679,8 @@ UI & Experience:
 
 = 5.5.01 (22 Dec 2025) =
 
-* Update - Added the option to hide WordPress Common Paths with extension html, txt, lock
-* Update - Added the option to hide WordPress Common Files like wp-config, readme.html, license.html, php.ini
+* Update - Added the option to hide WordPress Common Paths for html, txt and lock files
+* Update - Added the option to hide WordPress Common Files with a default list: wp-config, readme.html, license.html, php.ini
 * Update - Added the option to Hide Source Map References
 * Update - Added the option to Hide User Enumeration
 

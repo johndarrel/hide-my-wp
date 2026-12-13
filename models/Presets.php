@@ -125,6 +125,8 @@ class HMWP_Models_Presets {
 				return __( 'Use Brute Force Protection', 'hide-my-wp' );
 			case 'hmwp_bruteforce_username':
 				return __( 'Wrong Username Protection', 'hide-my-wp' );
+			case 'hmwp_2falogin':
+				return __( 'Two-factor authentication', 'hide-my-wp' );
 			case 'hmwp_activity_log':
 				return __( 'User Events Log', 'hide-my-wp' );
 			case 'hmwp_threats_log':
@@ -329,6 +331,7 @@ class HMWP_Models_Presets {
 			'hmwp_disable_manifest'    => 1, 'hmwp_mapping_text_show' => 1, 'hmwp_mapping_url_show' => 1,
 			'hmwp_bruteforce'          => 1, 'hmwp_bruteforce_lostpassword' => 1, 'hmwp_bruteforce_register' => 1, 'hmwp_bruteforce_comments' => 1,
 			'hmwp_bruteforce_username' => 1, 'hmwp_activity_log' => 1, 'hmwp_threats_log' => 1,
+			'hmwp_2falogin'            => 1, 'hmwp_2fa_totp' => 1,
 		);
 
 		return array_merge( $lite, $presets );
