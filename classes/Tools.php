@@ -2069,15 +2069,17 @@ class HMWP_Classes_Tools {
 		global $is_nginx;
 
 		// Check if a custom-defined server type matches Nginx
-		if ( self::getRulesServerType() <> 'auto' ) {
-			if ( self::getRulesServerType() == 'nginx' ) {
-				return true;
-			}
+		$type = self::getRulesServerType();
+
+		// Local can run Nginx or Apache, so it is detected below
+		if ( $type <> 'auto' && $type <> 'local' ) {
+			// Cloud Panel runs on Nginx
+			return in_array( $type, array( 'nginx', 'cloudpanel' ) );
 		}
 
 		// Return true if the custom server type constant matches Nginx
-		if ( defined( 'HMWP_SERVER_TYPE' ) && strtolower( HMWP_SERVER_TYPE ) == 'nginx' ) {
-			return true;
+		if ( defined( 'HMWP_SERVER_TYPE' ) ) {
+			return ( strtolower( HMWP_SERVER_TYPE ) == 'nginx' );
 		}
 
 		if ( HMWP_Classes_Tools::isWpengine() ){
