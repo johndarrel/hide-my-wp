@@ -3899,7 +3899,20 @@ class HMWP_Models_Rewrite {
 	public function replaceText( $found ) {
 		$content = $found[0];
 		if ( $content <> '' ) {
+			// Keep the type of data scripts (JSON-LD, JSON, import maps, speculation rules) as it is
+			$keep = array();
+			if ( stripos( $content, 'type=' ) !== false && preg_match_all( '/\btype=([\'"])(?:application\/ld\+json|application\/json|importmap|speculationrules)\1/i', $content, $types ) ) {
+				foreach ( $types[0] as $index => $attr ) {
+					$keep[ "\x01" . $index . "\x02" ] = $attr;
+				}
+				$content = str_replace( array_values( $keep ), array_keys( $keep ), $content );
+			}
+
 			$content = str_ireplace( $this->_findtextmapping, $this->_replacetextmapping, $content );
+
+			if ( ! empty( $keep ) ) {
+				$content = strtr( $content, $keep );
+			}
 		}
 
 		return $content;
