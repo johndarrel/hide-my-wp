@@ -222,7 +222,12 @@ class HMWP_Classes_ObjController
 
         // Reuse the filesystem once it has been initialized.
         if (is_object($wp_filesystem) && is_a($wp_filesystem, 'WP_Filesystem_Base')) {
-            return $wp_filesystem;
+            // An FTP or SSH filesystem without a live connection stops PHP on its first call: use direct instead.
+            if ( ! in_array($wp_filesystem->method, array('ftpext', 'ssh2'), true) || ! empty($wp_filesystem->link)) {
+                return $wp_filesystem;
+            }
+
+            $wp_filesystem = null;
         }
 
         if ( ! function_exists('WP_Filesystem')) {

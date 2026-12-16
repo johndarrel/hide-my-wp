@@ -338,6 +338,7 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Fix - Hide Admin Toolbar roles apply only when the option is on
 * Update - Server type constant supports hosts that run Apache behind Nginx
 * Update - Text Mapping keeps the type of JSON-LD and other data scripts
+* Update - Scheduled tasks keep running on sites that use the FTP filesystem
 
 = 7.0.23 (30 Nov 2026) =
 * Update - Security update: Checkout Protection verifies WooPay checkout requests
