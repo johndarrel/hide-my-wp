@@ -92,8 +92,12 @@ class HMWP_Models_Twofactor {
             case 'hmwp_2fa_totp':
                 return (bool) HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Tftotp' )->getUserTotpKey( $user->ID );
             case 'hmwp_2fa_email':
+                // The class loads only through getClass(), so load it before reading its constant
+                HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Email' );
+
                 return (bool) HMWP_Classes_Tools::getUserMeta( HMWP_Models_Twofactor_Email::EMAIL_META_KEY, $user->ID );
             case 'hmwp_2fa_passkey':
+                HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Passkey' );
                 $creds = HMWP_Classes_Tools::getUserMeta( HMWP_Models_Twofactor_Passkey::META_CREDENTIALS, $user->ID );
 
                 return is_array( $creds ) && ! empty( $creds );
