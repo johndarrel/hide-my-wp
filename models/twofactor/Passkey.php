@@ -104,6 +104,32 @@ class HMWP_Models_Twofactor_Passkey extends HMWP_Models_Twofactor_Abstract {
             </button>
             <span class="hmwp-spinner" style="margin-left:8px;"></span>
         </p>
+        <?php
+        /** @var HMWP_Models_Twofactor_Codes $backupService */
+        $backupService = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Codes' );
+        // A lost passkey device: let the user sign in with one of their backup codes
+        if ( $backupService->isServiceActive( $user ) ) { ?>
+            <p style="text-align:center;margin-top:16px;">
+                <a href="#" id="hmwp_backup_toggle"><?php echo esc_html__( 'Backup Codes', 'hide-my-wp' ); ?></a>
+            </p>
+            <div id="hmwp_backup_wrap" style="display:none;">
+                <p>
+                    <label for="hmwp_backup_code"><?php echo esc_html__( 'Authentication Code:', 'hide-my-wp' ); ?>
+                        <input type="text" inputmode="numeric" autocomplete="one-time-code" name="authcode" id="hmwp_backup_code" class="input" value="" size="20" pattern="[0-9 ]*" disabled="disabled"/>
+                    </label>
+                </p>
+                <p><button type="submit" class="button button-primary"><?php echo esc_html__( 'Authenticate', 'hide-my-wp' ); ?></button></p>
+            </div>
+            <script>
+                document.getElementById('hmwp_backup_toggle').addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const code = document.getElementById('hmwp_backup_code');
+                    document.getElementById('hmwp_backup_wrap').style.display = 'block';
+                    code.disabled = false;
+                    code.focus();
+                });
+            </script>
+        <?php } ?>
         <style>
             .hmwp-spinner {
                 display: inline-block;

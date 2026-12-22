@@ -43,7 +43,7 @@ if(!isset($view)) return;
 </table>
 <?php }else{?>
     <input type="hidden" name="hmwp_codes_nonce" value="<?php echo esc_attr( wp_create_nonce( 'hmwp_codes_generate' ) ) ?>"/>
-    <input type="hidden" name="hmwp_codes_referer" value="<?php echo esc_url( remove_query_arg( '_wp_http_referer' ) ); ?>>" />
+    <input type="hidden" name="hmwp_codes_referer" value="<?php echo esc_url( remove_query_arg( '_wp_http_referer' ) ); ?>" />
     <input type="hidden" name="hmwp_codes_action" value="hmwp_codes_generate"/>
     <input type="hidden" name="hmwp_codes_user_id" value="<?php echo esc_attr( $view->options['user']->ID ); ?>" />
     <button id="hmwp_codes_generate" type="button" class="button-secondary hide-if-no-js">

@@ -19,6 +19,9 @@ class HMWP_Controllers_Twofactor extends HMWP_Classes_FrontController {
 
 	public $downloadLinks;
 
+	/** @var bool Show backup codes in the passkey block */
+	public $showCodes = false;
+
 	/**
 	 * Constructor. Registers WP hooks for the two-factor authentication flow.
 	 *
@@ -47,6 +50,15 @@ class HMWP_Controllers_Twofactor extends HMWP_Classes_FrontController {
 		add_action( 'set_auth_cookie', array( $this->model, 'collectAuthCookieTokens' ) );
 		add_action( 'set_logged_in_cookie', array( $this->model, 'collectAuthCookieTokens' ) );
 		add_action( 'init', array( $this->model, 'validateTwoFactor' ) );
+
+		// Tell the user why the code step starts again (WordPress's own translated text)
+		add_filter( 'wp_login_errors', function ( $errors ) {
+			if ( HMWP_Classes_Tools::getValue( 'hmwp_2fa_expired' ) && is_wp_error( $errors ) ) {
+				$errors->add( 'hmwp_2fa_expired', __( 'Your session has expired. Please log in to continue where you left off.' ), 'message' ); //phpcs:ignore WordPress.WP.I18n.MissingArgDomain
+			}
+
+			return $errors;
+		} );
 
 		// AJAX endpoints for challenge (login) and (optionally) registration
 		add_action( 'wp_ajax_hmwp_passkey_begin', array( $this->model, 'validatePasskeyLogin' ) );
@@ -158,6 +170,9 @@ class HMWP_Controllers_Twofactor extends HMWP_Classes_FrontController {
 			$passkeyService = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Passkey' );
 
 			$this->options = $passkeyService->getPasskeyOption( $user );
+
+			// Passkey-only users get their backup codes here (the app and email blocks show them otherwise)
+			$this->showCodes = ! HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Tftotp' )->isServiceActive( $user ) && ! HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Email' )->isServiceActive( $user );
 
 			//Show the two factor block
 			$this->show( 'blocks/Passkey' );

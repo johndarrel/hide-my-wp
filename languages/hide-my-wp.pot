@@ -7239,7 +7239,7 @@ msgid "Apply to Roles"
 msgstr ""
 
 #: view/Twofactor.php:83
-msgid "Leave empty to require 2FA for all user roles."
+msgid "Leave empty to require 2FA for staff roles only: administrators, editors, authors and shop managers."
 msgstr ""
 
 #: view/Twofactor.php:107

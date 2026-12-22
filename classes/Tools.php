@@ -766,6 +766,11 @@ class HMWP_Classes_Tools {
 				self::$options['hmwp_sqlinjection_level'] = 4;
 			}
 
+			// wp-cron.php is never hidden: drop it from saved lists (imports, older choices)
+			if ( isset( self::$options['hmwp_hide_commonfiles_files'] ) && is_array( self::$options['hmwp_hide_commonfiles_files'] ) ) {
+				self::$options['hmwp_hide_commonfiles_files'] = array_values( array_diff( self::$options['hmwp_hide_commonfiles_files'], array( 'wp-cron.php' ) ) );
+			}
+
 			// Plugin changelog files give away versions like readme.txt does: hide them wherever readme.txt is hidden
 			if ( isset( self::$options['hmwp_hide_commonfiles_files'] ) && is_array( self::$options['hmwp_hide_commonfiles_files'] ) && in_array( 'readme.txt', self::$options['hmwp_hide_commonfiles_files'], true ) ) {
 				foreach ( array( 'changelog.txt', 'changelog.md' ) as $file ) {

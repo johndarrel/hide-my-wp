@@ -80,7 +80,7 @@ if ( ! isset( $view ) ) {
                                 <div class="hmwp_2fa_forced col-sm-12 row py-3 mx-1 my-3">
                                     <div class="col-sm-4 p-1 pl-5">
                                         <div class="font-weight-bold"><?php echo esc_html__( 'Apply to Roles', 'hide-my-wp' ); ?>:</div>
-                                        <div class="small text-black-50"><?php echo esc_html__( "Leave empty to require 2FA for all user roles.", 'hide-my-wp' ); ?></div>
+                                        <div class="small text-black-50"><?php echo esc_html__( "Leave empty to require 2FA for staff roles only: administrators, editors, authors and shop managers.", 'hide-my-wp' ); ?></div>
                                     </div>
                                     <div class="col-sm-8 p-0 input-group">
                                         <select multiple name="hmwp_2fa_forced_roles[]" class="selectpicker form-control mb-1">
@@ -92,7 +92,10 @@ if ( ! isset( $view ) ) {
 											}
 
 											foreach ( $hmwp_allroles as $hmwp_role => $hmwp_role_name ) {
-												echo '<option value="' . esc_attr( $hmwp_role ) . '" ' . ( in_array( $hmwp_role, $hmwp_forced_roles ) ? 'selected="selected"' : '' ) . '>' . esc_html( $hmwp_role_name ) . '</option>';
+												// Customers, subscribers and members: forcing 2FA on them is not recommended
+												$hmwp_role_object = get_role( $hmwp_role );
+												$hmwp_role_label  = ( $hmwp_role_object && ! $hmwp_role_object->has_cap( 'edit_posts' ) ) ? translate_user_role( $hmwp_role_name ) . ' (' . __( 'not recommended', 'hide-my-wp' ) . ')' : translate_user_role( $hmwp_role_name );
+												echo '<option value="' . esc_attr( $hmwp_role ) . '" ' . ( in_array( $hmwp_role, $hmwp_forced_roles ) ? 'selected="selected"' : '' ) . '>' . esc_html( $hmwp_role_label ) . '</option>';
 											} ?>
                                         </select>
                                     </div>

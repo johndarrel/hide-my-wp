@@ -157,6 +157,11 @@ class HMWP_Models_Compatibility_Wordfence extends HMWP_Models_Compatibility_Abst
 	 */
 	public function checkWordfenceScan( $status ) {
 
+		// Wordfence's pre-scan connection test, only when it comes from this server itself
+		if ( ( HMWP_Classes_Tools::isAjax() ) && 'wordfence_testAjax' === HMWP_Classes_Tools::getValue( 'action' ) && $this->isOwnServer() ) {
+			return false;
+		}
+
 		// When a scan is in progress (transient set by a prior request), disable path hiding
 		// only when hmwp_hide_loggedusers is false — otherwise the custom URL is used
 		// consistently on both sides and disabling it would create a mismatch.
@@ -174,6 +179,44 @@ class HMWP_Models_Compatibility_Wordfence extends HMWP_Models_Compatibility_Abst
 		}
 
 		return $status;
+	}
+
+	/**
+	 * Check if the request comes from this server (the site calling itself).
+	 * Uses REMOTE_ADDR only, headers can be forged.
+	 *
+	 * @return bool
+	 */
+	public function isOwnServer() {
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+
+		if ( '' === $remote ) {
+			return false;
+		}
+
+		$own = array( '127.0.0.1', '::1' );
+
+		if ( ! empty( $_SERVER['SERVER_ADDR'] ) ) {
+			$own[] = sanitize_text_field( wp_unslash( $_SERVER['SERVER_ADDR'] ) );
+		}
+
+		/** @var HMWP_Models_Firewall_Rules $firewallRules */
+		$firewallRules = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Firewall_Rules' );
+
+		$own = array_merge( $own, $firewallRules->getLocalIPs() );
+
+		// Behind a local proxy every visitor has the server address: the forwarded addresses must be the server too
+		foreach ( array( 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_CF_CONNECTING_IP' ) as $header ) {
+			if ( ! empty( $_SERVER[ $header ] ) ) {
+				foreach ( explode( ',', sanitize_text_field( wp_unslash( $_SERVER[ $header ] ) ) ) as $ip ) {
+					if ( ! in_array( trim( $ip ), $own, true ) ) {
+						return false;
+					}
+				}
+			}
+		}
+
+		return in_array( $remote, $own, true );
 	}
 
 	/**

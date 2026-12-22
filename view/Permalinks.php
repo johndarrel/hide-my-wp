@@ -1491,7 +1491,7 @@
                         );
                         ?>
                     </div>
-                    <div class="col text-right">
+                    <div class="col-12 col-md text-right d-flex flex-wrap justify-content-end align-items-center mt-2 mt-md-0" style="gap: 8px">
                         <button type="button" class="btn btn-secondary safe_cancelaition" data-dismiss="modal"><?php echo esc_html__('Cancel', 'hide-my-wp') ?></button>
                         <?php if ( ! HMWP_Classes_Tools::getOption( 'api_token' ) ) { ?>
                             <button type="button" class="btn btn-default safe_confirmation" data-dismiss="modal"><?php echo esc_html__('Continue', 'hide-my-wp') ?> >></button>

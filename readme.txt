@@ -4,7 +4,7 @@ Tags: security,firewall,brute force,login,hide my wp
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 7.1.01
+Stable tag: 7.1.02
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -223,7 +223,7 @@ Read <a href="https://dev.to/cifi/10-best-free-wordpress-security-plugins-for-20
 
 The full policy is in the plugin's `SECURITY.md` file, and bundled third-party components are listed in `sbom.json`.
 
-**Support period:** We provide **security updates for 5 years** from each version's release date. Version 7.1.01, released December 2026, is supported until December 2031.
+**Support period:** We provide **security updates for 5 years** from each version's release date. Version 7.1.02, released December 2026, is supported until December 2031.
 
 = Documentation and guides =
 
@@ -326,20 +326,31 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 
 == Changelog ==
 
-= 7.1.01 (8 Dec 2026) =
-* New - WP-CLI commands to set up, copy and recover WP Ghost: wp hmwp
-* New - Cloudflare Turnstile option in Brute Force protection
+= 7.1.02 (21 Dec 2026) =
+* Update - Security update: the firewall also checks WooCommerce AJAX requests
+* Update - Security update: two-factor login keeps only hashed login data
+* Fix - An expired two-factor step returns to the login form with a message
+* New - Backup codes for users who sign in with a passkey
+* Update - Force 2FA Setup with no role selected applies to staff roles
 * New - Optional read-only access for AI assistants through MCP plugins
 * New - Option to turn off the WordPress 7.2 random post address
-* Fix - Lost password and sign-up captcha loads with login protection off
-* Fix - MainWP child sites can install uploaded plugins with hidden paths
-* Update - Optional review request on WP Ghost pages after two weeks
+* Update - Wordfence's pre-scan test works with a changed admin path
+* Update - wp-cron.php stays reachable for Site Health and system cron
 * Update - Preset 3 turns on two-factor login
 * Fix - Hide Admin Toolbar roles apply only when the option is on
 * Update - Server type constant supports hosts that run Apache behind Nginx
 * Update - Text Mapping keeps the type of JSON-LD and other data scripts
 * Update - Scheduled tasks keep running on sites that use the FTP filesystem
 * Fix - Admin pages load when each user picks a passkey or email code
+* Fix - Comments post normally with a custom comments path
+* Update - Works next to the Two Factor plugin's own login codes
+
+= 7.1.01 (8 Dec 2026) =
+* New - WP-CLI commands to set up, copy and recover WP Ghost: wp hmwp
+* New - Cloudflare Turnstile option in Brute Force protection
+* Fix - Lost password and sign-up captcha loads with login protection off
+* Fix - MainWP child sites can install uploaded plugins with hidden paths
+* Update - Optional review request on WP Ghost pages after two weeks
 
 = 7.0.23 (30 Nov 2026) =
 * Update - Security update: Checkout Protection verifies WooPay checkout requests

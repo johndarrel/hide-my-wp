@@ -497,10 +497,13 @@ class HMWP_Models_Rules {
 		$files = array_filter( $files, function ( $file ) {
 			return is_string( $file ) && preg_match( '/^[A-Za-z0-9\-_.]+$/', $file );
 		} );
+		// Never hide wp-cron.php: Site Health's loopback test and HTTP system cron call it
+		$files = array_filter( $files, function ( $file ) {
+			return strtolower( $file ) !== 'wp-cron.php';
+		} );
 
-		if ( ! empty( $files ) && ( $key = array_search( HMWP_Classes_Tools::getDefault( 'hmwp_wp-comments-post' ), $files ) ) !== false ) {
-			unset( $files[ $key ] );
-		}
+		// Drop every copy of the comments file: a saved list can hold it twice // 12.2026
+		$files = array_unique( array_diff( $files, array( HMWP_Classes_Tools::getDefault( 'hmwp_wp-comments-post' ) ) ) );
 
 		//Do not hide upgrade.php file from logged users
 		$hide_upgrade = false;

@@ -105,9 +105,8 @@ class HMWP_Models_Compatibility_Woocommerce extends HMWP_Models_Compatibility_Ab
                          HMWP_Classes_Tools::getValue( 'uid' ) <> '' &&
                          HMWP_Classes_Tools::getValue( 'key' ) <> '' );
 
-        // WooCommerce AJAX / legacy API by parameter. A genuine call names a real WooCommerce
-        // action and always arrives on the WooCommerce endpoint at the site root, never on
-        // wp-login.php or any hidden path.
+        // WooCommerce AJAX / legacy API by parameter: anyone can send these names, so the firewall
+        // checks them like any request; a site can opt out with the hmwp_woocommerce_relax_firewall filter
         $is_ajax = ( $this->isWooRootRequest( $uri ) &&
                      ( $this->isWooAjaxAction( HMWP_Classes_Tools::getValue( 'wc-ajax' ) ) ||
                        $this->isWooApiHandler( HMWP_Classes_Tools::getValue( 'wc-api' ) ) ) );
@@ -118,9 +117,8 @@ class HMWP_Models_Compatibility_Woocommerce extends HMWP_Models_Compatibility_Ab
             add_filter( 'hmwp_process_firewall', '__return_false' );
             add_filter( 'hmwp_process_threats', '__return_false' );
 
-        } elseif ( $is_ajax ) {
+        } elseif ( $is_ajax && apply_filters( 'hmwp_woocommerce_relax_firewall', false ) ) {
 
-            // Real WooCommerce AJAX at the WooCommerce endpoint: relax payload scanning only
             add_filter( 'hmwp_process_firewall', '__return_false' );
             add_filter( 'hmwp_process_threats', '__return_false' );
         }

@@ -167,8 +167,8 @@ class HMWP_Models_Twofactor {
                 $scoped_roles = (array) HMWP_Classes_Tools::getOption( 'hmwp_2fa_forced_roles' );
                 $user_roles   = ( isset( $user->roles ) && is_array( $user->roles ) ) ? $user->roles : array();
 
-                // Empty scope means every role is required.
-                if ( empty( $scoped_roles ) || array_intersect( $scoped_roles, $user_roles ) ) {
+                // Empty scope means staff roles only (users who can write posts); customers and subscribers stay optional
+                if ( ( empty( $scoped_roles ) && user_can( $user, 'edit_posts' ) ) || array_intersect( $scoped_roles, $user_roles ) ) {
                     $forced = true;
                 }
             }
@@ -397,12 +397,6 @@ class HMWP_Models_Twofactor {
             return;
         }
 
-        //check the current user nonce
-        if ( true !== $this->verifyLoginNonce( $user->ID, $nonce ) ) {
-            wp_safe_redirect( home_url() );
-            exit;
-        }
-
         /** @var HMWP_Models_Twofactor_Email $emailService */
         $emailService = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Email' );
 
@@ -415,9 +409,16 @@ class HMWP_Models_Twofactor {
         /** @var HMWP_Models_Twofactor_Codes $backupService */
         $backupService = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Codes' );
 
-        // If none of the services are active
+        // Users with no WP Ghost method (another 2FA plugin posts the same field names) are not ours to check
         if ( ! $twoFactorService->isServiceActive( $user ) && ! $emailService->isServiceActive( $user ) && ! $passkeyService->isServiceActive( $user ) ) {
             return;
+        }
+
+        //check the current user nonce
+        if ( true !== $this->verifyLoginNonce( $user->ID, $nonce ) ) {
+            // The code step expired or a newer login replaced it: back to the login form with a message
+            wp_safe_redirect( add_query_arg( 'hmwp_2fa_expired', 1, wp_login_url( $redirect_to ) ) );
+            exit;
         }
 
         if ( $emailService->isServiceActive( $user ) ) {
@@ -659,7 +660,8 @@ class HMWP_Models_Twofactor {
                     'expiration' => $login_nonce['expiration'],
                     'key'        => $hashed_key,
             );
-            HMWP_Classes_Tools::saveUserMeta( 'nonce_raw', $login_nonce, $user_id );
+            // Remove the plain copy older versions kept
+            HMWP_Classes_Tools::deleteUserMeta( 'nonce_raw', $user_id );
 
             if ( HMWP_Classes_Tools::saveUserMeta( self::USER_NONCE, $login_nonce_stored, $user_id ) ) {
                 return $login_nonce;

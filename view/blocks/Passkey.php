@@ -32,6 +32,13 @@ if ( ! isset( $view ) ) {
                         <?php endforeach; ?>
                     </ul>
 
+                    <?php
+                    // Backup codes for users whose only method is a passkey
+                    if ( ! empty( $view->showCodes ) ) {
+                        $view->show( 'blocks/Codes' );
+                    }
+                    ?>
+
                 <?php endif; ?>
 
                 <input type="hidden" name="hmwp_passkey_nonce" value="<?php echo esc_attr( wp_create_nonce( 'hmwp_passkey_submit' ) ) ?>"/>
