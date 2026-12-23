@@ -332,6 +332,7 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Fix - An expired two-factor step returns to the login form with a message
 * New - Backup codes for users who sign in with a passkey
 * Update - Force 2FA Setup with no role selected applies to staff roles
+* Update - Scheduled tasks and AI sign-in checks use the custom login address
 * New - Optional read-only access for AI assistants through MCP plugins
 * New - Option to turn off the WordPress 7.2 random post address
 * Update - Wordfence's pre-scan test works with a changed admin path

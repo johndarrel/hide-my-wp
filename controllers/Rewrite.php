@@ -157,6 +157,8 @@ class HMWP_Controllers_Rewrite extends HMWP_Classes_FrontController {
 		// The REST prefix is URL generation, not output rewriting. Register it before
 		// the process check so rest_url() is right in cron too.
 		add_filter( 'rest_url_prefix', array( $this->model, 'replace_rest_api' ), 1 );
+		// The same for the login address: cron jobs (emails, AI sign-in checks) link the custom login page
+		add_filter( 'login_url', array( $this->model, 'login_url' ), PHP_INT_MAX, 1 );
 
 		// Check if the custom paths ar set to be processed
 		if ( ! apply_filters( 'hmwp_process_init', true ) ) {
