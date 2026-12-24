@@ -218,7 +218,7 @@
                                     </div>
                                 <?php } ?>
 
-                            <input type="submit" class="btn rounded-0 btn-default mt-2" onclick="return confirm('By loading a preset, you will lose the previously saved settings. Do you want to continue?');" value="<?php echo esc_attr__( 'Load Preset', 'hide-my-wp' ) ?>"/>
+                            <input type="submit" class="btn rounded-0 btn-default mt-2" data-hmwp-confirm="<?php echo esc_attr__( 'By loading a preset, you will lose the previously saved settings. Do you want to continue?', 'hide-my-wp' ); ?>" value="<?php echo esc_attr__( 'Load Preset', 'hide-my-wp' ) ?>"/>
                         </div>
                     </div>
 
@@ -1608,3 +1608,4 @@
     </div>
 </div>
 <?php }?>
+<?php $view->show( 'blocks/Confirm' ); ?>

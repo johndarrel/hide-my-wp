@@ -190,6 +190,7 @@ class HMWP_Classes_Action extends HMWP_Classes_FrontController {
 				"actions" => array(
 					"action" => array(
 						"hmwp_2fasettings",
+						"hmwp_2fa_testmail",
 						"hmwp_2fa_method",
 						"hmwp_totp_submit",
 						"hmwp_totp_reset",

@@ -134,6 +134,42 @@ if ( ! isset( $view ) ) {
                             <div class="hmwp_2fa_email" <?php echo( HMWP_Classes_Tools::getOption( 'hmwp_2fa_totp' ) || HMWP_Classes_Tools::getOption( 'hmwp_2fa_passkey' ) ? 'style="display:none"' : '' ) ?>>
                                 <div class="col-12 py-4 px-2 text-danger"><?php /* translators: 1: Opening <a> tag to Easy WP SMTP plugin page, 2: Closing </a> tag. */ echo wp_kses_post( sprintf( __( 'Guarantee email delivery using the complimentary email plugin like %1$sEasy WP SMTP%2$s', 'hide-my-wp' ), '<a href="' . esc_url( 'https://wordpress.org/plugins/easy-wp-smtp/' ) . '" target="_blank">', '</a>' ) ); ?></div>                            </div>
 
+                            <div class="hmwp_2fa_testmail" <?php echo( HMWP_Classes_Tools::getOption( 'hmwp_2fa_user' ) || HMWP_Classes_Tools::getOption( 'hmwp_2fa_email' ) ? '' : 'style="display:none"' ) ?>>
+                                <div class="col-sm-12 row py-3 mx-0 my-3">
+                                    <div class="col-md-4 p-0 font-weight-bold">
+                                        <?php echo esc_html__( 'Test the Email', 'hide-my-wp' ); ?>: <a href="<?php echo esc_url( HMWP_Classes_Tools::getOption('hmwp_plugin_website') . '/kb/two-factor-authentication/#ghost-test-email' ) ?>" target="_blank" class="d-inline ml-1"><i class="dashicons dashicons-editor-help d-inline"></i></a>
+                                        <div class="small text-black-50"><?php echo esc_html__( 'Sends you the login code email with a sample code, so you know it arrives before your users need it.', 'hide-my-wp' ); ?></div>
+                                    </div>
+                                    <div class="col-md-8 p-0 pl-md-2">
+                                        <button type="button" class="btn rounded-0 btn-default hmwp_2fa_testmail_send" data-nonce="<?php echo esc_attr( wp_create_nonce( 'hmwp_2fa_testmail' ) ) ?>"><?php echo esc_html__( 'Send Me a Test Email', 'hide-my-wp' ); ?></button>
+                                        <div class="hmwp_2fa_testmail_answer mt-2" role="status"></div>
+                                    </div>
+                                </div>
+                                <script>
+                                    jQuery(function ($) {
+                                        // Email Code is used when it is chosen here, or when users choose their own method
+                                        function toggle() {
+                                            $('.hmwp_2fa_testmail').toggle($('#hmwp_2fa_user').is(':checked') || $('input[name=hmwp_2fa_email]').val() === '1');
+                                        }
+                                        $('#hmwp_2fa_user').on('change', toggle);
+                                        $('button.hmwp_2fa_totp, button.hmwp_2fa_email, button.hmwp_2fa_passkey').on('click', function () {
+                                            window.setTimeout(toggle, 0);
+                                        });
+                                        $('.hmwp_2fa_testmail_send').on('click', function () {
+                                            var $button = $(this).prop('disabled', true), $answer = $('.hmwp_2fa_testmail_answer').attr('class', 'hmwp_2fa_testmail_answer mt-2').text('<?php echo esc_js( __( 'Please wait...', 'hide-my-wp' ) ); ?>');
+                                            $.post(ajaxurl, {action: 'hmwp_2fa_testmail', hmwp_nonce: $button.data('nonce')}).done(function (response) {
+                                                var good = !!(response && response.success);
+                                                $answer.addClass(good ? 'text-success' : 'text-danger').text($('<div>').html(response && response.data ? String(response.data) : '<?php echo esc_js( __( 'The site did not answer. Reload the page and try again.', 'hide-my-wp' ) ); ?>').text());
+                                            }).fail(function () {
+                                                $answer.addClass('text-danger').text('<?php echo esc_js( __( 'The site did not answer. Reload the page and try again.', 'hide-my-wp' ) ); ?>');
+                                            }).always(function () {
+                                                $button.prop('disabled', false);
+                                            });
+                                        });
+                                    });
+                                </script>
+                            </div>
+
                             <div class="hmwp_2falogin_limits">
 
                                 <div class="col-sm-12 row py-3 mx-0 my-3">

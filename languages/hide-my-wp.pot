@@ -7619,3 +7619,47 @@ msgstr ""
 #: models/Passwords.php:55
 msgid "This password is on a public list of leaked passwords. Choose another one."
 msgstr ""
+
+#: view/Twofactor.php:140
+msgid "Test the Email"
+msgstr ""
+
+#: view/Twofactor.php:141
+msgid "Sends you the login code email with a sample code, so you know it arrives before your users need it."
+msgstr ""
+
+#: view/Twofactor.php:144
+msgid "Send Me a Test Email"
+msgstr ""
+
+#: view/Twofactor.php:159
+msgid "Please wait..."
+msgstr ""
+
+#: view/Twofactor.php:162
+msgid "The site did not answer. Reload the page and try again."
+msgstr ""
+
+#: controllers/Twofactor.php:508
+msgid "You don't have permission to do this."
+msgstr ""
+
+#: controllers/Twofactor.php:518
+msgid "Sent to %1$s. Check that it arrives, also in the spam folder."
+msgstr ""
+
+#: models/twofactor/Email.php:307
+msgid "The email subject, message or address is empty."
+msgstr ""
+
+#: models/twofactor/Email.php:317
+msgid "This is a test. The code below does not work."
+msgstr ""
+
+#: models/twofactor/Email.php:327
+msgid "This site can't send emails now. Set up an SMTP plugin before you use Email Code."
+msgstr ""
+
+#: view/Permalinks.php
+msgid "By loading a preset, you will lose the previously saved settings. Do you want to continue?"
+msgstr ""

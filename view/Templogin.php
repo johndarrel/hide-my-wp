@@ -479,4 +479,4 @@ global $wp_roles;
         </div>
     </div>
 </div>
-
+<?php $view->show( 'blocks/Confirm' ); ?>

@@ -328,6 +328,8 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 == Changelog ==
 
 = 7.1.02 (21 Dec 2026) =
+* New - Send yourself a test email before you use 2FA email codes
+* Update - Confirmation messages open in the WP Ghost style
 * New - Refuse leaked passwords and require strong ones for the roles you choose
 * New - Email alert when the WP Ghost rules in the config file change
 * New - Show the security score on the dashboard to the roles you choose

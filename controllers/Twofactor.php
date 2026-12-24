@@ -501,6 +501,23 @@ class HMWP_Controllers_Twofactor extends HMWP_Classes_FrontController {
 				HMWP_Classes_Error::setNotification( esc_html__( 'Saved', 'hide-my-wp' ), 'success' );
 
 				break;
+			case 'hmwp_2fa_testmail':
+
+				// Only who can change the 2FA settings, and only to the own address
+				if ( ! HMWP_Classes_Tools::userCan( HMWP_CAPABILITY ) ) {
+					wp_send_json_error( esc_html__( "You don't have permission to do this.", 'hide-my-wp' ) );
+				}
+
+				$response = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Twofactor_Email' )->sendTest( wp_get_current_user() );
+
+				if ( is_wp_error( $response ) ) {
+					wp_send_json_error( $response->get_error_message() );
+				}
+
+				/* translators: 1: Email address. */
+				wp_send_json_success( sprintf( esc_html__( 'Sent to %1$s. Check that it arrives, also in the spam folder.', 'hide-my-wp' ), esc_html( $response ) ) );
+
+				break;
 			case 'hmwp_2fa_method':
 
 				$user_id = $this->getTargetUserId();

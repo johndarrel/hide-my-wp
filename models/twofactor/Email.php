@@ -291,6 +291,43 @@ class HMWP_Models_Twofactor_Email extends HMWP_Models_Twofactor_Abstract {
 	}
 
 	/**
+	 * Send the code email with a sample code, to check that this site can deliver it
+	 *
+	 * @param WP_User $user
+	 *
+	 * @return string|WP_Error The address it was sent to
+	 */
+	public function sendTest( $user ) {
+		$subject = HMWP_Classes_Tools::getOption( 'hmwp_2falogin_email_subject' );
+		$message = HMWP_Classes_Tools::getOption( 'hmwp_2falogin_email_message' );
+		$email   = HMWP_Classes_Tools::getUserMeta( self::EMAIL_META_KEY, $user->ID );
+		$email   = $email ? $email : $user->user_email;
+
+		if ( ! $subject || ! $message || ! is_email( $email ) ) {
+			return new WP_Error( 'hmwp_testmail', esc_html__( 'The email subject, message or address is empty.', 'hide-my-wp' ) );
+		}
+
+		$code = str_repeat( '0', strlen( $this->getCode() ) );
+		if ( strpos( $message, '%s' ) !== false ) {
+			$message = wp_strip_all_tags( sprintf( $message, $code ) );
+		}
+
+		$subject = apply_filters( 'hmwp_email_subject', $subject, $user->ID );
+		$message = apply_filters( 'hmwp_email_message', $message, $code, $user->ID );
+		$message = __( 'This is a test. The code below does not work.', 'hide-my-wp' ) . "\n\n" . $message;
+
+		$reason = '';
+		$listen = function ( $error ) use ( &$reason ) {
+			$reason = is_wp_error( $error ) ? wp_strip_all_tags( $error->get_error_message() ) : '';
+		};
+		add_action( 'wp_mail_failed', $listen );
+		$sent = wp_mail( $email, $subject, $message );
+		remove_action( 'wp_mail_failed', $listen );
+
+		return $sent ? $email : new WP_Error( 'hmwp_testmail', trim( esc_html__( "This site can't send emails now. Set up an SMTP plugin before you use Email Code.", 'hide-my-wp' ) . ' ' . esc_html( $reason ) ) );
+	}
+
+	/**
 	 * Prints the form that prompts the user to authenticate.
 	 *
 	 * @param WP_User $user The WP_User instance representing the currently logged-in user.

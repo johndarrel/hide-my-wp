@@ -119,7 +119,7 @@ if ( ! empty( $users ) ) {
                             <input type="hidden" name="user_id" value="<?php echo esc_attr( $user->ID ); ?>" />
                             <button type="submit"
                                     class="btn btn-link btn-sm m-0 p-0"
-                                    onclick="return confirm('<?php echo esc_js( __( 'Do you want to delete temporary user?', 'hide-my-wp' ) ); ?>');">
+                                    data-hmwp-confirm="<?php echo esc_attr__( 'Do you want to delete temporary user?', 'hide-my-wp' ); ?>" data-hmwp-title="<?php echo esc_attr__( 'Delete user', 'hide-my-wp' ); ?>">
                                 <i class="fa fa-close text-danger" title="<?php echo esc_attr__( 'Delete user', 'hide-my-wp' ); ?>"></i>
                             </button>
                         </form>

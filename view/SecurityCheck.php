@@ -654,7 +654,7 @@ if ( file_exists( _HMWP_MODEL_DIR_ . 'Ghostdoctor.php' ) ) {
 												<?php wp_nonce_field( 'hmwp_securityexclude', 'hmwp_nonce' ); ?>
                                                 <input type="hidden" name="action" value="hmwp_securityexclude"/>
                                                 <input type="hidden" name="name" value="<?php echo esc_attr( $index ); ?>"/>
-                                                <button type="submit" class="close my-2 mr-1" aria-label="Close" style="display: none" onclick="if (!confirm('<?php echo esc_html__( 'Are you sure you want to ignore this task in the future?', 'hide-my-wp' ); ?>')) {return false;}">
+                                                <button type="submit" class="close my-2 mr-1" aria-label="Close" style="display: none" data-hmwp-confirm="<?php echo esc_attr__( 'Are you sure you want to ignore this task in the future?', 'hide-my-wp' ); ?>" data-hmwp-title="<?php echo esc_attr__( 'Ignore security task', 'hide-my-wp' ); ?>">
                                                     <span aria-hidden="true" title="<?php echo esc_attr__( 'Ignore security task', 'hide-my-wp' ); ?>">&times;</span>
                                                 </button>
                                             </form>
@@ -832,3 +832,4 @@ if ( file_exists( _HMWP_MODEL_DIR_ . 'Ghostdoctor.php' ) ) {
         </div>
     </div>
 </div>
+<?php $view->show( 'blocks/Confirm' ); ?>

@@ -77,7 +77,7 @@ if ( ! isset( $view ) ) {
                                     ?></option>
                                 <?php } ?>
                             </select>
-                            <input type="submit" class="btn rounded-0 btn-default mb-2" name="hmwp_backup" onclick="return confirm('<?php echo esc_js( __( "Install the selected version? Older versions don't have the latest security updates.", 'hide-my-wp' ) ); ?>');" value="<?php echo esc_attr__( 'Install Version', 'hide-my-wp' ); ?>"/>
+                            <input type="submit" class="btn rounded-0 btn-default mb-2" name="hmwp_backup" data-hmwp-confirm="<?php echo esc_attr__( "Install the selected version? Older versions don't have the latest security updates.", 'hide-my-wp' ); ?>" value="<?php echo esc_attr__( 'Install Version', 'hide-my-wp' ); ?>"/>
                         </form>
                     </div>
                 </div>
@@ -91,7 +91,7 @@ if ( ! isset( $view ) ) {
                         <form method="POST">
                             <?php wp_nonce_field( 'hmwp_rollback', 'hmwp_nonce' ); ?>
                             <input type="hidden" name="action" value="hmwp_rollback"/>
-                            <input type="submit" class="btn rounded-0 btn-default" name="hmwp_rollback" onclick="return confirm('<?php echo esc_js( __( 'Are you sure you want to reset the settings to their initial values?', 'hide-my-wp' ) ); ?>');" value="<?php echo esc_attr__( 'Reset Settings', 'hide-my-wp' ); ?>"/>
+                            <input type="submit" class="btn rounded-0 btn-default" name="hmwp_rollback" data-hmwp-confirm="<?php echo esc_attr__( 'Are you sure you want to reset the settings to their initial values?', 'hide-my-wp' ); ?>" value="<?php echo esc_attr__( 'Reset Settings', 'hide-my-wp' ); ?>"/>
                         </form>
                     </div>
                 </div>
@@ -109,3 +109,4 @@ if ( ! isset( $view ) ) {
         </div>
     </div>
 </div>
+<?php $view->show( 'blocks/Confirm' ); ?>
