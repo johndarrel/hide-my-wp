@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T07:49:40+00:00\n"
+"POT-Creation-Date: 2026-12-24T19:38:09+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: hide-my-wp\n"
@@ -41,39 +41,75 @@ msgid "https://wpghost.com"
 msgstr ""
 
 #. translators: %s: Plugin name.
-#: classes/Tools.php:991
+#: classes/Tools.php:994
 #, php-format
 msgid "Deactivating %s resets its settings and custom paths to default. Deactivate anyway?"
 msgstr ""
 
-#: classes/Tools.php:994
+#: classes/Tools.php:997
 msgid "Moving to Premium? Upload it over this plugin instead, so your settings stay."
 msgstr ""
 
-#: classes/Tools.php:1020
+#: classes/Tools.php:1023
 msgid "Resume Security"
 msgstr ""
 
-#: classes/Tools.php:1023
+#: classes/Tools.php:1026
 msgid "Pause for 5 minutes"
 msgstr ""
 
 #. translators: 1: Opening <a> tag to Custom Register URL settings, 2: Plugin menu name, 3: Closing </a> tag, 4: Opening <a> tag to Brute Force settings, 5: Plugin menu name, 6: Closing </a> tag, 7: Opening <strong> tag with Settings label, 8: General label, 9: Anyone can register label with closing </strong> tag.
-#: classes/Tools.php:1026
+#: classes/Tools.php:1029
 #: controllers/SecurityCheck.php:319
 #: models/Menu.php:238
 #: models/Menu.php:248
 #: models/Menu.php:280
-#: models/Menu.php:294
+#: models/Menu.php:298
 msgid "Settings"
 msgstr ""
 
-#: classes/Tools.php:1030
+#: classes/Tools.php:1033
 msgid "Go PRO"
 msgstr ""
 
+#. translators: 1: Website address, 2: HTTP error number.
+#: classes/Tools.php:1866
+#, php-format
+msgid "%1$s answered with error %2$s."
+msgstr ""
+
+#. translators: %s: Website address.
+#: classes/Tools.php:1869
+#, php-format
+msgid "The answer from %s could not be read. A proxy or firewall on your server may have changed it."
+msgstr ""
+
+#: classes/Tools.php:1871
+msgid "Outgoing requests are blocked on this website. Check WP_HTTP_BLOCK_EXTERNAL in wp-config.php."
+msgstr ""
+
+#. translators: %s: Website address.
+#: classes/Tools.php:1874
+#, php-format
+msgid "Your server can't look up %s. Ask your host to check the server's DNS settings."
+msgstr ""
+
+#: classes/Tools.php:1876
+msgid "The secure connection failed (SSL). Ask your host to update the server's certificate list."
+msgstr ""
+
+#. translators: %s: Website address.
+#: classes/Tools.php:1879
+#, php-format
+msgid "Your server can't connect to %s. Ask your host to check outgoing connections (firewall)."
+msgstr ""
+
+#: classes/Tools.php:1885
+msgid "Show details"
+msgstr ""
+
 #. translators: 1: Detected server name. 2: Selected server type. 3: Opening link HTML. 4: Closing link HTML.
-#: classes/Tools.php:2183
+#: classes/Tools.php:2243
 #, php-format
 msgid "This website runs on %1$s, but Server Type is set to %2$s. WP Ghost writes its rules for %1$s, so the paths keep working. Set Server Type to Autodetect in %3$sAdvanced > Compatibility%4$s to remove this notice."
 msgstr ""
@@ -149,7 +185,7 @@ msgstr ""
 #: controllers/Settings.php:973
 #: controllers/Templogin.php:310
 #: controllers/Twofactor.php:501
-#: controllers/Twofactor.php:511
+#: controllers/Twofactor.php:528
 msgid "Saved"
 msgstr ""
 
@@ -255,22 +291,22 @@ msgstr ""
 msgid "Ask your host to check outbound blocks and whitelist IP %1$s 116.203.193.175 %2$s for remote access! %3$s Read More %4$s"
 msgstr ""
 
-#: controllers/Connect.php:137
+#: controllers/Connect.php:138
 msgid "Activate free protection to back up your custom login path. If you forget it, you won't lose access to your dashboard."
 msgstr ""
 
-#: controllers/Connect.php:148
+#: controllers/Connect.php:149
 #: view/blocks/Connect.php:8
 #: view/Permalinks.php:1458
 msgid "Your custom login path is not backed up yet. If you forget it, you may lose access to your dashboard."
 msgstr ""
 
-#: controllers/Connect.php:149
+#: controllers/Connect.php:150
 #: view/blocks/Connect.php:17
 msgid "Activate Now"
 msgstr ""
 
-#: controllers/Connect.php:175
+#: controllers/Connect.php:176
 msgid "ERROR! Please make sure you use the right email to activate the plugin."
 msgstr ""
 
@@ -773,8 +809,8 @@ msgid "Compatible with JCH Optimize Cache plugin. Works with all the options to 
 msgstr ""
 
 #: controllers/Overview.php:638
-#: models/Menu.php:318
-#: view/Brute.php:493
+#: models/Menu.php:322
+#: view/Brute.php:535
 msgid "WooCommerce"
 msgstr ""
 
@@ -817,6 +853,18 @@ msgstr ""
 
 #: controllers/Overview.php:704
 msgid "Fully compatible with Fusion Builder plugin by Avada. Works best together with a cache plugin."
+msgstr ""
+
+#: controllers/Passwords.php:197
+msgid "Your password is on a public list of leaked passwords."
+msgstr ""
+
+#: controllers/Passwords.php:197
+msgid "Attackers try these first."
+msgstr ""
+
+#: controllers/Passwords.php:197
+msgid "Choose a new password"
 msgstr ""
 
 #: controllers/Review.php:80
@@ -1933,9 +1981,9 @@ msgid "Passkey"
 msgstr ""
 
 #: controllers/Twofactor.php:450
-#: controllers/Twofactor.php:623
-#: controllers/Twofactor.php:643
-#: controllers/Twofactor.php:664
+#: controllers/Twofactor.php:640
+#: controllers/Twofactor.php:660
+#: controllers/Twofactor.php:681
 msgid "Not authenticated."
 msgstr ""
 
@@ -1943,20 +1991,30 @@ msgstr ""
 msgid "You are not allowed to change the two-factor settings for this user."
 msgstr ""
 
-#: controllers/Twofactor.php:635
-#: controllers/Twofactor.php:655
-msgid "Passkey registered failed."
+#: controllers/Twofactor.php:508
+msgid "You don't have permission to do this."
+msgstr ""
+
+#. translators: 1: Email address.
+#: controllers/Twofactor.php:518
+#, php-format
+msgid "Sent to %1$s. Check that it arrives, also in the spam folder."
 msgstr ""
 
 #: controllers/Twofactor.php:652
+#: controllers/Twofactor.php:672
+msgid "Passkey registered failed."
+msgstr ""
+
+#: controllers/Twofactor.php:669
 msgid "Passkey registered successfully."
 msgstr ""
 
-#: controllers/Twofactor.php:671
+#: controllers/Twofactor.php:688
 msgid "Passkey deleted successfully."
 msgstr ""
 
-#: controllers/Twofactor.php:674
+#: controllers/Twofactor.php:691
 msgid "Passkey deleted failed."
 msgstr ""
 
@@ -1998,7 +2056,7 @@ msgstr ""
 
 #: controllers/Uniquelogin.php:319
 #: controllers/Uniquelogin.php:396
-#: models/twofactor/Email.php:317
+#: models/twofactor/Email.php:354
 msgid "The server was unable to send the email."
 msgstr ""
 
@@ -2741,7 +2799,7 @@ msgid "Disable Options"
 msgstr ""
 
 #: models/Menu.php:244
-#: view/Twofactor.php:242
+#: view/Twofactor.php:278
 msgid "2FA Logins"
 msgstr ""
 
@@ -2765,26 +2823,39 @@ msgstr ""
 msgid "Blocked IPs Report"
 msgstr ""
 
-#: models/Menu.php:286
-msgid "Security Threats"
+#: models/Menu.php:284
+#: view/Brute.php:492
+msgid "Passwords"
 msgstr ""
 
 #: models/Menu.php:290
+msgid "Security Threats"
+msgstr ""
+
+#: models/Menu.php:294
 msgid "User Events"
 msgstr ""
 
-#: models/Menu.php:301
+#: models/Menu.php:305
 #: view/Advanced.php:34
 msgid "Rollback Settings"
 msgstr ""
 
-#: models/Menu.php:305
+#: models/Menu.php:309
 msgid "Compatibility"
 msgstr ""
 
-#: models/Menu.php:309
+#: models/Menu.php:313
 #: view/Advanced.php:72
 msgid "Notifications"
+msgstr ""
+
+#: models/Passwords.php:53
+msgid "Choose a stronger password: at least 12 characters, without your username, your email or the name of this site."
+msgstr ""
+
+#: models/Passwords.php:55
+msgid "This password is on a public list of leaked passwords. Choose another one."
 msgstr ""
 
 #: models/Prefix.php:90
@@ -3621,24 +3692,36 @@ msgstr ""
 msgid "2FA Backup Codes for %1$s"
 msgstr ""
 
-#: models/twofactor/Email.php:315
+#: models/twofactor/Email.php:307
+msgid "The email subject, message or address is empty."
+msgstr ""
+
+#: models/twofactor/Email.php:317
+msgid "This is a test. The code below does not work."
+msgstr ""
+
+#: models/twofactor/Email.php:327
+msgid "This site can't send emails now. Set up an SMTP plugin before you use Email Code."
+msgstr ""
+
+#: models/twofactor/Email.php:352
 msgid "A verification code has been sent to the email address associated with your account."
 msgstr ""
 
-#: models/twofactor/Email.php:322
+#: models/twofactor/Email.php:359
 msgid "Verification Code:"
 msgstr ""
 
-#: models/twofactor/Email.php:329
+#: models/twofactor/Email.php:366
 #: models/twofactor/Tftotp.php:403
 msgid "Trust this browser"
 msgstr ""
 
-#: models/twofactor/Email.php:334
+#: models/twofactor/Email.php:371
 msgid "Log In"
 msgstr ""
 
-#: models/twofactor/Email.php:336
+#: models/twofactor/Email.php:373
 msgid "Resend Code"
 msgstr ""
 
@@ -3936,14 +4019,14 @@ msgid "Some plugins may remove custom rewrite rules from the .htaccess file, esp
 msgstr ""
 
 #: view/Advanced.php:256
-#: view/Brute.php:552
+#: view/Brute.php:594
 #: view/Firewall.php:801
 #: view/Log.php:181
 #: view/Mapping.php:303
 #: view/Permalinks.php:1385
 #: view/Templogin.php:156
 #: view/Tweaks.php:1563
-#: view/Twofactor.php:228
+#: view/Twofactor.php:264
 msgid "Save"
 msgstr ""
 
@@ -4100,6 +4183,14 @@ msgstr ""
 
 #: view/blocks/Codes.php:50
 msgid "Generate Backup Codes"
+msgstr ""
+
+#: view/blocks/Confirm.php:7
+#: view/blocks/Confirm.php:13
+#: view/Permalinks.php:1495
+#: view/Permalinks.php:1602
+#: view/SecurityCheck.php:706
+msgid "Cancel"
 msgstr ""
 
 #: view/blocks/Connect.php:5
@@ -4542,6 +4633,7 @@ msgstr ""
 msgid "Do you want to delete temporary user?"
 msgstr ""
 
+#: view/blocks/TempLoginUsers.php:122
 #: view/blocks/TempLoginUsers.php:123
 msgid "Delete user"
 msgstr ""
@@ -4696,7 +4788,7 @@ msgid "Activate the Brute Force protection on lost password form."
 msgstr ""
 
 #: view/Brute.php:83
-#: view/Brute.php:536
+#: view/Brute.php:578
 msgid "Sign Up Form Protection"
 msgstr ""
 
@@ -5047,64 +5139,64 @@ msgid "%1$sClick here%2$s to create or view keys for Google reCAPTCHA v3."
 msgstr ""
 
 #: view/Brute.php:424
-#: view/Twofactor.php:141
+#: view/Twofactor.php:177
 msgid "Max Failed Login Attempts"
 msgstr ""
 
 #: view/Brute.php:425
-#: view/Twofactor.php:142
+#: view/Twofactor.php:178
 msgid "How many failed login attempts are allowed before the IP address is blocked."
 msgstr ""
 
 #: view/Brute.php:433
-#: view/Twofactor.php:151
+#: view/Twofactor.php:187
 msgid "IP Lockout Duration"
 msgstr ""
 
 #: view/Brute.php:434
-#: view/Twofactor.php:152
+#: view/Twofactor.php:188
 msgid "Duration of the IP block after failed login attempts."
 msgstr ""
 
 #: view/Brute.php:439
 #: view/Permalinks.php:781
-#: view/Twofactor.php:158
+#: view/Twofactor.php:194
 msgid "15 minutes"
 msgstr ""
 
 #: view/Brute.php:442
 #: view/Firewall.php:150
 #: view/Permalinks.php:784
-#: view/Twofactor.php:161
+#: view/Twofactor.php:197
 msgid "30 minutes"
 msgstr ""
 
 #: view/Brute.php:445
 #: view/Firewall.php:153
 #: view/Permalinks.php:787
-#: view/Twofactor.php:164
+#: view/Twofactor.php:200
 msgid "1 hour"
 msgstr ""
 
 #: view/Brute.php:448
 #: view/Firewall.php:156
 #: view/Permalinks.php:790
-#: view/Twofactor.php:167
+#: view/Twofactor.php:203
 msgid "1 day"
 msgstr ""
 
 #: view/Brute.php:451
-#: view/Twofactor.php:170
+#: view/Twofactor.php:206
 msgid "1 week"
 msgstr ""
 
 #: view/Brute.php:454
-#: view/Twofactor.php:173
+#: view/Twofactor.php:209
 msgid "1 month"
 msgstr ""
 
 #: view/Brute.php:461
-#: view/Twofactor.php:193
+#: view/Twofactor.php:229
 msgid "Lockout Message"
 msgstr ""
 
@@ -5126,9 +5218,41 @@ msgstr ""
 msgid "Learn how to use the shortcode"
 msgstr ""
 
+#: view/Brute.php:497
+msgid "Refuse Leaked Passwords"
+msgstr ""
+
+#: view/Brute.php:497
+msgid "When somebody sets a password, check it against the public list of leaked passwords (Have I Been Pwned). The password never leaves your site: only the first 5 characters of its fingerprint are sent."
+msgstr ""
+
+#: view/Brute.php:498
+msgid "Require Strong Passwords"
+msgstr ""
+
+#: view/Brute.php:498
+msgid "New passwords need at least 12 characters and can't hold the username, the email or the site name."
+msgstr ""
+
+#: view/Brute.php:515
+msgid "Check These Roles"
+msgstr ""
+
+#: view/Brute.php:516
+msgid "Leave empty for staff roles only: administrators, editors, authors, contributors and shop managers."
+msgstr ""
+
+#: view/Brute.php:520
+msgid "Staff roles"
+msgstr ""
+
+#: view/Brute.php:527
+msgid "Nobody is blocked at login. A staff member who logs in with a leaked password sees a notice in the dashboard."
+msgstr ""
+
 #. translators: 1: Opening anchor tag. 2: Closing anchor tag. 3: Opening anchor tag. 4: Closing anchor tag.
 #. translators: 1: Opening <a> tag to the settings page, 2: Closing </a> tag, 3: Opening <a> tag to the settings page, 4: Closing </a> tag
-#: view/Brute.php:500
+#: view/Brute.php:542
 #: view/Mapping.php:42
 #: view/Mapping.php:183
 #: view/Mapping.php:259
@@ -5141,63 +5265,63 @@ msgstr ""
 msgid "First, you need to activate the %1$sLite Mode%2$s or %3$sGhost Mode%4$s"
 msgstr ""
 
-#: view/Brute.php:511
+#: view/Brute.php:553
 #: view/Permalinks.php:802
 msgid "WooCommerce Support"
 msgstr ""
 
-#: view/Brute.php:512
+#: view/Brute.php:554
 msgid "Activate the Brute Force protection on WooCommerce login forms."
 msgstr ""
 
-#: view/Brute.php:522
+#: view/Brute.php:564
 msgid "Checkout Protection"
 msgstr ""
 
-#: view/Brute.php:525
+#: view/Brute.php:567
 msgid "Stop card testing fraud by limiting repeated checkout attempts and failed payments from the same IP."
 msgstr ""
 
-#: view/Brute.php:537
+#: view/Brute.php:579
 msgid "Activate the Brute Force protection on WooCommerce sign up forms."
 msgstr ""
 
-#: view/Brute.php:566
+#: view/Brute.php:608
 msgid "Brute Force Login Protection"
 msgstr ""
 
 #. translators: %s: Plugin name followed by HTML line breaks.
-#: view/Brute.php:567
+#: view/Brute.php:609
 #, php-format
 msgid "Protects your website against Brute Force login attacks using %s A common threat web developers face is a password-guessing attack known as a Brute Force attack. A Brute Force attack is an attempt to discover a password by systematically trying every possible combination of letters, numbers, and symbols until you discover the one correct combination that works."
 msgstr ""
 
-#: view/Brute.php:572
+#: view/Brute.php:614
 #: view/Overview.php:154
 msgid "Features"
 msgstr ""
 
-#: view/Brute.php:574
+#: view/Brute.php:616
 msgid "Limit the number of allowed login attempts using normal login form."
 msgstr ""
 
-#: view/Brute.php:575
+#: view/Brute.php:617
 msgid "reCaptcha verification while logging in."
 msgstr ""
 
-#: view/Brute.php:576
+#: view/Brute.php:618
 msgid "Manually block/unblock IP addresses."
 msgstr ""
 
-#: view/Brute.php:577
+#: view/Brute.php:619
 msgid "Manually whitelist trusted IP addresses."
 msgstr ""
 
-#: view/Brute.php:578
+#: view/Brute.php:620
 msgid "Option to inform user about remaining attempts on login page."
 msgstr ""
 
-#: view/Brute.php:579
+#: view/Brute.php:621
 msgid "Custom message to show to blocked users."
 msgstr ""
 
@@ -5997,6 +6121,10 @@ msgid "Paths & Options"
 msgstr ""
 
 #: view/Permalinks.php:221
+msgid "By loading a preset, you will lose the previously saved settings. Do you want to continue?"
+msgstr ""
+
+#: view/Permalinks.php:221
 msgid "Load Preset"
 msgstr ""
 
@@ -6480,12 +6608,6 @@ msgstr ""
 msgid "After, click %1$sSave%2$s to apply the changes."
 msgstr ""
 
-#: view/Permalinks.php:1495
-#: view/Permalinks.php:1602
-#: view/SecurityCheck.php:706
-msgid "Cancel"
-msgstr ""
-
 #: view/Permalinks.php:1497
 #: view/Permalinks.php:1506
 #: view/Permalinks.php:1603
@@ -6686,6 +6808,7 @@ msgstr ""
 msgid "Are you sure you want to ignore this task in the future?"
 msgstr ""
 
+#: view/SecurityCheck.php:657
 #: view/SecurityCheck.php:658
 msgid "Ignore security task"
 msgstr ""
@@ -7512,114 +7635,6 @@ msgstr ""
 msgid "Let the user choose their preferred 2FA method in their account settings."
 msgstr ""
 
-#: view/Twofactor.php:182
-msgid "Failed Attempts Message"
-msgstr ""
-
-#: view/Twofactor.php:183
-msgid "Show alert message for a specific user when there were fail attempts on his account."
-msgstr ""
-
-#: view/Twofactor.php:184
-msgid "Variables: {count} - no. of tries, {time} - time since last fail."
-msgstr ""
-
-#: view/Twofactor.php:194
-msgid "Display lockout message instead of the login form"
-msgstr ""
-
-#: view/Twofactor.php:195
-msgid "Variables: {time} - time since available again."
-msgstr ""
-
-#: view/Twofactor.php:203
-msgid "Translate notification messages using WPML or Polylang String Translation."
-msgstr ""
-
-#: view/Twofactor.php:212
-msgid "Delete 2FA Data on Plugin Uninstall"
-msgstr ""
-
-#: view/Twofactor.php:230
-msgid "Add Two Factor Authentication"
-msgstr ""
-
-#: view/Twofactor.php:243
-msgid "Add an extra layer of security to your online accounts by requiring both a password and a second verification method, such as a text message or app-generated code, to log in."
-msgstr ""
-
-#: view/TwofactorUser.php:12
-msgid "2FA Setup"
-msgstr ""
-
-#: view/TwofactorUser.php:21
-msgid "Two-Factor Method"
-msgstr ""
-
-#: view/TwofactorUser.php:32
-msgid "2FA Code (Authenticator App)"
-msgstr ""
-
-#: view/TwofactorUser.php:40
-msgid "Passkey (Face ID / Touch ID / Windows Hello)"
-msgstr ""
-
-#: models/Menu.php:284
-msgid "Passwords"
-msgstr ""
-
-#: view/Brute.php:497
-msgid "Refuse Leaked Passwords"
-msgstr ""
-
-#: view/Brute.php:497
-msgid "When somebody sets a password, check it against the public list of leaked passwords (Have I Been Pwned). The password never leaves your site: only the first 5 characters of its fingerprint are sent."
-msgstr ""
-
-#: view/Brute.php:498
-msgid "Require Strong Passwords"
-msgstr ""
-
-#: view/Brute.php:498
-msgid "New passwords need at least 12 characters and can't hold the username, the email or the site name."
-msgstr ""
-
-#: view/Brute.php:515
-msgid "Check These Roles"
-msgstr ""
-
-#: view/Brute.php:516
-msgid "Leave empty for staff roles only: administrators, editors, authors, contributors and shop managers."
-msgstr ""
-
-#: view/Brute.php:520
-msgid "Staff roles"
-msgstr ""
-
-#: view/Brute.php:527
-msgid "Nobody is blocked at login. A staff member who logs in with a leaked password sees a notice in the dashboard."
-msgstr ""
-
-#: controllers/Passwords.php:197
-msgid "Your password is on a public list of leaked passwords."
-msgstr ""
-
-#: controllers/Passwords.php:197
-msgid "Attackers try these first."
-msgstr ""
-
-#: controllers/Passwords.php:197
-msgid "Choose a new password"
-msgstr ""
-
-#: models/Passwords.php:53
-msgid "Choose a stronger password: at least 12 characters, without your username, your email or the name of this site."
-msgstr ""
-
-#: models/Passwords.php:55
-msgid "This password is on a public list of leaked passwords. Choose another one."
-msgstr ""
-
 #: view/Twofactor.php:140
 msgid "Test the Email"
 msgstr ""
@@ -7637,29 +7652,58 @@ msgid "Please wait..."
 msgstr ""
 
 #: view/Twofactor.php:162
+#: view/Twofactor.php:164
 msgid "The site did not answer. Reload the page and try again."
 msgstr ""
 
-#: controllers/Twofactor.php:508
-msgid "You don't have permission to do this."
+#: view/Twofactor.php:218
+msgid "Failed Attempts Message"
 msgstr ""
 
-#: controllers/Twofactor.php:518
-msgid "Sent to %1$s. Check that it arrives, also in the spam folder."
+#: view/Twofactor.php:219
+msgid "Show alert message for a specific user when there were fail attempts on his account."
 msgstr ""
 
-#: models/twofactor/Email.php:307
-msgid "The email subject, message or address is empty."
+#: view/Twofactor.php:220
+msgid "Variables: {count} - no. of tries, {time} - time since last fail."
 msgstr ""
 
-#: models/twofactor/Email.php:317
-msgid "This is a test. The code below does not work."
+#: view/Twofactor.php:230
+msgid "Display lockout message instead of the login form"
 msgstr ""
 
-#: models/twofactor/Email.php:327
-msgid "This site can't send emails now. Set up an SMTP plugin before you use Email Code."
+#: view/Twofactor.php:231
+msgid "Variables: {time} - time since available again."
 msgstr ""
 
-#: view/Permalinks.php
-msgid "By loading a preset, you will lose the previously saved settings. Do you want to continue?"
+#: view/Twofactor.php:239
+msgid "Translate notification messages using WPML or Polylang String Translation."
+msgstr ""
+
+#: view/Twofactor.php:248
+msgid "Delete 2FA Data on Plugin Uninstall"
+msgstr ""
+
+#: view/Twofactor.php:266
+msgid "Add Two Factor Authentication"
+msgstr ""
+
+#: view/Twofactor.php:279
+msgid "Add an extra layer of security to your online accounts by requiring both a password and a second verification method, such as a text message or app-generated code, to log in."
+msgstr ""
+
+#: view/TwofactorUser.php:12
+msgid "2FA Setup"
+msgstr ""
+
+#: view/TwofactorUser.php:21
+msgid "Two-Factor Method"
+msgstr ""
+
+#: view/TwofactorUser.php:32
+msgid "2FA Code (Authenticator App)"
+msgstr ""
+
+#: view/TwofactorUser.php:40
+msgid "Passkey (Face ID / Touch ID / Windows Hello)"
 msgstr ""

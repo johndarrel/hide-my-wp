@@ -1827,7 +1827,64 @@ class HMWP_Classes_Tools {
 		// Trigger debug action to log the remote request details for debugging purposes
 		do_action( 'hmwp_debug_request', $url, $options, $response );
 
+		// Keep the result of the last call for the details of the connection notice
+		$failed          = is_wp_error( $response );
+		self::$last_call = array(
+			'code'    => $failed ? (string) $response->get_error_code() : '',
+			'message' => $failed ? (string) $response->get_error_message() : '',
+			'status'  => $failed ? 0 : (int) wp_remote_retrieve_response_code( $response ),
+			'time'    => time(),
+		);
+
 		return $response;
+	}
+
+	/**
+	 * Result of the last remote call: code, message, status and time
+	 *
+	 * @var array
+	 */
+	protected static $last_call = array();
+
+	/**
+	 * Why the last remote call failed, as a closed block for the connection notice
+	 *
+	 * @return string
+	 */
+	public static function getConnectionDetails() {
+		if ( empty( self::$last_call ) ) {
+			return '';
+		}
+
+		$host    = (string) wp_parse_url( _HMWP_API_SITE_, PHP_URL_HOST );
+		$message = self::$last_call['message'];
+		$status  = self::$last_call['status'];
+		$curl    = preg_match( '/cURL error (\d+)/i', $message, $found ) ? (int) $found[1] : 0;
+
+		if ( $status && ( $status < 200 || $status > 299 ) ) {
+			/* translators: 1: Website address, 2: HTTP error number. */
+			$reason = sprintf( esc_html__( '%1$s answered with error %2$s.', 'hide-my-wp' ), esc_html( $host ), (int) $status );
+		} elseif ( $status ) {
+			/* translators: %s: Website address. */
+			$reason = sprintf( esc_html__( 'The answer from %s could not be read. A proxy or firewall on your server may have changed it.', 'hide-my-wp' ), esc_html( $host ) );
+		} elseif ( 'http_request_not_executed' === self::$last_call['code'] || preg_match( '/blocked requests through HTTP/i', $message ) ) {
+			$reason = esc_html__( 'Outgoing requests are blocked on this website. Check WP_HTTP_BLOCK_EXTERNAL in wp-config.php.', 'hide-my-wp' );
+		} elseif ( 6 === $curl || preg_match( '/resolve host|getaddrinfo|name or service not known/i', $message ) ) {
+			/* translators: %s: Website address. */
+			$reason = sprintf( esc_html__( 'Your server can\'t look up %s. Ask your host to check the server\'s DNS settings.', 'hide-my-wp' ), esc_html( $host ) );
+		} elseif ( in_array( $curl, array( 35, 51, 53, 54, 58, 59, 60, 77, 83 ), true ) || preg_match( '/\bSSL\b|certificate/i', $message ) ) {
+			$reason = esc_html__( 'The secure connection failed (SSL). Ask your host to update the server\'s certificate list.', 'hide-my-wp' );
+		} else {
+			/* translators: %s: Website address. */
+			$reason = sprintf( esc_html__( 'Your server can\'t connect to %s. Ask your host to check outgoing connections (firewall).', 'hide-my-wp' ), esc_html( $host ) );
+		}
+
+		// No address with parameters in the technical line
+		$raw = $status ? 'HTTP ' . $status : trim( self::$last_call['code'] . ': ' . preg_replace( '/\?\S+/', '', wp_strip_all_tags( $message ) ), ': ' );
+
+		return '<details style="margin-top:8px"><summary style="cursor:pointer">' . esc_html__( 'Show details', 'hide-my-wp' ) . '</summary>'
+		       . '<p>' . $reason . '</p>'
+		       . '<p><code>' . esc_html( substr( $raw, 0, 300 ) ) . '</code> ' . esc_html( wp_date( 'Y-m-d H:i:s', self::$last_call['time'] ) ) . '</p></details>';
 	}
 
 	/**

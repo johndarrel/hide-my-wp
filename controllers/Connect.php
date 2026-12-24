@@ -80,7 +80,8 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 					'</strong>',
 					'<a href="' . esc_url( HMWP_Classes_Tools::getOption( 'hmwp_plugin_website' ) . '/kb/connection-error-make-sure-your-website-can-access-https-account-wpghost-com/' ) . '" target="_blank">',
 					'</a>'
-				),
+				)
+				. HMWP_Classes_Tools::getConnectionDetails(),
 				'notice',
 				false
 			);
