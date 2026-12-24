@@ -487,6 +487,48 @@ if ( ! isset( $view ) ) {
                     </div>
                 </div>
 
+                <div id="passwords" style="<?php echo ( $current_tab === 'passwords' ? '' : 'display:none;' ); ?>" class="col-sm-12 p-0 m-0 tab-panel ">
+                    <div class="card col-sm-12 p-0 m-0">
+                        <h3 class="card-title hmwp_header p-2 m-0"><?php echo esc_html__( 'Passwords', 'hide-my-wp' ); ?>
+                            <a href="<?php echo esc_url( HMWP_Classes_Tools::getOption('hmwp_plugin_website') . '/kb/leaked-and-strong-passwords/' ) ?>" target="_blank" class="d-inline-block float-right mr-2" style="color: white"><i class="dashicons dashicons-editor-help"></i></a>
+                        </h3>
+                        <div class="card-body">
+                            <?php foreach ( array(
+                                'hmwp_password_leaked' => array( __( 'Refuse Leaked Passwords', 'hide-my-wp' ), __( 'When somebody sets a password, check it against the public list of leaked passwords (Have I Been Pwned). The password never leaves your site: only the first 5 characters of its fingerprint are sent.', 'hide-my-wp' ), '#ghost-leaked-passwords' ),
+                                'hmwp_password_strong' => array( __( 'Require Strong Passwords', 'hide-my-wp' ), __( 'New passwords need at least 12 characters and can\'t hold the username, the email or the site name.', 'hide-my-wp' ), '#ghost-strong-passwords' ),
+                            ) as $hmwp_key => $hmwp_text ) { ?>
+                                <div class="col-sm-12 row mb-1 ml-1 p-2">
+                                    <div class="checker col-sm-12 row my-2 py-1">
+                                        <div class="col-sm-12 p-0 switch switch-sm">
+                                            <input type="hidden" name="<?php echo esc_attr( $hmwp_key ) ?>" value="0"/>
+                                            <input type="checkbox" id="<?php echo esc_attr( $hmwp_key ) ?>" name="<?php echo esc_attr( $hmwp_key ) ?>" class="switch" <?php echo( HMWP_Classes_Tools::getOption( $hmwp_key ) ? 'checked="checked"' : '' ) ?> value="1"/>
+                                            <label for="<?php echo esc_attr( $hmwp_key ) ?>"><?php echo esc_html( $hmwp_text[0] ); ?>
+                                                <a href="<?php echo esc_url( HMWP_Classes_Tools::getOption('hmwp_plugin_website') . '/kb/leaked-and-strong-passwords/' . $hmwp_text[2] ) ?>" target="_blank" class="d-inline ml-1"><i class="dashicons dashicons-editor-help d-inline"></i></a>
+                                            </label>
+                                            <div class="text-black-50 ml-5"><?php echo esc_html( $hmwp_text[1] ); ?></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php } ?>
+                            <div class="col-sm-12 row py-3 mx-0">
+                                <div class="col-sm-4 p-1">
+                                    <div class="font-weight-bold"><?php echo esc_html__( 'Check These Roles', 'hide-my-wp' ); ?>:</div>
+                                    <div class="small text-black-50"><?php echo esc_html__( 'Leave empty for staff roles only: administrators, editors, authors, contributors and shop managers.', 'hide-my-wp' ); ?></div>
+                                </div>
+                                <div class="col-sm-8 p-0 input-group">
+                                    <input type="hidden" name="hmwp_password_roles[]" value=""/>
+                                    <select multiple name="hmwp_password_roles[]" title="<?php echo esc_attr__( 'Staff roles', 'hide-my-wp' ) ?>" class="selectpicker form-control mb-1">
+                                        <?php foreach ( wp_roles()->get_names() as $hmwp_role => $hmwp_role_name ) {
+                                            echo '<option value="' . esc_attr( $hmwp_role ) . '" ' . ( in_array( (string) $hmwp_role, (array) HMWP_Classes_Tools::getOption( 'hmwp_password_roles' ), true ) ? 'selected="selected"' : '' ) . '>' . esc_html( translate_user_role( $hmwp_role_name ) ) . '</option>';
+                                        } ?>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-sm-12 p-2 text-black-50"><?php echo esc_html__( 'Nobody is blocked at login. A staff member who logs in with a leaked password sees a notice in the dashboard.', 'hide-my-wp' ); ?></div>
+                        </div>
+                    </div>
+                </div>
+
                 <?php if ( HMWP_Classes_Tools::isPluginActive( 'woocommerce/woocommerce.php' ) ) { ?>
                     <div id="woocommerce" style="<?php echo ( $current_tab === 'woocommerce' ? '' : 'display:none;' ); ?>" class="col-sm-12 p-0 m-0 tab-panel ">
                         <div class="card col-sm-12 p-0 m-0">

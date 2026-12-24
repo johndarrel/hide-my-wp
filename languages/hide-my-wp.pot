@@ -7563,3 +7563,59 @@ msgstr ""
 #: view/TwofactorUser.php:40
 msgid "Passkey (Face ID / Touch ID / Windows Hello)"
 msgstr ""
+
+#: models/Menu.php:284
+msgid "Passwords"
+msgstr ""
+
+#: view/Brute.php:497
+msgid "Refuse Leaked Passwords"
+msgstr ""
+
+#: view/Brute.php:497
+msgid "When somebody sets a password, check it against the public list of leaked passwords (Have I Been Pwned). The password never leaves your site: only the first 5 characters of its fingerprint are sent."
+msgstr ""
+
+#: view/Brute.php:498
+msgid "Require Strong Passwords"
+msgstr ""
+
+#: view/Brute.php:498
+msgid "New passwords need at least 12 characters and can't hold the username, the email or the site name."
+msgstr ""
+
+#: view/Brute.php:515
+msgid "Check These Roles"
+msgstr ""
+
+#: view/Brute.php:516
+msgid "Leave empty for staff roles only: administrators, editors, authors, contributors and shop managers."
+msgstr ""
+
+#: view/Brute.php:520
+msgid "Staff roles"
+msgstr ""
+
+#: view/Brute.php:527
+msgid "Nobody is blocked at login. A staff member who logs in with a leaked password sees a notice in the dashboard."
+msgstr ""
+
+#: controllers/Passwords.php:197
+msgid "Your password is on a public list of leaked passwords."
+msgstr ""
+
+#: controllers/Passwords.php:197
+msgid "Attackers try these first."
+msgstr ""
+
+#: controllers/Passwords.php:197
+msgid "Choose a new password"
+msgstr ""
+
+#: models/Passwords.php:53
+msgid "Choose a stronger password: at least 12 characters, without your username, your email or the name of this site."
+msgstr ""
+
+#: models/Passwords.php:55
+msgid "This password is on a public list of leaked passwords. Choose another one."
+msgstr ""

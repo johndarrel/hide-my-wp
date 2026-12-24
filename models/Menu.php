@@ -280,6 +280,10 @@ class HMWP_Models_Menu {
                     'title' => esc_html__("Settings", 'hide-my-wp'),
                     'tab' =>'brute',
                 ),
+                array(
+                    'title' => esc_html__("Passwords", 'hide-my-wp'),
+                    'tab' =>'passwords',
+                ),
             ),
             'hmwp_log' => array(
 	            array(

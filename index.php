@@ -116,6 +116,11 @@ if ( ! defined( 'HMW_VERSION' ) ) {
 					HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Templogin' );
 				}
 
+				// If the password checks are activated
+				if ( HMWP_Classes_Tools::getOption( 'hmwp_password_leaked' ) || HMWP_Classes_Tools::getOption( 'hmwp_password_strong' ) ) {
+					HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Passwords' );
+				}
+
 				// If the advanced pack is not installed, load the unique login and 2FA
 				if ( ! HMWP_Classes_Tools::isAdvancedpackInstalled() ) {
 

@@ -157,6 +157,7 @@ Only the findings on your Security Check screen and six setup parameters (server
 = 5. Brute force and checkout protection =
 
 * Add **Cloudflare Turnstile**, **Google reCAPTCHA v2, v3, Enterprise**, or **one-time tokenized Math CAPTCHA** to login, lost password and signup forms, with a built-in key tester
+* Refuse **leaked passwords** and require **strong passwords** when staff set a new one (both off by default). The leak check sends only the first 5 characters of the password's SHA-1 hash to [Have I Been Pwned](https://haveibeenpwned.com/Passwords) ([privacy policy](https://haveibeenpwned.com/Privacy))
 * Protect standard logins, Elementor and page-builder login widgets, and WooCommerce login screens
 * Limit repeated **WooCommerce checkout submissions and failed payment attempts** from the same IP address
 * Set **custom attempt thresholds, lockout durations, and IP whitelists**
@@ -327,6 +328,7 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 == Changelog ==
 
 = 7.1.02 (21 Dec 2026) =
+* New - Refuse leaked passwords and require strong ones for the roles you choose
 * New - Email alert when the WP Ghost rules in the config file change
 * New - Show the security score on the dashboard to the roles you choose
 * Update - Works next to WP Adminify's new admin screens
