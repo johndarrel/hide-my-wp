@@ -25,6 +25,11 @@ class HMWP_Controllers_Menu extends HMWP_Classes_FrontController {
 			return;
 		}
 
+		//Show the read-only security score to the roles chosen in Advanced > Notifications.
+		if ( ! is_multisite() && ! HMWP_Classes_Tools::userCan( 'manage_options' ) && HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Widget' )->isViewer() ) {
+			add_action( 'wp_dashboard_setup', array( $this, 'hookDashboardSetup' ) );
+		}
+
 		//Add the plugin menu in admin.
 		if ( HMWP_Classes_Tools::userCan( 'manage_options' ) ) {
 
@@ -54,6 +59,9 @@ class HMWP_Controllers_Menu extends HMWP_Classes_FrontController {
 
 			if ( strpos( HMWP_Classes_Tools::getValue( 'page' ), 'hmwp_' ) !== false ) {
 				add_action( 'admin_enqueue_scripts', array( $this->model, 'fixEnqueueErrors' ), PHP_INT_MAX );
+
+				//Say it when something else removed or changed the rules in the config file.
+				HMWP_Classes_ObjController::getClass( 'HMWP_Models_Ruleswatch' )->showNotice();
 			}
 
 			//Get the error count from security check.

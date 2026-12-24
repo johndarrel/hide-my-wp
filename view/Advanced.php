@@ -81,6 +81,16 @@ if ( ! isset($view)) {
                                         <div class="text-black-50 ml-5"><?php echo esc_html__("Email the site administrator a weekly summary of blocked threats, logins and blocked IP addresses.", 'hide-my-wp'); ?></div>
                                     </div>
                                 </div>
+                                <div class="checker col-sm-12 row my-2 py-1">
+                                    <div class="col-sm-12 p-0 switch switch-sm">
+                                        <input type="hidden" name="hmwp_rules_alert" value="0"/>
+                                        <input type="checkbox" id="hmwp_rules_alert" name="hmwp_rules_alert" class="switch" <?php echo(HMWP_Classes_Tools::getOption('hmwp_rules_alert') ? 'checked="checked"' : '') ?> value="1"/>
+                                        <label for="hmwp_rules_alert"><?php echo esc_html__('Config File Change Alert', 'hide-my-wp'); ?>
+                                            <a href="<?php echo esc_url( HMWP_Classes_Tools::getOption('hmwp_plugin_website') . '/kb/alerts-and-dashboard-widget/#ghost-config-file-alert' ) ?>" target="_blank" class="d-inline ml-1"><i class="dashicons dashicons-editor-help d-inline"></i></a>
+                                        </label>
+                                        <div class="text-black-50 ml-5"><?php echo esc_html__("Email the site administrator when another plugin removes or changes the WP Ghost rules in the config file.", 'hide-my-wp'); ?></div>
+                                    </div>
+                                </div>
                                 <div class="col-sm-12 row py-2 mx-0">
                                     <div class="col-sm-3 p-1">
                                         <div class="font-weight-bold"><?php echo esc_html__('Send Notifications To', 'hide-my-wp'); ?>:</div>
@@ -90,6 +100,30 @@ if ( ! isset($view)) {
                                         <div class="text-black-50 col-sm-12 p-0 mt-1"><?php echo esc_html__("Send the notifications to this email address. Leave empty to use the site admin email.", 'hide-my-wp'); ?></div>
                                     </div>
                                 </div>
+                                <?php if ( ! is_multisite() ) { ?>
+                                <div class="col-sm-12 row py-2 mx-0">
+                                    <div class="col-sm-3 p-1">
+                                        <div class="font-weight-bold"><?php echo esc_html__('Show Dashboard Widget To', 'hide-my-wp'); ?>:</div>
+                                    </div>
+                                    <div class="col-sm-9 p-0 input-group mb-1">
+                                        <input type="hidden" name="hmwp_widget_roles[]" value=""/>
+                                        <select multiple name="hmwp_widget_roles[]" class="selectpicker form-control">
+                                            <?php
+                                            $hmwp_widget_roles = (array) HMWP_Classes_Tools::getOption( 'hmwp_widget_roles' );
+                                            foreach ( wp_roles()->get_names() as $hmwp_role => $hmwp_role_name ) {
+                                                $hmwp_role_object = get_role( $hmwp_role );
+                                                // Administrators always see the full widget
+                                                if ( $hmwp_role_object && $hmwp_role_object->has_cap( 'manage_options' ) ) {
+                                                    continue;
+                                                }
+                                                echo '<option value="' . esc_attr( $hmwp_role ) . '" ' . ( in_array( (string) $hmwp_role, $hmwp_widget_roles, true ) ? 'selected="selected"' : '' ) . '>' . esc_html( translate_user_role( $hmwp_role_name ) ) . '</option>';
+                                            } ?>
+                                        </select>
+                                        <a href="<?php echo esc_url( HMWP_Classes_Tools::getOption('hmwp_plugin_website') . '/kb/alerts-and-dashboard-widget/#ghost-dashboard-widget-roles' ) ?>" target="_blank" class="d-inline-block m-2"><i class="dashicons dashicons-editor-help d-inline"></i></a>
+                                        <div class="text-black-50 col-sm-12 p-0 mt-1"><?php echo esc_html__("These roles see the security score and the blocked threats on their WordPress dashboard. They can't open or change any setting.", 'hide-my-wp'); ?></div>
+                                    </div>
+                                </div>
+                                <?php } ?>
                                 <div class="col-sm-12 py-2 px-2 text-danger">
                                     <?php /* translators: 1: Opening <a> tag to Easy WP SMTP plugin page, 2: Closing </a> tag. */
                                     echo wp_kses_post( sprintf( __( 'Guarantee email delivery using the complimentary email plugin like %1$sEasy WP SMTP%2$s', 'hide-my-wp' ), '<a href="' . esc_url( 'https://wordpress.org/plugins/easy-wp-smtp/' ) . '" target="_blank">', '</a>' ) ); ?>

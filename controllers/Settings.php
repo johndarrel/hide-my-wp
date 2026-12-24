@@ -955,6 +955,29 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 				}
 
 				break;
+			case 'hmwp_rules_restore':
+			case 'hmwp_rules_keep':
+
+				/** @var HMWP_Models_Ruleswatch $ruleswatch */
+				$ruleswatch = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Ruleswatch' );
+
+				if ( HMWP_Classes_Tools::getValue( 'action' ) == 'hmwp_rules_restore' ) {
+					$done = $ruleswatch->restore();
+				} else {
+					$ruleswatch->accept();
+					$done = true;
+				}
+
+				$redirect = remove_query_arg( array( 'hmwp_nonce', 'action', 'hmwp_message' ) );
+				if ( $done ) {
+					$redirect = add_query_arg( 'hmwp_message', esc_html__( 'Saved', 'hide-my-wp' ), $redirect );
+				}
+
+				if ( wp_safe_redirect( esc_url_raw( $redirect ) ) ) {
+					exit;
+				}
+
+				break;
 			case 'hmwp_changepathsincache':
 				//Check the cache plugin
 				HMWP_Classes_ObjController::getClass( 'HMWP_Models_Compatibility' )->checkCacheFiles();

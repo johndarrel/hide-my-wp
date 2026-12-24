@@ -151,6 +151,8 @@ class HMWP_Classes_Tools {
 			'hmwp_remove_third_hooks'        => 0,
 			'hmwp_activity_log'              => 0,
 			'hmwp_weekly_digest'             => 1,
+			'hmwp_rules_alert'               => 1,
+			'hmwp_widget_roles'              => array(),
 			'hmwp_notification_email'       => '',
 			'hmwp_activity_log_cloud'        => 0,
 			'hmwp_activity_log_roles'        => array(),

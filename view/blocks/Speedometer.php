@@ -126,7 +126,7 @@ $hmwp_nmy  = round( $hmwp_gcy - ( $hmwp_nlen * 0.35 ) * sin( $hmwp_needle_rad ),
     }
 </style>
 <?php // translators: %d: security score value (0 to 100) ?>
-    <a href="<?php echo esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_securitycheck' ) ); ?>" class="hmwp_widget_gauge_link">
+    <?php if ( empty( $hmwp_viewer ) ) { ?><a href="<?php echo esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_securitycheck' ) ); ?>" class="hmwp_widget_gauge_link"><?php } ?>
         <svg viewBox="0 0 400 195" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="<?php /* translators: %d: Security score number. */ echo esc_attr( sprintf( __( 'Security score: %d out of 100', 'hide-my-wp' ), $hmwp_security_score ) ); ?>" <?php echo $do_check ? 'style="filter: saturate(0.72); opacity: 0.5;"' : ''; ?>>
         <defs>
             <linearGradient id="hmwpNdlG" gradientUnits="userSpaceOnUse" x1="<?php echo esc_attr( $hmwp_gcx ); ?>" y1="<?php echo esc_attr( $hmwp_gcy ); ?>" x2="<?php echo esc_attr( $hmwp_ntx ); ?>"  y2="<?php echo esc_attr( $hmwp_nty ); ?>">
@@ -164,7 +164,7 @@ $hmwp_nmy  = round( $hmwp_gcy - ( $hmwp_nlen * 0.35 ) * sin( $hmwp_needle_rad ),
         <circle cx="<?php echo esc_attr( $hmwp_gcx ); ?>" cy="<?php echo esc_attr( $hmwp_gcy ); ?>" r="18" fill="#111111"/>
         <circle cx="<?php echo esc_attr( $hmwp_gcx ); ?>" cy="<?php echo esc_attr( $hmwp_gcy ); ?>" r="14" fill="none" stroke="#00A3FF" stroke-width="2"/>
     </svg>
- </a>
+<?php if ( empty( $hmwp_viewer ) ) { ?></a><?php } ?>
 
 <?php if ( ! $do_check ) : ?>
 	<div class="hmwp_score_badge hmwp_score_<?php echo esc_attr( $hmwp_score_level ); ?>">
@@ -172,7 +172,9 @@ $hmwp_nmy  = round( $hmwp_gcy - ( $hmwp_nlen * 0.35 ) * sin( $hmwp_needle_rad ),
 		<span class="hmwp_score_total">/100</span>
 	</div>
 
+	<?php if ( empty( $hmwp_viewer ) ) { ?>
 	<div class="hmwp_score_message hmwp_score_<?php echo esc_attr( $hmwp_score_level ); ?>">
 		<?php echo wp_kses_post( $hmwp_score_message ); ?>
 	</div>
+	<?php } ?>
 <?php endif; ?>

@@ -22,11 +22,36 @@ class HMWP_Controllers_Widget extends HMWP_Classes_FrontController {
 	public $stats = false;
 
 	/**
+	 * Is the current user one of the roles allowed to see the widget without managing WP Ghost
+	 *
+	 * @return bool
+	 */
+	public function isViewer() {
+
+		$roles = array_filter( (array) HMWP_Classes_Tools::getOption( 'hmwp_widget_roles' ) );
+		$user  = wp_get_current_user();
+
+		return ! empty( $roles ) && $user && $user->exists() && array_intersect( $roles, (array) $user->roles );
+	}
+
+	/**
 	 * Called when dashboard is loaded
 	 *
 	 * @throws Exception
 	 */
 	public function dashboard() {
+
+		// Chosen roles get the score and the totals only: no tasks, no links, no settings
+		if ( ! HMWP_Classes_Tools::userCan( 'manage_options' ) ) {
+			if ( $this->isViewer() ) {
+				$this->risktasks  = HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_SecurityCheck' )->getRiskTasks();
+				$this->riskreport = HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_SecurityCheck' )->getRiskReport();
+
+				$this->show( 'DashboardViewer' );
+			}
+
+			return;
+		}
 
 		$this->stats = array();
 		$this->risktasks  = HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_SecurityCheck' )->getRiskTasks();

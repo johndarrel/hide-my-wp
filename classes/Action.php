@@ -81,6 +81,8 @@ class HMWP_Classes_Action extends HMWP_Classes_FrontController {
 						"hmwp_ignore_errors",
 						"hmwp_restore_settings",
 						"hmwp_manualrewrite",
+						"hmwp_rules_restore",
+						"hmwp_rules_keep",
 						"hmwp_mappsettings",
 						"hmwp_firewall",
 						"hmwp_firewall_whitelist_path",

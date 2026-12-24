@@ -327,6 +327,9 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 == Changelog ==
 
 = 7.1.02 (21 Dec 2026) =
+* New - Email alert when the WP Ghost rules in the config file change
+* New - Show the security score on the dashboard to the roles you choose
+* Update - Works next to WP Adminify's new admin screens
 * Update - Security update: the firewall also checks WooCommerce AJAX requests
 * Update - Security update: two-factor login keeps only hashed login data
 * Fix - An expired two-factor step returns to the login form with a message

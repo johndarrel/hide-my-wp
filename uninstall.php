@@ -57,7 +57,7 @@ global $wpdb;
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_hmwp\_%' OR option_name LIKE '\_transient\_timeout\_hmwp\_%'" ); //phpcs:ignore
 
 // Remove the reports and timers the plugin keeps as separate records
-$hmwp_names = array( 'HMWP_VULNERABILITIES', 'HMWP_VULNERABILITIES_TIME', 'HMWP_GHOSTDOCTOR_REPORT', 'HMWP_GHOSTDOCTOR_SNAPSHOT', 'HMWP_AI_EXPLAIN', 'HMWP_THREATS_PURGE', 'HMWP_SECURITY_CHECK', 'HMWP_SECURITY_CHECK_IGNORE', 'HMWP_SECURITY_CHECK_TIME', 'HMWP_SALT_CHANGED' );
+$hmwp_names = array( 'HMWP_RULES_STATE', 'HMWP_VULNERABILITIES', 'HMWP_VULNERABILITIES_TIME', 'HMWP_GHOSTDOCTOR_REPORT', 'HMWP_GHOSTDOCTOR_SNAPSHOT', 'HMWP_AI_EXPLAIN', 'HMWP_THREATS_PURGE', 'HMWP_SECURITY_CHECK', 'HMWP_SECURITY_CHECK_IGNORE', 'HMWP_SECURITY_CHECK_TIME', 'HMWP_SALT_CHANGED' );
 $hmwp_clean = function () use ( $hmwp_names ) {
 	foreach ( $hmwp_names as $hmwp_name ) {
 		if ( defined( $hmwp_name ) ) {

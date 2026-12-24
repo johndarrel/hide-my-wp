@@ -41,6 +41,7 @@ require_once dirname( __FILE__ ) . '/paths.php';
 // Ghost Doctor stores its last diagnosis and the settings snapshot it takes
 // before repairing, so a repair can always be undone.
 define( 'HMWP_GHOSTDOCTOR_REPORT', 'hmwp_ghostdoctor_report' );
+define( 'HMWP_RULES_STATE', 'hmwp_rules_state' );
 define( 'HMWP_GHOSTDOCTOR_SNAPSHOT', 'hmwp_ghostdoctor_snapshot' );
 
 // The AI wording written for this website, kept so the findings keep their

@@ -71,6 +71,9 @@ class HMWP_Controllers_Cron {
 
 		// Send the weekly security summary if it is due
 		$this->maybeSendWeeklyDigest();
+
+		// Tell the owner when something else removed or changed the WP Ghost rules
+		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Ruleswatch' )->check();
 	}
 
 	/**
