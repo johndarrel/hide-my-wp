@@ -4,7 +4,7 @@ Tags: security,firewall,brute force,login,hide my wp
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 7.1.02
+Stable tag: 7.1.03
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,11 +25,35 @@ Paths Security changes public URLs such as `wp-login.php` and restricts access t
 * **Unclear security settings**: run Security Check and review its prioritized tasks.
 * **Repeated WooCommerce payment attempts**: set checkout attempt limits for each IP address.
 
-WP Ghost focuses on attack prevention and WordPress hardening. Keep WordPress and its plugins updated, maintain backups, and use malware scanning when you need to check for infected files.
+WP Ghost focuses on attack prevention and WordPress hardening. Keep WordPress and its plugins updated, keep backups, and check your files with the free <a href="https://wpghost.com/kb/malware-integrity-scan/">WP Ghost Malware Scan</a>.
 
 [youtube https://youtu.be/QMdoSN8dk1c]
 
 **Official websites:** <a href="https://wpghost.com">WP Ghost</a> and <a href="https://hidemywpghost.com">Hide My WP Ghost</a>.
+
+= WP Ghost Malware Scan (free, separate plugin) =
+
+WP Ghost Malware Scan adds a **Malware Scan** page to the WP Ghost menu. It works with the free and the premium plugin.
+
+* Compares WordPress, plugins and themes from WordPress.org with the **official files**
+* Searches your other files and the **database** for malware, hidden administrators and injected scripts
+* **Repair, clean or quarantine** a file when you press the button; the scan itself only reads
+* Runs in the background on the days you choose and emails you when it finds something new
+
+Open **WP Ghost > Overview**, choose **Malware & Integrity Scan** and click **Install Free**. WP Ghost then downloads the plugin from account.wpghost.com and activates it. You can also get the zip from the <a href="https://wpghost.com/kb/malware-integrity-scan/">Malware Scan page</a> and upload it yourself. Keep your backups too: no scan finds every malicious file.
+
+= New in December 2026 =
+
+* **2026 Ghost Firewall:** SQL, server commands and scripts are also checked in form fields, cookies, the user agent and the referrer
+* Staff can't pick a password from the public leak lists, or a weak one, when you turn on **Refuse Leaked Passwords** and **Require Strong Passwords**
+* People who sign in with a **passkey** get backup codes
+* **2FA by email:** send yourself a test email first
+* You get an **email** if another plugin or a person changes the WP Ghost rules in the server config file
+* Editors or other roles you pick can see the **security score** on their dashboard
+* **Cloudflare Turnstile** joined reCAPTCHA and Math in Brute Force protection
+* `wp hmwp` sets up and recovers WP Ghost from the **command line**
+* AI assistants can read the WP Ghost status, if you allow it
+* **Disable Random Post URL** turns off the `/random` and `?random` addresses of WordPress 7.2
 
 = How Paths Security changes public URLs =
 
@@ -56,8 +80,9 @@ The 2026 Ghost Firewall also blocks probes for exposed files such as `.env`, `.g
 * **Every query and form field, plus JSON and XML request bodies**, also on `admin-ajax.php`, `admin-post.php` and the `/wp-json` REST API, for visitors who are not logged in
 * **File uploads with PHP code:** `.php`, `.phtml` and `.phar` files, double extensions such as `.php.jpg`, `.htaccess` and `.user.ini` files, PHP code hidden inside images, and scripts inside SVG and HTML uploads
 * **Privilege escalation:** requests that try to set an admin role, admin capabilities, the registration options, or core options such as the site address, admin email and active plugins
+* **SQL, server commands, PHP and scripts** sent in a form field, a cookie, the user agent or the referrer. A message that only mentions such words still arrives
 * **PHP object injection** in fields, request bodies and cookies, plain or base64 encoded
-* **Server-Side Request Forgery (SSRF):** cloud metadata addresses and non-web URL schemes
+* **Server-Side Request Forgery (SSRF):** cloud metadata addresses, addresses inside your server and non-web URL schemes
 * **File inclusion and secret files:** PHP stream wrappers, PHP code sent as a data URL, and paths to `wp-config.php`, `/etc/passwd`, `.env` or SSH keys
 * **XML external entities (XXE)** and shell commands that print a secret file
 * **Plugin exploit inputs:** a PHP function name sent as a field value, a remote zip in a plugin or theme field, an author filter that is not a user ID, and REST batch calls nested in a batch
@@ -130,13 +155,14 @@ Only the findings on your Security Check screen and six setup parameters (server
 * Block **Theme Detectors** crawlers that look up your theme and plugins
 * Whitelist trusted **IP addresses, paths and firewall rule codes**
 * Log in without passwords using **Passkey 2FA** (Face ID, Touch ID, Windows Hello, or hardware keys)
-* Enable Authenticator app codes, email 2FA codes, backup codes, browser trust, and **forced 2FA setup by user role**
+* Enable Authenticator app codes, email 2FA codes with a test email, backup codes, browser trust, and **forced 2FA setup by user role**
 * Send **HTTP security headers:** Content-Security-Policy (CSP), HSTS, X-Frame-Options, and X-Content-Type-Options
 * Block specific **IP addresses, User-Agents, and referrers**
 * View blocked requests in the **Security Threats Log** with password and payment fields masked
 * Track logins, role updates, and admin actions in the **User Events Log**
 * Check the top 5 attack origin countries on the **Overview GEO Threats Map**
-* Track your **0 to 100 Security Optimization Score** on the Overview and Security Check screens
+* Track your **0 to 100 Security Optimization Score** on the Overview and Security Check screens, and on the WordPress dashboard for the roles you choose
+* Get an **email alert** when the WP Ghost rules in the server config file are changed or removed
 * Create expiring **Temporary Logins** and one-time **Magic Login** email links capped at the creator's permission level
 
 = 3. Footprint removal =
@@ -224,7 +250,7 @@ Read <a href="https://dev.to/cifi/10-best-free-wordpress-security-plugins-for-20
 
 The full policy is in the plugin's `SECURITY.md` file, and bundled third-party components are listed in `sbom.json`.
 
-**Support period:** We provide **security updates for 5 years** from each version's release date. Version 7.1.02, released December 2026, is supported until December 2031.
+**Support period:** We provide **security updates for 5 years** from each version's release date. Version 7.1.03, released December 2026, is supported until December 2031.
 
 = Documentation and guides =
 
@@ -274,7 +300,7 @@ WP Ghost rewrites public URLs while leaving WordPress files in their existing di
 A custom login URL reduces exposure at the default address, but WordPress still needs updates, strong authentication and backups.
 
 = Does WP Ghost remove malware from an infected site? =
-WP Ghost focuses on prevention and configuration checks; use a malware scanner and a cleanup process for an existing infection.
+WP Ghost itself focuses on prevention. The free, separate <a href="https://wpghost.com/kb/malware-integrity-scan/">WP Ghost Malware Scan</a> plugin looks for infected files and can repair, clean or quarantine them. After an infection, also change the passwords, update everything and look for the way in.
 
 = Do I still need WordPress security controls if my host has a firewall? =
 Check which protections your host provides, then use WP Ghost for missing controls such as custom login paths or role-based 2FA.
@@ -326,6 +352,14 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 
 
 == Changelog ==
+
+= 7.1.03 (25 Dec 2026) =
+* Update - Security update for the two-factor login step
+* Update - The 2026 Ghost Firewall also checks forms and cookies for SQL and commands
+* Update - Form messages about code and file paths pass the firewall
+* New - Install the free WP Ghost Malware Scan with one click
+* Update - Clearer lists in the login page messages
+* Update - New texts translated in 15 languages
 
 = 7.1.02 (21 Dec 2026) =
 * Update - The connection notice shows the reason under Show details

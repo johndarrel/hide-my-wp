@@ -130,6 +130,19 @@ class HMWP_Controllers_Overview extends HMWP_Classes_FrontController {
                 'details'     => HMWP_Classes_Tools::getOption('hmwp_plugin_website') . '/kb/hide-wordpress-common-paths-and-files/#ghost-hide-common-files',
                 'show'        => true,
             ),
+			array(
+				'title'       => esc_html__( "Malware & Integrity Scan", 'hide-my-wp' ) . ' <span class="new_badge">New</span>',
+				'description' => esc_html__( "Search your files and database for malware and compare WordPress, plugins and themes with the official versions. Free plugin, installed with one click.", 'hide-my-wp' ),
+				'free'        => true,
+				'option'      => false,
+				'active'      => defined( 'HMWPMS_VERSION' ),
+				'optional'    => false,
+				'connection'  => false,
+				'logo'        => 'dashicons-before dashicons-search',
+				'link'        => HMWP_Classes_Tools::getSettingsUrl( 'hmwp_malwarescan', true ),
+				'details'     => HMWP_Classes_Tools::getOption('hmwp_plugin_website') . '/kb/malware-integrity-scan/',
+				'show'        => true,
+			),
 			//--
             array(
                 'title'       => esc_html__( "2FA", 'hide-my-wp' ),
@@ -265,7 +278,7 @@ class HMWP_Controllers_Overview extends HMWP_Classes_FrontController {
 				'show'        => true,
 			),
 			array(
-				'title'       => esc_html__( "Login Page Design", 'hide-my-wp' ) . ' <span class="new_badge">New</span>',
+				'title'       => esc_html__( "Login Page Design", 'hide-my-wp' ),
 				'description' => esc_html__( "Customize your login page design while keeping it aligned with your secured login path and branding.", 'hide-my-wp' ),
 				'free'        => true,
 				'option'      => 'hmwp_login_page',
@@ -318,7 +331,7 @@ class HMWP_Controllers_Overview extends HMWP_Classes_FrontController {
 				'show'        => true,
 			),
 			array(
-				'title'       => esc_html__( "Security Threats Log", 'hide-my-wp' ) . ' <span class="new_badge">New</span>',
+				'title'       => esc_html__( "Security Threats Log", 'hide-my-wp' ),
 				'description' => esc_html__( "See real attacks blocked on your site, including brute force attempts, injections, and bot scans.", 'hide-my-wp' ),
 				'free'        => true,
 				'option'      => 'hmwp_threats_log',

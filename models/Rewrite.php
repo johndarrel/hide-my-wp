@@ -2044,13 +2044,17 @@ class HMWP_Models_Rewrite {
 								}
 							}
 
-							// Redirected from admin, login, lost password, register, disconnect, then pass
-							if ( strpos( $url, '/' . HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ) ) !== false ||
-							     strpos( $url, '/' . HMWP_Classes_Tools::getOption( 'hmwp_admin_url' ) ) !== false ||
-							     strpos( $url, '/' . HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) ) !== false ||
-							     ( HMWP_Classes_Tools::getOption( 'hmwp_lostpassword_url' ) && strpos( $url, '/' . HMWP_Classes_Tools::getOption( 'hmwp_lostpassword_url' ) ) !== false ) ||
-							     ( HMWP_Classes_Tools::getOption( 'hmwp_register_url' ) && strpos( $url, '/' . HMWP_Classes_Tools::getOption( 'hmwp_register_url' ) ) !== false ) ||
-							     ( HMWP_Classes_Tools::getOption( 'hmwp_logout_url' ) && strpos( $url, '/' . HMWP_Classes_Tools::getOption( 'hmwp_logout_url' ) ) !== false ) ) {
+							// Redirected from admin, login, lost password, register, disconnect, then pass. Whole folder names only
+							$names = array_filter( array(
+								HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ),
+								HMWP_Classes_Tools::getOption( 'hmwp_admin_url' ),
+								HMWP_Classes_Tools::getOption( 'hmwp_login_url' ),
+								HMWP_Classes_Tools::getOption( 'hmwp_lostpassword_url' ),
+								HMWP_Classes_Tools::getOption( 'hmwp_register_url' ),
+								HMWP_Classes_Tools::getOption( 'hmwp_logout_url' ),
+							) );
+							$names = array_map( function ( $name ) { return preg_quote( trim( $name, '/' ), '#' ); }, $names );
+							if ( preg_match( '#/(?:' . implode( '|', $names ) . ')(?:/|$)#', $url ) ) {
 								return $redirect;
 							}
 						}

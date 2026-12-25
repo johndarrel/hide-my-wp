@@ -89,7 +89,7 @@ upstream as well, but tell us too — we are responsible for what we ship.
 
 Security updates are provided for **5 years from the release of each version**.
 
-**This version — WP Ghost 7.1.02, released December 2026 — is supported with security
+**This version — WP Ghost 7.1.03, released December 2026 — is supported with security
 updates until December 2031.**
 
 The period runs from the version you are running, so installing a newer release moves

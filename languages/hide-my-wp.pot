@@ -2,41 +2,41 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-25T08:26:32+00:00\n"
 "Project-Id-Version: WP Ghost Lite 7.1.02\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hide-my-wp\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T19:38:09+00:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: hide-my-wp\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: index.php
+#: index.php:6
 msgid "WP Ghost Lite"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: index.php
+#: index.php:7
 msgid "https://wordpress.org/plugins/hide-my-wp/"
 msgstr ""
 
 #. Description of the plugin
-#: index.php
+#: index.php:8
 msgid "Proactive WordPress Hack Prevention: Secure WP paths & login, firewall protection, brute force defense, 2FA, GEO security & bot blocking."
 msgstr ""
 
 #. Author of the plugin
-#: index.php
+#: index.php:10
 #: controllers/Abilities.php:51
 msgid "WP Ghost"
 msgstr ""
 
 #. Author URI of the plugin
-#: index.php
+#: index.php:12
 msgid "https://wpghost.com"
 msgstr ""
 
@@ -58,13 +58,12 @@ msgstr ""
 msgid "Pause for 5 minutes"
 msgstr ""
 
-#. translators: 1: Opening <a> tag to Custom Register URL settings, 2: Plugin menu name, 3: Closing </a> tag, 4: Opening <a> tag to Brute Force settings, 5: Plugin menu name, 6: Closing </a> tag, 7: Opening <strong> tag with Settings label, 8: General label, 9: Anyone can register label with closing </strong> tag.
 #: classes/Tools.php:1029
 #: controllers/SecurityCheck.php:319
-#: models/Menu.php:238
-#: models/Menu.php:248
-#: models/Menu.php:280
-#: models/Menu.php:298
+#: models/Menu.php:247
+#: models/Menu.php:257
+#: models/Menu.php:289
+#: models/Menu.php:307
 msgid "Settings"
 msgstr ""
 
@@ -167,7 +166,7 @@ msgid "You need to set a positive waiting time."
 msgstr ""
 
 #: controllers/Brute.php:171
-#: controllers/Overview.php:755
+#: controllers/Overview.php:768
 #: controllers/Settings.php:142
 #: controllers/Settings.php:249
 #: controllers/Settings.php:279
@@ -415,6 +414,12 @@ msgstr ""
 msgid "There was nothing to undo."
 msgstr ""
 
+#: controllers/Malwarescan.php:77
+#: controllers/Settings.php:1107
+#: controllers/Settings.php:1115
+msgid "Can't download the plugin."
+msgstr ""
+
 #: controllers/Overview.php:63
 #: controllers/Settings.php:148
 #: view/blocks/FrontendLoginCheck.php:41
@@ -474,384 +479,393 @@ msgstr ""
 msgid "Block access to sensitive files (wp-config.php, readme, install files) that attackers use to gather information about your site."
 msgstr ""
 
+#: controllers/Overview.php:134
+#: view/MalwareScan.php:25
+msgid "Malware & Integrity Scan"
+msgstr ""
+
 #: controllers/Overview.php:135
+msgid "Search your files and database for malware and compare WordPress, plugins and themes with the official versions. Free plugin, installed with one click."
+msgstr ""
+
+#: controllers/Overview.php:148
 msgid "2FA"
 msgstr ""
 
-#: controllers/Overview.php:136
+#: controllers/Overview.php:149
 #: view/Twofactor.php:66
 msgid "Add a second verification step via authenticator app, email code, or passkey (Face ID, Touch ID), so a stolen password alone can't unlock your site."
 msgstr ""
 
-#: controllers/Overview.php:149
+#: controllers/Overview.php:162
 #: models/Brute.php:340
 msgid "Brute Force Protection"
 msgstr ""
 
-#: controllers/Overview.php:150
+#: controllers/Overview.php:163
 #: view/Brute.php:61
 msgid "Stop repeated login attempts and block bots trying to guess usernames and passwords."
 msgstr ""
 
-#: controllers/Overview.php:162
+#: controllers/Overview.php:175
 msgid "WooCommerce Safe Login"
 msgstr ""
 
-#: controllers/Overview.php:163
+#: controllers/Overview.php:176
 msgid "Protect customer accounts from brute force attacks and credential stuffing."
 msgstr ""
 
-#: controllers/Overview.php:176
+#: controllers/Overview.php:189
 #: models/Menu.php:57
-#: models/Menu.php:254
+#: models/Menu.php:263
 #: view/Firewall.php:46
 msgid "Firewall"
 msgstr ""
 
-#: controllers/Overview.php:177
+#: controllers/Overview.php:190
 msgid "Block malicious requests, SQL injections, and exploit attempts before they reach your website."
 msgstr ""
 
-#: controllers/Overview.php:190
+#: controllers/Overview.php:203
 #: view/Firewall.php:480
 msgid "Country Blocking"
 msgstr ""
 
-#: controllers/Overview.php:191
+#: controllers/Overview.php:204
 #: view/Firewall.php:483
 msgid "Block traffic from high-risk countries to reduce hacking attempts, spam, and unwanted access."
 msgstr ""
 
-#: controllers/Overview.php:203
-#: models/Menu.php:234
+#: controllers/Overview.php:216
+#: models/Menu.php:243
 #: view/Templogin.php:35
 msgid "Temporary Logins"
 msgstr ""
 
-#: controllers/Overview.php:204
+#: controllers/Overview.php:217
 #: view/Templogin.php:71
 msgid "Create secure, time-limited access links without sharing usernames or passwords for a limited period of time."
 msgstr ""
 
-#: controllers/Overview.php:216
+#: controllers/Overview.php:229
 #: view/Permalinks.php:753
 msgid "Magic Link Login"
 msgstr ""
 
-#: controllers/Overview.php:217
+#: controllers/Overview.php:230
 msgid "Allow passwordless login using a secure link sent by email, reducing the risk of stolen credentials."
 msgstr ""
 
-#: controllers/Overview.php:229
+#: controllers/Overview.php:242
 msgid "WP-CLI Commands"
 msgstr ""
 
-#: controllers/Overview.php:230
+#: controllers/Overview.php:243
 msgid "Set up, copy and recover WP Ghost from the command line with wp hmwp. Switch it off if WP-CLI should not change WP Ghost settings."
 msgstr ""
 
-#: controllers/Overview.php:242
+#: controllers/Overview.php:255
 msgid "AI Assistants (Read Only)"
 msgstr ""
 
-#: controllers/Overview.php:243
+#: controllers/Overview.php:256
 msgid "Let an AI assistant connected through an MCP plugin read your WP Ghost status, settings, Security Check and threat statistics. It can only read, and it never sees keys, tokens or the Safe URL. Needs WordPress 6.9 or later."
 msgstr ""
 
-#: controllers/Overview.php:255
+#: controllers/Overview.php:268
 msgid "AI Assistants: Show My Login Address"
 msgstr ""
 
-#: controllers/Overview.php:256
+#: controllers/Overview.php:269
 msgid "Also let the AI assistant tell you your login and admin addresses if you forget them. The answer is stored in the chat history of your AI service. Application passwords used by AI clients skip two-factor login. Turn it off if you don't want that."
 msgstr ""
 
-#: controllers/Overview.php:268
-#: models/Menu.php:228
+#: controllers/Overview.php:281
+#: models/Menu.php:237
 #: view/Tweaks.php:843
 msgid "Login Page Design"
 msgstr ""
 
-#: controllers/Overview.php:269
+#: controllers/Overview.php:282
 #: view/Tweaks.php:856
 msgid "Customize your login page design while keeping it aligned with your secured login path and branding."
 msgstr ""
 
-#: controllers/Overview.php:282
-#: models/Menu.php:194
+#: controllers/Overview.php:295
+#: models/Menu.php:203
 #: models/Presets.php:121
 #: view/Mapping.php:35
 msgid "Text Mapping"
 msgstr ""
 
-#: controllers/Overview.php:283
+#: controllers/Overview.php:296
 msgid "Replace WordPress-specific class names and IDs in your page source so scanners can't fingerprint your site as WordPress."
 msgstr ""
 
-#: controllers/Overview.php:295
-#: models/Menu.php:198
+#: controllers/Overview.php:308
+#: models/Menu.php:207
 #: models/Presets.php:123
 #: view/Mapping.php:176
 msgid "URL Mapping"
 msgstr ""
 
-#: controllers/Overview.php:296
+#: controllers/Overview.php:309
 msgid "Rewrite CSS and JS file URLs to custom paths, removing default WordPress signatures that bots use to identify your setup."
 msgstr ""
 
-#: controllers/Overview.php:308
-#: models/Menu.php:202
+#: controllers/Overview.php:321
+#: models/Menu.php:211
 msgid "CDN Mapping"
 msgstr ""
 
-#: controllers/Overview.php:309
+#: controllers/Overview.php:322
 msgid "Load CSS, JS, and images from a CDN or custom domain while keeping your real server paths invisible."
 msgstr ""
 
-#: controllers/Overview.php:321
+#: controllers/Overview.php:334
 #: models/Presets.php:133
 #: view/Log.php:28
 #: view/Log.php:216
 msgid "Security Threats Log"
 msgstr ""
 
-#: controllers/Overview.php:322
+#: controllers/Overview.php:335
 msgid "See real attacks blocked on your site, including brute force attempts, injections, and bot scans."
 msgstr ""
 
-#: controllers/Overview.php:334
+#: controllers/Overview.php:347
 #: view/Firewall.php:118
 msgid "Automate IP Blocking"
 msgstr ""
 
-#: controllers/Overview.php:335
+#: controllers/Overview.php:348
 msgid "Automatically block IPs that trigger repeated attacks, stopping threats without manual intervention."
 msgstr ""
 
-#: controllers/Overview.php:347
+#: controllers/Overview.php:360
 #: models/Presets.php:131
 msgid "User Events Log"
 msgstr ""
 
-#: controllers/Overview.php:348
+#: controllers/Overview.php:361
 msgid "Log user logins, content edits, plugin changes, and role updates so you can spot suspicious behavior and audit site activity."
 msgstr ""
 
-#: controllers/Overview.php:360
+#: controllers/Overview.php:373
 msgid "Login & Logout Redirects"
 msgstr ""
 
-#: controllers/Overview.php:361
+#: controllers/Overview.php:374
 msgid "Redirect users to custom pages after login or logout based on their role. e.g., send editors to the dashboard and customers to their account."
 msgstr ""
 
-#: controllers/Overview.php:374
-#: models/Menu.php:258
+#: controllers/Overview.php:387
+#: models/Menu.php:267
 #: view/Firewall.php:273
 msgid "Header Security"
 msgstr ""
 
-#: controllers/Overview.php:375
+#: controllers/Overview.php:388
 msgid "Add security headers to protect against XSS, clickjacking, and code injection attacks."
 msgstr ""
 
-#: controllers/Overview.php:387
+#: controllers/Overview.php:400
 msgid "Feed Security"
 msgstr ""
 
-#: controllers/Overview.php:388
+#: controllers/Overview.php:401
 msgid "Replace default WordPress paths inside RSS feeds so bots crawling your feed can't map your site structure."
 msgstr ""
 
-#: controllers/Overview.php:400
+#: controllers/Overview.php:413
 msgid "Sitemap Security"
 msgstr ""
 
-#: controllers/Overview.php:401
+#: controllers/Overview.php:414
 msgid "Replace WordPress paths in your XML sitemap so attackers scanning it can't identify your plugins, themes, or directory structure."
 msgstr ""
 
-#: controllers/Overview.php:413
+#: controllers/Overview.php:426
 msgid "Robots Security"
 msgstr ""
 
-#: controllers/Overview.php:414
+#: controllers/Overview.php:427
 msgid "Clean up robots.txt so it doesn't accidentally reveal WordPress paths like /wp-admin or /wp-content to scanners."
 msgstr ""
 
-#: controllers/Overview.php:426
+#: controllers/Overview.php:439
 msgid "Admin Toolbar"
 msgstr ""
 
-#: controllers/Overview.php:427
+#: controllers/Overview.php:440
 msgid "Hide the WordPress admin toolbar for specific user roles to keep the backend less visible to non-admins."
 msgstr ""
 
-#: controllers/Overview.php:439
+#: controllers/Overview.php:452
 #: view/Tweaks.php:545
 msgid "Disable Right-Click"
 msgstr ""
 
-#: controllers/Overview.php:440
+#: controllers/Overview.php:453
 msgid "Disable right-click context menus to discourage casual content theft and source code inspection."
 msgstr ""
 
-#: controllers/Overview.php:452
+#: controllers/Overview.php:465
 msgid "Disable Copy/Paste"
 msgstr ""
 
-#: controllers/Overview.php:453
+#: controllers/Overview.php:466
 msgid "Block copy, paste, and drag actions to make it harder for visitors to scrape your content."
 msgstr ""
 
-#: controllers/Overview.php:467
+#: controllers/Overview.php:480
 msgid "Wordfence Security"
 msgstr ""
 
-#: controllers/Overview.php:468
+#: controllers/Overview.php:481
 msgid "Compatible with Wordfence Security plugin. Use them together for Malware Scan, Firewall, Brute Force protection."
 msgstr ""
 
-#: controllers/Overview.php:480
+#: controllers/Overview.php:493
 msgid "All In One WP Security"
 msgstr ""
 
-#: controllers/Overview.php:481
+#: controllers/Overview.php:494
 msgid "Compatible with All In One WP Security plugin. Use them together for Virus Scan, Firewall, Brute Force protection."
 msgstr ""
 
-#: controllers/Overview.php:493
+#: controllers/Overview.php:506
 msgid "Sucuri Security"
 msgstr ""
 
-#: controllers/Overview.php:494
+#: controllers/Overview.php:507
 msgid "Compatible with Sucuri Security plugin. Use them together for Virus Scan, Firewall, File Integrity Monitoring."
 msgstr ""
 
-#: controllers/Overview.php:506
+#: controllers/Overview.php:519
 msgid "Solid Security"
 msgstr ""
 
-#: controllers/Overview.php:507
+#: controllers/Overview.php:520
 msgid "Compatible with Solid Security plugin. Use them together for Site Scanner, File Change Detection, Brute Force Protection."
 msgstr ""
 
-#: controllers/Overview.php:520
+#: controllers/Overview.php:533
 msgid "Autoptimize"
 msgstr ""
 
-#: controllers/Overview.php:521
+#: controllers/Overview.php:534
 msgid "Fully compatible with Autoptimizer cache plugin. Works best with the the option Optimize/Aggregate CSS and JS files."
 msgstr ""
 
-#: controllers/Overview.php:533
+#: controllers/Overview.php:546
 msgid "Hummingbird"
 msgstr ""
 
-#: controllers/Overview.php:534
+#: controllers/Overview.php:547
 msgid "Fully compatible with Hummingbird cache plugin. Works best with the the option Minify CSS and JS files."
 msgstr ""
 
-#: controllers/Overview.php:546
+#: controllers/Overview.php:559
 msgid "WP Super Cache"
 msgstr ""
 
-#: controllers/Overview.php:547
+#: controllers/Overview.php:560
 msgid "Fully compatible with WP Super Cache cache plugin."
 msgstr ""
 
-#: controllers/Overview.php:559
+#: controllers/Overview.php:572
 msgid "Cache Enabler"
 msgstr ""
 
-#: controllers/Overview.php:560
+#: controllers/Overview.php:573
 msgid "Fully compatible with Cache Enabler plugin. Works best with the the option Minify CSS and JS files."
 msgstr ""
 
-#: controllers/Overview.php:572
+#: controllers/Overview.php:585
 msgid "WP Rocket"
 msgstr ""
 
-#: controllers/Overview.php:573
+#: controllers/Overview.php:586
 msgid "Fully compatible with WP-Rocket cache plugin. Works best with the the option Minify/Combine CSS and JS files."
 msgstr ""
 
-#: controllers/Overview.php:585
+#: controllers/Overview.php:598
 msgid "WP Fastest Cache"
 msgstr ""
 
-#: controllers/Overview.php:586
+#: controllers/Overview.php:599
 msgid "Fully compatible with WP Fastest Cache plugin. Works best with the the option Minify CSS and JS files."
 msgstr ""
 
-#: controllers/Overview.php:598
+#: controllers/Overview.php:611
 msgid "W3 Total Cache"
 msgstr ""
 
-#: controllers/Overview.php:599
+#: controllers/Overview.php:612
 msgid "Fully compatible with W3 Total Cache plugin. Works best with the the option Minify CSS and JS files."
 msgstr ""
 
-#: controllers/Overview.php:611
+#: controllers/Overview.php:624
 msgid "LiteSpeed Cache"
 msgstr ""
 
-#: controllers/Overview.php:612
+#: controllers/Overview.php:625
 msgid "Fully compatible with LiteSpeed Cache plugin. Works best with the the option Minify CSS and JS files."
 msgstr ""
 
-#: controllers/Overview.php:624
+#: controllers/Overview.php:637
 msgid "JCH Optimize Cache"
 msgstr ""
 
-#: controllers/Overview.php:625
+#: controllers/Overview.php:638
 msgid "Compatible with JCH Optimize Cache plugin. Works with all the options to optimize for CSS and JS."
 msgstr ""
 
-#: controllers/Overview.php:638
-#: models/Menu.php:322
+#: controllers/Overview.php:651
+#: models/Menu.php:331
 #: view/Brute.php:535
 msgid "WooCommerce"
 msgstr ""
 
-#: controllers/Overview.php:639
+#: controllers/Overview.php:652
 msgid "Fully compatible with WooCommerce plugin."
 msgstr ""
 
-#: controllers/Overview.php:651
+#: controllers/Overview.php:664
 msgid "Elementor"
 msgstr ""
 
-#: controllers/Overview.php:652
+#: controllers/Overview.php:665
 msgid "Fully compatible with Elementor Website Builder plugin. Works best together with a cache plugin"
 msgstr ""
 
-#: controllers/Overview.php:664
+#: controllers/Overview.php:677
 msgid "Oxygen"
 msgstr ""
 
-#: controllers/Overview.php:665
+#: controllers/Overview.php:678
 msgid "Fully compatible with Oxygen Builder plugin. Works best together with a cache plugin."
 msgstr ""
 
-#: controllers/Overview.php:677
+#: controllers/Overview.php:690
 msgid "Beaver Builder"
 msgstr ""
 
-#: controllers/Overview.php:678
 #: controllers/Overview.php:691
+#: controllers/Overview.php:704
 msgid "Fully compatible with Beaver Builder plugin. Works best together with a cache plugin."
 msgstr ""
 
-#: controllers/Overview.php:690
+#: controllers/Overview.php:703
 msgid "WPBakery Page Builder"
 msgstr ""
 
-#: controllers/Overview.php:703
+#: controllers/Overview.php:716
 msgid "Fusion Builder"
 msgstr ""
 
-#: controllers/Overview.php:704
+#: controllers/Overview.php:717
 msgid "Fully compatible with Fusion Builder plugin by Avada. Works best together with a cache plugin."
 msgstr ""
 
@@ -1035,12 +1049,10 @@ msgstr ""
 msgid "Change the signup path from %1$s%2$s > Change Paths > Custom Register URL %3$s then activate Brute Force on Sign up from %4$s%5$s > Brute Force > Settings %6$s or uncheck the option %7$s > %8$s > %9$s"
 msgstr ""
 
-#. translators: 1: Opening <a> tag to Custom Register URL settings, 2: Plugin menu name, 3: Closing </a> tag, 4: Opening <a> tag to Brute Force settings, 5: Plugin menu name, 6: Closing </a> tag, 7: Opening <strong> tag with Settings label, 8: General label, 9: Anyone can register label with closing </strong> tag.
 #: controllers/SecurityCheck.php:319
 msgid "General"
 msgstr ""
 
-#. translators: 1: Opening <a> tag to Custom Register URL settings, 2: Plugin menu name, 3: Closing </a> tag, 4: Opening <a> tag to Brute Force settings, 5: Plugin menu name, 6: Closing </a> tag, 7: Opening <strong> tag with Settings label, 8: General label, 9: Anyone can register label with closing </strong> tag.
 #: controllers/SecurityCheck.php:319
 msgid "Anyone can register"
 msgstr ""
@@ -1303,7 +1315,6 @@ msgstr ""
 msgid "Switch on %1$s%2$s > Tweaks > %3$s%4$s"
 msgstr ""
 
-#. translators: 1: Opening <a> tag to Tweaks settings URL, 2: Plugin menu name, 3: Feature label, 4: Closing </a> tag.
 #: controllers/SecurityCheck.php:504
 msgid "Hide Versions from Images, CSS and JS"
 msgstr ""
@@ -1527,7 +1538,6 @@ msgstr ""
 msgid "You can now turn off \"%1$s\" option."
 msgstr ""
 
-#. translators: 1: Feature label "Prevent Broken Website Layout".
 #: controllers/SecurityCheck.php:1243
 #: models/Ghostdoctor.php:68
 #: view/Advanced.php:58
@@ -1540,7 +1550,6 @@ msgstr ""
 msgid "You can now turn on \"%1$s\" option."
 msgstr ""
 
-#. translators: 1: Feature label "Change Paths in Cached Files".
 #: controllers/SecurityCheck.php:1249
 #: models/Ghostdoctor.php:57
 #: view/blocks/ChangeCacheFiles.php:8
@@ -1688,7 +1697,6 @@ msgstr ""
 msgid "%1$s plugin(s) are outdated: %2$s"
 msgstr ""
 
-#. translators: 1: Number of outdated plugins, 2: List of plugin names wrapped in <span> with line breaks.
 #: controllers/SecurityCheck.php:1804
 msgid "All plugins are up to date"
 msgstr ""
@@ -1699,7 +1707,6 @@ msgstr ""
 msgid "%1$s theme(s) are outdated: %2$s"
 msgstr ""
 
-#. translators: 1: Number of outdated themes, 2: List of theme names wrapped in <span> with line breaks.
 #: controllers/SecurityCheck.php:1839
 msgid "Themes are up to date"
 msgstr ""
@@ -1710,7 +1717,6 @@ msgstr ""
 msgid "%1$s plugin(s) have NOT been updated by their developers in the past 12 months: %2$s"
 msgstr ""
 
-#. translators: 1: Number of outdated plugins, 2: List of plugin names wrapped in <span> with line breaks.
 #: controllers/SecurityCheck.php:1891
 msgid "All plugins have been updated by their developers in the past 12 months"
 msgstr ""
@@ -1725,7 +1731,6 @@ msgstr ""
 msgid "%1$s days since last update"
 msgstr ""
 
-#. translators: 1: Number of days since last update.
 #: controllers/SecurityCheck.php:2111
 msgid "Updated"
 msgstr ""
@@ -1758,7 +1763,6 @@ msgstr ""
 msgid "%s don't have the correct permission."
 msgstr ""
 
-#. translators: List of file paths wrapped in <span> with line breaks.
 #: controllers/SecurityCheck.php:2812
 msgid "All files have the correct permissions."
 msgstr ""
@@ -1769,7 +1773,6 @@ msgstr ""
 msgid "Local & NGINX detected. In case you didn't add the code in the NGINX config already, please add the following line. %1$s"
 msgstr ""
 
-#. translators: 1: Code snippet and tutorial link HTML.
 #: controllers/Settings.php:129
 msgid "Learn how to setup on Local & Nginx"
 msgstr ""
@@ -1780,7 +1783,6 @@ msgstr ""
 msgid "NGINX detected. In case you didn't add the code in the NGINX config already, please add the following line. %1$s"
 msgstr ""
 
-#. translators: 1: Code snippet and tutorial link HTML.
 #: controllers/Settings.php:132
 msgid "Learn how to setup on Nginx server"
 msgstr ""
@@ -1858,11 +1860,6 @@ msgstr ""
 
 #: controllers/Settings.php:1092
 msgid "Error! No backup to restore."
-msgstr ""
-
-#: controllers/Settings.php:1107
-#: controllers/Settings.php:1115
-msgid "Can't download the plugin."
 msgstr ""
 
 #: controllers/Templogin.php:55
@@ -2045,7 +2042,6 @@ msgstr ""
 msgid "Send magic login url to %1$s"
 msgstr ""
 
-#. translators: 1: User email address.
 #: controllers/Uniquelogin.php:91
 msgid "Send magic login link"
 msgstr ""
@@ -2481,19 +2477,19 @@ msgstr ""
 msgid "The %1$s on %2$s was turned off."
 msgstr ""
 
-#. translators: %1$s: username, %2$s: email address
+#. translators: %1$s: log name, %2$s: site URL
 #: models/EventsLog.php:392
 #, php-format
 msgid "Turned off by: %1$s (%2$s)"
 msgstr ""
 
-#. translators: %1$s: date and time in UTC
+#. translators: %1$s: username, %2$s: email address
 #: models/EventsLog.php:393
 #, php-format
 msgid "Time: %1$s"
 msgstr ""
 
-#. translators: %1$s: IP address
+#. translators: %1$s: date and time in UTC
 #: models/EventsLog.php:394
 #, php-format
 msgid "IP address: %1$s"
@@ -2713,139 +2709,144 @@ msgstr ""
 msgid "Security Check"
 msgstr ""
 
-#: models/Menu.php:102
 #: models/Menu.php:103
+#: models/Menu.php:104
+msgid "Malware Scan"
+msgstr ""
+
+#: models/Menu.php:111
+#: models/Menu.php:112
 msgid "Backup/Restore"
 msgstr ""
 
-#: models/Menu.php:109
+#: models/Menu.php:118
 msgid "Advanced"
 msgstr ""
 
-#: models/Menu.php:110
+#: models/Menu.php:119
 msgid "Advanced Settings"
 msgstr ""
 
-#: models/Menu.php:130
-#: models/Menu.php:131
+#: models/Menu.php:139
+#: models/Menu.php:140
 msgid "My Account"
 msgstr ""
 
-#: models/Menu.php:156
+#: models/Menu.php:165
 msgid "Level of Security"
 msgstr ""
 
-#: models/Menu.php:160
+#: models/Menu.php:169
 #: view/Permalinks.php:434
 msgid "Admin Security"
 msgstr ""
 
-#: models/Menu.php:164
+#: models/Menu.php:173
 #: view/Permalinks.php:560
 msgid "Login Security"
 msgstr ""
 
-#: models/Menu.php:168
+#: models/Menu.php:177
 #: view/Permalinks.php:865
 msgid "Ajax Security"
 msgstr ""
 
-#: models/Menu.php:172
+#: models/Menu.php:181
 #: view/Permalinks.php:816
 msgid "User Security"
 msgstr ""
 
-#: models/Menu.php:176
+#: models/Menu.php:185
 #: view/Permalinks.php:923
 msgid "WP Core Security"
 msgstr ""
 
-#: models/Menu.php:180
+#: models/Menu.php:189
 msgid "Plugins Security"
 msgstr ""
 
-#: models/Menu.php:184
+#: models/Menu.php:193
 #: view/Permalinks.php:1175
 msgid "Themes Security"
 msgstr ""
 
-#: models/Menu.php:188
+#: models/Menu.php:197
 msgid "API Security"
 msgstr ""
 
-#: models/Menu.php:208
+#: models/Menu.php:217
 #: view/Tweaks.php:46
 msgid "Redirects"
 msgstr ""
 
-#: models/Menu.php:212
+#: models/Menu.php:221
 #: view/Tweaks.php:194
 msgid "Feed & Sitemap"
 msgstr ""
 
-#: models/Menu.php:216
+#: models/Menu.php:225
 #: view/Tweaks.php:273
 msgid "Change Options"
 msgstr ""
 
-#: models/Menu.php:220
+#: models/Menu.php:229
 #: view/Tweaks.php:336
 msgid "Hide Options"
 msgstr ""
 
-#: models/Menu.php:224
+#: models/Menu.php:233
 #: view/Tweaks.php:536
 msgid "Disable Options"
 msgstr ""
 
-#: models/Menu.php:244
+#: models/Menu.php:253
 #: view/Twofactor.php:278
 msgid "2FA Logins"
 msgstr ""
 
-#: models/Menu.php:262
+#: models/Menu.php:271
 #: view/Firewall.php:448
 msgid "Geo Security"
 msgstr ""
 
-#: models/Menu.php:266
+#: models/Menu.php:275
 #: view/Firewall.php:565
 #: view/Permalinks.php:226
 msgid "Whitelist"
 msgstr ""
 
-#: models/Menu.php:270
+#: models/Menu.php:279
 #: view/Firewall.php:699
 msgid "Blacklist"
 msgstr ""
 
-#: models/Menu.php:276
+#: models/Menu.php:285
 msgid "Blocked IPs Report"
 msgstr ""
 
-#: models/Menu.php:284
+#: models/Menu.php:293
 #: view/Brute.php:492
 msgid "Passwords"
 msgstr ""
 
-#: models/Menu.php:290
+#: models/Menu.php:299
 msgid "Security Threats"
 msgstr ""
 
-#: models/Menu.php:294
+#: models/Menu.php:303
 msgid "User Events"
 msgstr ""
 
-#: models/Menu.php:305
+#: models/Menu.php:314
 #: view/Advanced.php:34
 msgid "Rollback Settings"
 msgstr ""
 
-#: models/Menu.php:309
+#: models/Menu.php:318
 msgid "Compatibility"
 msgstr ""
 
-#: models/Menu.php:313
+#: models/Menu.php:322
 #: view/Advanced.php:72
 msgid "Notifications"
 msgstr ""
@@ -3125,7 +3126,6 @@ msgstr ""
 msgid "WPEngine detected. Add the redirects in the Web Rules Engine %1$s"
 msgstr ""
 
-#. translators: 1: Opening <strong><a> tag with tutorial link and label, 2: Closing </a></strong> tag, 3: Rewrite rules block and form HTML.
 #: models/Rewrite.php:1012
 msgid "Learn How To Add the Rules"
 msgstr ""
@@ -3136,7 +3136,6 @@ msgstr ""
 msgid "Flywheel detected. Add the redirects in the Flywheel Redirect rules panel %1$s."
 msgstr ""
 
-#. translators: 1: Opening <strong><a> tag with tutorial link and label, 2: Closing </a></strong> tag, 3: Rewrite rules block and form HTML.
 #: models/Rewrite.php:1038
 msgid "Learn How To Add the Code"
 msgstr ""
@@ -3188,12 +3187,10 @@ msgstr ""
 msgid "404 Not Found"
 msgstr ""
 
-#. translators: 1: Requested URI.
 #: models/Rewrite.php:2653
 msgid "Page Not Found"
 msgstr ""
 
-#. translators: 1: Requested URI.
 #: models/Rewrite.php:2653
 #, php-format
 msgid "The requested URL %1$s was not found on this server."
@@ -3204,12 +3201,10 @@ msgstr ""
 msgid "403 Forbidden"
 msgstr ""
 
-#. translators: 1: Requested URI.
 #: models/Rewrite.php:2695
 msgid "Forbidden"
 msgstr ""
 
-#. translators: 1: Requested URI.
 #: models/Rewrite.php:2695
 #, php-format
 msgid "You don't have the permission to access %1$s on this server."
@@ -3544,7 +3539,7 @@ msgstr ""
 msgid "Security summary for %1$s"
 msgstr ""
 
-#. translators: %1$s: start date, %2$s: end date
+#. translators: %1$s: site domain
 #: models/ThreatsLog.php:614
 #, php-format
 msgid "Week of %1$s to %2$s"
@@ -3562,13 +3557,13 @@ msgstr ""
 msgid "Threats detected: %1$d"
 msgstr ""
 
-#. translators: %1$d: number of login events
+#. translators: %1$d: number of threats
 #: models/ThreatsLog.php:618
 #, php-format
 msgid "Login events recorded: %1$d"
 msgstr ""
 
-#. translators: %1$d: number of IP addresses
+#. translators: %1$d: number of login events
 #: models/ThreatsLog.php:619
 #, php-format
 msgid "IP addresses blocked: %1$d"
@@ -4889,7 +4884,7 @@ msgstr ""
 msgid "Verifies users by requiring them to check %1$s I'm not a robot %2$s checkbox."
 msgstr ""
 
-#. translators: 1: Opening <strong> tag. 2: Closing </strong> tag. 3: Opening anchor tag. 4: Closing anchor tag.
+#. translators: 1: Opening <strong> tag. 2: Closing </strong> tag.
 #: view/Brute.php:224
 #, php-format
 msgid "%1$s Important! %2$s Enable this option only if it is already activated in the %3$s Google reCAPTCHA Key %4$s settings."
@@ -5935,6 +5930,55 @@ msgstr ""
 
 #: view/Log.php:245
 msgid "Works alongside your theme and plugins without requiring special configuration."
+msgstr ""
+
+#: view/MalwareScan.php:7
+msgid "See what needs a look"
+msgstr ""
+
+#: view/MalwareScan.php:7
+msgid "Each result says what was found, in which file and on which line. View the file, repair it, move it to the quarantine or ignore it."
+msgstr ""
+
+#: view/MalwareScan.php:8
+msgid "Leave the page, the scan goes on"
+msgstr ""
+
+#: view/MalwareScan.php:8
+msgid "The scan works in short steps in the background, on single sites and on networks."
+msgstr ""
+
+#: view/MalwareScan.php:9
+msgid "Choose the days"
+msgstr ""
+
+#: view/MalwareScan.php:9
+msgid "Scan every day, on chosen days of the week or once a month. You get an email only when something new is found."
+msgstr ""
+
+#: view/MalwareScan.php:26
+msgid "Search your files and database for malware, and compare WordPress, plugins and themes with the official versions."
+msgstr ""
+
+#: view/MalwareScan.php:31
+#: view/Twofactor.php:159
+msgid "Please wait..."
+msgstr ""
+
+#: view/MalwareScan.php:31
+msgid "Activate"
+msgstr ""
+
+#: view/MalwareScan.php:31
+msgid "Install Free"
+msgstr ""
+
+#: view/MalwareScan.php:33
+msgid "Free plugin, installed with one click. No account and no activation code."
+msgstr ""
+
+#: view/MalwareScan.php:35
+msgid "Ask an administrator who can install plugins to add WP Ghost Malware Scan."
 msgstr ""
 
 #: view/Mapping.php:47
@@ -7645,10 +7689,6 @@ msgstr ""
 
 #: view/Twofactor.php:144
 msgid "Send Me a Test Email"
-msgstr ""
-
-#: view/Twofactor.php:159
-msgid "Please wait..."
 msgstr ""
 
 #: view/Twofactor.php:162

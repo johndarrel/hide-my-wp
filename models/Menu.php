@@ -98,6 +98,15 @@ class HMWP_Models_Menu {
                 'parent' => 'hmwp_settings',
                 'function' => array(HMWP_Classes_ObjController::getClass('HMWP_Controllers_SecurityCheck'), 'init'),
             ),
+            // The page that presents the free scan plugin. Once active, the plugin puts its own page here.
+            'hmwp_malwarescan' => array(
+                'name' => esc_html__("Malware Scan", 'hide-my-wp'),
+                'title' => esc_html__("Malware Scan", 'hide-my-wp'),
+                'capability' => HMWP_CAPABILITY,
+                'parent' => 'hmwp_settings',
+                'show' => true,
+                'function' => array(HMWP_Classes_ObjController::getClass('HMWP_Controllers_Malwarescan'), 'init'),
+            ),
             'hmwp_backup' => array(
                 'name' => esc_html__("Backup/Restore", 'hide-my-wp'),
                 'title' => esc_html__("Backup/Restore", 'hide-my-wp'),

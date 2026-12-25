@@ -124,9 +124,15 @@ class HMWP_Models_Firewall_Threats {
 		// Form fields hold visitor text, so patterns that also match normal sentences are skipped
 		if ( strtolower( (string) $method ) == 'post' && ! empty( $params ) ) {
 			$post  = 'post=' . $this->capString( rawurldecode( http_build_query( $this->redactPostArray( $params ) ) ), 4000 );
-			$match = $this->matchThreatPatterns( $post, 'request', array( 'THR_QS_XSS_DOCUMENT_COOKIE', 'THR_QS_FI_FILE_STREAM' ) );
-			if ( $match ) {
-				return $match;
+			$skip  = array( 'THR_QS_XSS_DOCUMENT_COOKIE', 'THR_QS_FI_FILE_STREAM' );
+			$words = array( 'THR_QS_SQLI_SLEEP_FUNC', 'THR_QS_SQLI_INFORMATION_SCHEMA', 'THR_QS_XSS_ONERROR', 'THR_QS_XSS_ONLOAD', 'THR_REQUEST_TRAVERSAL_ENCODED' );
+			$rules = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Firewall_Rules' );
+			while ( $match = $this->matchThreatPatterns( $post, 'request', $skip ) ) {
+				// People write sleep(2) and ../images in messages: these words need the shape of an attack // 12.2026
+				if ( ! in_array( $match['code'], $words, true ) || $rules->isAttackText( $params ) ) {
+					return $match;
+				}
+				$skip[] = $match['code'];
 			}
 		}
 
@@ -524,7 +530,7 @@ class HMWP_Models_Firewall_Threats {
 
 		$traversalRegex = '#(\.\./|%2e%2e%2f|%252e%252e%252f)#i';
 		$traversalCode  = 'THR_' . strtoupper( (string) $area ) . '_TRAVERSAL_ENCODED';
-		if ( ! $this->isWhitelistedCode( $traversalCode ) && preg_match( $traversalRegex, $haystack ) ) {
+		if ( ! in_array( $traversalCode, $skip, true ) && ! $this->isWhitelistedCode( $traversalCode ) && preg_match( $traversalRegex, $haystack ) ) {
 			return array(
 				'code'     => $traversalCode,
 				'area'     => (string) $area,

@@ -504,8 +504,9 @@ class HMWP_Models_Rules {
 			return is_string( $file ) && preg_match( '/^[A-Za-z0-9\-_.]+$/', $file );
 		} );
 		// Never hide wp-cron.php: Site Health's loopback test and HTTP system cron call it
+		// On Apache wp-login.php and index.php here also close the custom login and the site // 12.2026
 		$files = array_filter( $files, function ( $file ) {
-			return strtolower( $file ) !== 'wp-cron.php';
+			return ! in_array( strtolower( $file ), array( 'wp-cron.php', 'wp-login.php', 'index.php' ), true );
 		} );
 
 		// Drop every copy of the comments file: a saved list can hold it twice // 12.2026
@@ -1299,6 +1300,8 @@ class HMWP_Models_Rules {
 			}
 			// A PHP file whose name starts with a dot is a hidden backdoor // 11.2026
 			$rules .= "RewriteRule ^(.*/)?\\.[^/]+\\.(php[0-9]*|phtml|pht|phar|phps)(/.*)?$ - [F,NC]" . PHP_EOL;
+			// Folders of developer tools and key files are never a page // 12.2026
+			$rules .= "RewriteRule ^(.*/)?(\\.(git|svn|hg|bzr|aws|ssh|docker|kube)(/.*)?|\\.env([._-][^/]*)?|composer\\.lock)$ - [F,NC]" . PHP_EOL;
 			$rules .= "</IfModule>" . PHP_EOL . PHP_EOL;
 		}
 

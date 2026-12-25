@@ -416,6 +416,11 @@ class HMWP_Models_Twofactor {
 
         //check the current user nonce
         if ( true !== $this->verifyLoginNonce( $user->ID, $nonce ) ) {
+            // Only the login page itself may answer with the login address
+            if ( HMWP_Classes_Tools::getRequestPath() !== untrailingslashit( (string) wp_parse_url( wp_login_url(), PHP_URL_PATH ) ) ) {
+                return;
+            }
+
             // The code step expired or a newer login replaced it: back to the login form with a message
             wp_safe_redirect( add_query_arg( 'hmwp_2fa_expired', 1, wp_login_url( $redirect_to ) ) );
             exit;

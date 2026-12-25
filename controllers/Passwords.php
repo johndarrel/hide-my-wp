@@ -120,6 +120,10 @@ class HMWP_Controllers_Passwords extends HMWP_Classes_FrontController {
 		}
 
 		$id    = isset( $match[1] ) ? ( 'me' === $match[1] ? get_current_user_id() : (int) $match[1] ) : 0;
+		// WordPress refuses the others itself
+		if ( ! ( $id ? current_user_can( 'edit_user', $id ) : current_user_can( 'create_users' ) ) ) {
+			return $response;
+		}
 		$saved = $id ? get_userdata( $id ) : false;
 		$roles = array_merge( $saved ? (array) $saved->roles : array(), (array) $request->get_param( 'roles' ) );
 		$names = $saved ? array( $saved->user_login, $saved->user_email ) : array( (string) $request->get_param( 'username' ), (string) $request->get_param( 'email' ) );
