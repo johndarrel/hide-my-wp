@@ -214,7 +214,7 @@ if ( ! isset( $view ) ) {
                                     </label>
                                     <div class="text-black-50 ml-5"><?php echo esc_html__( 'Block AI training and scraping bots at the firewall level and add them to robots.txt automatically.', 'hide-my-wp' ); ?></div>
                                     <div class="text-black-50 font-italic ml-5"><?php echo esc_html__( 'Covers GPTBot, ClaudeBot, PerplexityBot, CCBot, Bytespider, and 30+ other known AI crawlers.', 'hide-my-wp' ); ?></div>
-                                    <div class="ml-5 mt-2" style="font-size: 12px; color: #1e7e34;">
+                                    <div class="ml-5 mt-2 text-success" style="font-size: 12px;">
                                         <span class="dashicons dashicons-update" style="font-size: 14px; width: 14px; height: 14px; vertical-align: middle;"></span>
                                         <?php echo esc_html__( 'The AI crawler list is automatically updated with each plugin release as new bots appear.', 'hide-my-wp' ); ?>
                                     </div>

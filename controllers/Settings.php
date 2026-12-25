@@ -357,7 +357,7 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 				?>
                 <div class="col-sm-12 mx-0 hmwp_notice error notice">
                     <div style="display: inline-block;"><p> <?php echo wp_kses_post( $error ) ?> </p></div>
-                    <a href="<?php echo esc_url( $url ) ?>" style="float: right; color: gray; text-decoration: underline; font-size: 0.8rem;">
+                    <a href="<?php echo esc_url( $url ) ?>" style="float: right; color: var(--hmwp-color-text-muted); text-decoration: underline; font-size: 0.8rem;">
                         <p><?php echo esc_html__( 'ignore alert', 'hide-my-wp' ) ?></p></a>
                 </div>
 				<?php

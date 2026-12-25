@@ -10,7 +10,7 @@ if ( ! isset( $view ) ) {
         <th>
             <hr style="margin: 10px 0"/>
             <div class="hmwp_title" style="font-size: medium"><?php echo esc_html__( '2FA Setup', 'hide-my-wp' ); ?></div>
-            <div class="hmwp_description" style="margin-top: 5px; font-size: x-small; color: #aaaaaa"><?php echo esc_html( _HMWP_PLUGIN_FULL_NAME_ ); ?> </div>
+            <div class="hmwp_description" style="margin-top: 5px; font-size: x-small; color: #646970"><?php echo esc_html( _HMWP_PLUGIN_FULL_NAME_ ); ?> </div>
         </th>
     </tr>
     <?php if ( HMWP_Classes_Tools::getOption( 'hmwp_2fa_user' ) && isset( $view->user ) ) : ?>

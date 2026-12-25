@@ -8,7 +8,7 @@ if ( ! isset( $message ) || ! isset( $type ) || ! isset( $ignore ) ) {
                 'hmwp_nonce' => wp_create_nonce( 'hmwp_ignoreerror' ),
                 'action'     => 'hmwp_ignoreerror',
                 'hash'       => strlen( $message )
-        ) ) ) ?>" style="float: right; color: gray; text-decoration: none; font-size: 0.85rem;">X</a>
+        ) ) ) ?>" style="float: right; color: var(--hmwp-color-text-muted); text-decoration: none; font-size: 0.85rem;">X</a>
     <?php } ?>
 
     <?php echo wp_kses_post( $message ) ?>

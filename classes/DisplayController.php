@@ -42,15 +42,18 @@ class HMWP_Classes_DisplayController {
 		$name = strtolower( $uri );
 		$id   = strtolower( _HMWP_NAMESPACE_ ) . '_' . $name;
 
+		// A same-version update also loads its new styles and scripts
+		$ver = HMWP_VERSION_ID . '-' . substr( md5( (string) @filemtime( _HMWP_ROOT_DIR_ . '/index.php' ) ), 0, 6 );
+
 		if ( $wp_filesystem->exists( _HMWP_ASSETS_DIR_ . 'css/' . $name . '.css' ) ) {
-			$css_uri = _HMWP_ASSETS_URL_ . 'css/' . $name . '.css?ver=' . HMWP_VERSION_ID;
+			$css_uri = _HMWP_ASSETS_URL_ . 'css/' . $name . '.css?ver=' . $ver;
 		}elseif ( $wp_filesystem->exists( _HMWP_ASSETS_DIR_ . 'css/' . $name . '.min.css' ) ) {
-			$css_uri = _HMWP_ASSETS_URL_ . 'css/' . $name . '.min.css?ver=' . HMWP_VERSION_ID;
+			$css_uri = _HMWP_ASSETS_URL_ . 'css/' . $name . '.min.css?ver=' . $ver;
 		}
 		if ( $wp_filesystem->exists( _HMWP_ASSETS_DIR_ . 'js/' . $name . '.js' ) ) {
-			$js_uri = _HMWP_ASSETS_URL_ . 'js/' . $name . '.js?ver=' . HMWP_VERSION_ID;
+			$js_uri = _HMWP_ASSETS_URL_ . 'js/' . $name . '.js?ver=' . $ver;
 		} elseif ( $wp_filesystem->exists( _HMWP_ASSETS_DIR_ . 'js/' . $name . '.min.js' ) ) {
-			$js_uri = _HMWP_ASSETS_URL_ . 'js/' . $name . '.min.js?ver=' . HMWP_VERSION_ID;
+			$js_uri = _HMWP_ASSETS_URL_ . 'js/' . $name . '.min.js?ver=' . $ver;
 		}
 
 		if ( $css_uri <> '' ) {
@@ -59,7 +62,7 @@ class HMWP_Classes_DisplayController {
 					//phpcs:ignore 	WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet
 					echo "<link rel='stylesheet' id='".esc_attr($id)."-css'  href='".esc_url($css_uri)."' type='text/css' media='all' />";
 				} elseif ( is_admin() || is_network_admin() ) { //load CSS for admin or on triggered
-					wp_enqueue_style( $id, $css_uri, $dependency, HMWP_VERSION_ID );
+					wp_enqueue_style( $id, $css_uri, $dependency, $ver );
 					wp_print_styles( array( $id ) );
 				}
 			}
@@ -77,7 +80,7 @@ class HMWP_Classes_DisplayController {
 						wp_print_scripts( array( 'jquery' ) );
 					}
 
-					wp_enqueue_script( $id, $js_uri, $dependency, HMWP_VERSION_ID, true );
+					wp_enqueue_script( $id, $js_uri, $dependency, $ver, true );
 					wp_print_scripts( array( $id ) );
 				}
 			}

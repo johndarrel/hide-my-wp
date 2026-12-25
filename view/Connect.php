@@ -54,7 +54,7 @@
             <form method="POST">
                 <?php wp_nonce_field( 'hmwp_dont_connect', 'hmwp_nonce' ) ?>
                 <input type="hidden" name="action" value="hmwp_dont_connect"/>
-                <button type="submit" class="btn rounded-0 float-right btn-link px-3" style="position: relative;margin-top: -60px; color: gray;"><?php echo esc_html__( 'Skip for now', 'hide-my-wp' ); ?></button>
+                <button type="submit" class="btn rounded-0 float-right btn-link px-3" style="position: relative;margin-top: -60px; color: var(--hmwp-color-text-muted);"><?php echo esc_html__( 'Skip for now', 'hide-my-wp' ); ?></button>
             </form>
 
         </div>
