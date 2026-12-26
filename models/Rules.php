@@ -1086,7 +1086,7 @@ class HMWP_Models_Rules {
 					$rules .= "RewriteCond %{QUERY_STRING} (?<!.)(?>.*?(<|%3c))(?>.*?(o|%4f|%6f)(b|%62|%42)(j|%4a|%6a)(e|%65|%45)(c|%63|%43)(t|%74|%54)).*(>|%3e) [NC,OR]" . PHP_EOL;
 					$rules .= "RewriteCond %{QUERY_STRING} (?<!.)(?>.*?(<|%3c))(?>.*?(s|%73|%53)(c|%63|%43)(r|%72|%52)(i|%69|%49)(p|%70|%50)(t|%74|%54)).*(>|%3e) [NC,OR]" . PHP_EOL;
 					$rules .= "RewriteCond %{QUERY_STRING} (<|%3c)(!|%21|\\?|%3f|(/|%2f)([a-z]|%[46][1-9a-f]|%[57][0-9a])|([a-z]|%[46][1-9a-f]|%[57][0-9a])([a-z0-9:-]|%[46][1-9a-f]|%[57][0-9a]|%3[0-9])*(\\+|%20|%09|%0[acd]|/|%2f|>|%3e))|(>|%3e)(<|%3c)([a-z]|%[46][1-9a-f]|%[57][0-9a]) [NC,OR]" . PHP_EOL;
-					$rules .= "RewriteCond %{QUERY_STRING} (?<!.)(?>.*?(;|<|>|\\'|\\\"|\\)|%0a|%0d|%22|%27|%3c|%3e|%00))((.*)(/\\*|base64|(benchmark|concat|encode|script|union)([^a-z]|\$))|(.*([^a-z]|%(25)?[0-9a-f]{2}))?(alter|cast|convert|create|declare|delete|drop|insert|md5|(?<![a-z]_)request|select|update)([^a-z]|\$)) [NC,OR]" . PHP_EOL;
+					$rules .= "RewriteCond %{QUERY_STRING} (?<!.)(?!(?:(?:utm_[a-z_]+|mc_[ce]id|gclid|fbclid|msclkid|gad_source)=(?:(?!union|from|sleep|benchmark|0x|--|%25[0-9a-f]{2}|%22|(?<![a-z])(?:%27|\\')|(?:%27|\\')(?![a-z])|%2f|%2a|%23|%3b|%3c|%3e|%5c|%60)[a-z0-9_.~+*!%\\'(),:-])*(?:&|\$))+\$)(?>.*?(;|<|>|\\'|\\\"|\\)|%0a|%0d|%22|%27|%3c|%3e|%00))((.*)(/\\*|base64|(benchmark|concat|encode|script|union)([^a-z]|\$))|(.*([^a-z]|%(25)?[0-9a-f]{2}))?(alter|cast|convert|create|declare|delete|drop|insert|md5|(?<![a-z]_)request|select|update)([^a-z]|\$)) [NC,OR]" . PHP_EOL;
 				$rules .= "RewriteCond %{QUERY_STRING} (;|%3b)(\\+|%20)*((drop|truncate|alter|rename|create)(\\+|%20)+(table|database)|delete(\\+|%20)+from|insert(\\+|%20)+into|update(\\+|%20)+[a-z0-9_]+(\\+|%20)+set) [NC,OR]" . PHP_EOL;
 				$rules .= "RewriteCond %{QUERY_STRING} (=|%3d|\\+|%20)[0-9]+(\\+|%20)+(and|or)(\\+|%20)+[0-9]+(\\+|%20)*(=|%3d|%3c|%3e|<|>)(\\+|%20)*[0-9]+ [NC,OR]" . PHP_EOL;
 				$rules .= "RewriteCond %{QUERY_STRING} (;|%3b)(\\+|%20)*select(\\+|%20)+[^;&%]+(\\+|%20)+from(\\+|%20) [NC,OR]" . PHP_EOL;
@@ -1190,7 +1190,7 @@ class HMWP_Models_Rules {
 					$rules .= "RewriteCond %{QUERY_STRING} (?<!.)(?>.*?(<|%3c))(?>.*?(o|%4f|%6f)(b|%62|%42)(j|%4a|%6a)(e|%65|%45)(c|%63|%43)(t|%74|%54)).*(>|%3e) [NC,OR]" . PHP_EOL;
 					$rules .= "RewriteCond %{QUERY_STRING} (?<!.)(?>.*?(<|%3c))(?>.*?(s|%73|%53)(c|%63|%43)(r|%72|%52)(i|%69|%49)(p|%70|%50)(t|%74|%54)).*(>|%3e) [NC,OR]" . PHP_EOL;
 					$rules .= "RewriteCond %{QUERY_STRING} (<|%3c)(!|%21|\\?|%3f|(/|%2f)([a-z]|%[46][1-9a-f]|%[57][0-9a])|([a-z]|%[46][1-9a-f]|%[57][0-9a])([a-z0-9:-]|%[46][1-9a-f]|%[57][0-9a]|%3[0-9])*(\\+|%20|%09|%0[acd]|/|%2f|>|%3e))|(>|%3e)(<|%3c)([a-z]|%[46][1-9a-f]|%[57][0-9a]) [NC,OR]" . PHP_EOL;
-					$rules .= "RewriteCond %{QUERY_STRING} (?<!.)(?>.*?(;|<|>|\\'|\\\"|\\)|%0a|%0d|%22|%27|%3c|%3e|%00))((.*)(/\\*|base64|(benchmark|concat|encode|script|union)([^a-z]|\$))|(.*([^a-z]|%(25)?[0-9a-f]{2}))?(alter|cast|convert|create|declare|delete|drop|insert|md5|(?<![a-z]_)request|select|update)([^a-z]|\$)) [NC,OR]" . PHP_EOL;
+					$rules .= "RewriteCond %{QUERY_STRING} (?<!.)(?!(?:(?:utm_[a-z_]+|mc_[ce]id|gclid|fbclid|msclkid|gad_source)=(?:(?!union|from|sleep|benchmark|0x|--|%25[0-9a-f]{2}|%22|(?<![a-z])(?:%27|\\')|(?:%27|\\')(?![a-z])|%2f|%2a|%23|%3b|%3c|%3e|%5c|%60)[a-z0-9_.~+*!%\\'(),:-])*(?:&|\$))+\$)(?>.*?(;|<|>|\\'|\\\"|\\)|%0a|%0d|%22|%27|%3c|%3e|%00))((.*)(/\\*|base64|(benchmark|concat|encode|script|union)([^a-z]|\$))|(.*([^a-z]|%(25)?[0-9a-f]{2}))?(alter|cast|convert|create|declare|delete|drop|insert|md5|(?<![a-z]_)request|select|update)([^a-z]|\$)) [NC,OR]" . PHP_EOL;
 				$rules .= "RewriteCond %{QUERY_STRING} (;|%3b)(\\+|%20)*((drop|truncate|alter|rename|create)(\\+|%20)+(table|database)|delete(\\+|%20)+from|insert(\\+|%20)+into|update(\\+|%20)+[a-z0-9_]+(\\+|%20)+set) [NC,OR]" . PHP_EOL;
 				$rules .= "RewriteCond %{QUERY_STRING} (=|%3d|\\+|%20)[0-9]+(\\+|%20)+(and|or)(\\+|%20)+[0-9]+(\\+|%20)*(=|%3d|%3c|%3e|<|>)(\\+|%20)*[0-9]+ [NC,OR]" . PHP_EOL;
 				$rules .= "RewriteCond %{QUERY_STRING} (;|%3b)(\\+|%20)*select(\\+|%20)+[^;&%]+(\\+|%20)+from(\\+|%20) [NC,OR]" . PHP_EOL;
@@ -1302,6 +1302,9 @@ class HMWP_Models_Rules {
 			$rules .= "RewriteRule ^(.*/)?\\.[^/]+\\.(php[0-9]*|phtml|pht|phar|phps)(/.*)?$ - [F,NC]" . PHP_EOL;
 			// Folders of developer tools and key files are never a page // 12.2026
 			$rules .= "RewriteRule ^(.*/)?(\\.(git|svn|hg|bzr|aws|ssh|docker|kube)(/.*)?|\\.env([._-][^/]*)?|composer\\.lock)$ - [F,NC]" . PHP_EOL;
+			// Copies of the settings file, database dumps and known shells in the site folder // 12.2026
+			$rules .= "RewriteRule ^(.*/)?(wp-config(\\.php[._~-][^/]*|\\.(bak|old|orig|save?|swp|txt|zip|tar|t?gz|inc|backup)[^/]*)|[^/]+\\.php\\.suspected)$ - [F,NC]" . PHP_EOL;
+			$rules .= "RewriteRule ^((backup|dump|db|database|mysql|site|www|wordpress)[^/]*\\.sql(\\.(gz|zip|bz2|xz))?|(phpinfo|alfa|wso|c99|r57|b374k)\\.php)$ - [F,NC]" . PHP_EOL;
 			$rules .= "</IfModule>" . PHP_EOL . PHP_EOL;
 		}
 
@@ -1589,7 +1592,7 @@ class HMWP_Models_Rules {
 	 * @return string
 	 */
 	private function getUnionSelectCond() {
-		return 'RewriteCond %{QUERY_STRING} union(?:[^a-z&=%/*-]++|%(?!2[36adf])[0-9a-f][0-9a-f]|(?:/|%2f)(?:\*|%2a)M?!|(?:\*|%2a)(?:/|%2f)|(?:/|%2f)(?:\*|%2a)(?!M?!)(?:[^*%]++|%(?!2a)[0-9a-f][0-9a-f]|(?:\*|%2a)(?!/|%2f))*+(?:\*|%2a)(?:/|%2f)|(?:%23|(?:-|%2d)(?:-|%2d))(?:[^&%]++|%(?!0[ad])[0-9a-f][0-9a-f])*+%0[ad]|all(?![a-z])|distinct(?:row)?(?![a-z]))*+select(?![a-z]) [NC,OR]' . PHP_EOL;
+		return 'RewriteCond %{QUERY_STRING} (?<!.)(?!(?:s|search)=(?:[a-z+]|%20)++(?:&post_type=[a-z_-]+)?$).*?union(?:[^a-z&=%/*-]++|%(?!2[36adf])[0-9a-f][0-9a-f]|(?:/|%2f)(?:\*|%2a)M?!|(?:\*|%2a)(?:/|%2f)|(?:/|%2f)(?:\*|%2a)(?!M?!)(?:[^*%]++|%(?!2a)[0-9a-f][0-9a-f]|(?:\*|%2a)(?!/|%2f))*+(?:\*|%2a)(?:/|%2f)|(?:%23|(?:-|%2d)(?:-|%2d))(?:[^&%]++|%(?!0[ad])[0-9a-f][0-9a-f])*+%0[ad]|all(?![a-z])|distinct(?:row)?(?![a-z]))*+select(?![a-z]) [NC,OR]' . PHP_EOL;
 	}
 
 	/**
