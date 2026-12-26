@@ -248,26 +248,30 @@ The full policy is in the plugin's `SECURITY.md` file, and bundled third-party c
 
 == Screenshots ==
 
-1. WP Ghost Overview: Choose your **Level of Security** to harden your site architecture.
-2. Admin Security: Change and secure the wp-admin path and manage access to the default URL.
-3. Paths Security: Customize and secure your login and registration entry points.
-4. Core Security: Harden your system paths (wp-content, uploads, includes) against bot reconnaissance.
-5. API & AJAX Security: Secure the REST API and admin-ajax paths and set access restrictions.
-6. 2026 Ghost Firewall Engine: Request filtering settings.
-7. Brute Force Defense: Integrated Cloudflare Turnstile, Google reCAPTCHA and Math protection for authentication paths.
-8. Modern Authentication: Secure logins with 2FA and Passkey (Passwordless) support.
-9. Text Mapping: Change class names and IDs in your source code in page output.
-10. URL Mapping: Rewrite internal URLs and asset paths.
-11. Hardening Tweaks: Remove WordPress version tags and metadata.
-12. Redirect Logic: Custom 404 and role-based redirect options for secured paths.
-13. Safe Access: Manage **Temporary Logins** and Magic Links for developer access.
-14. **Security Threats Log**: **Activate** the **Security Threats Log** to track blocked requests.
-15. **Security Threats Log**: Recent threats blocked by WP Ghost.
-16. Overview Dashboard: 7-day summary of security events.
-17. Front-end View: Example of a custom login path (`/newlogin`).
-18. Attack Blocked: Default `wp-login.php` returns a 404 error to bots.
-19. Access Denied: Default `wp-admin` path is hidden from public requests.
-20. Page source: Core WordPress paths rewritten in HTML output.
+1. WP Ghost Overview: Your security score, the threats of the last 7 days and the countries they came from.
+2. **Level of Security**: Turn on protection with one click and let **Ghost Doctor** check your paths.
+3. **WP Ghost Malware Scan** (free, separate plugin): Find infected files and clean them with one button.
+4. **WP Ghost Malware Scan** (free, separate plugin): See the bad line marked in the file before you clean it.
+5. **2026 Ghost Firewall**: Request filtering settings.
+6. **Security Threats Log**: Recent threats blocked by WP Ghost.
+7. Modern Authentication: Secure logins with 2FA and Passkey (Passwordless) support.
+8. Brute Force Defense: Integrated Cloudflare Turnstile, Google reCAPTCHA and Math protection for authentication paths.
+9. **Security Check**: Your score from 0 to 100 and what to do next.
+10. Paths Security: Customize and secure your login and registration entry points.
+11. Admin Security: Change and secure the wp-admin path and manage access to the default URL.
+12. Core Security: Harden your system paths (wp-content, uploads, includes) against bot reconnaissance.
+13. API Security: Secure the REST API and XML-RPC and set access restrictions.
+14. Header Security: Add HTTP security headers and remove the ones that show your server details.
+15. **Login Page Design**: Your own logo, background and colors on the login page.
+16. Safe Access: Manage **Temporary Logins** and Magic Links for developer access.
+17. Hardening Tweaks: Remove WordPress version tags and metadata.
+18. Redirect Logic: Custom 404 and role-based redirect options for secured paths.
+19. Text Mapping: Change class names and IDs in your source code in page output.
+20. URL Mapping: Rewrite internal URLs and asset paths.
+21. Front-end View: Example of a custom login path (`/newlogin`).
+22. Attack Blocked: Default `wp-login.php` returns a 404 error to bots.
+23. Access Denied: Default `wp-admin` path is hidden from public requests.
+24. Page source: Core WordPress paths rewritten in HTML output.
 
 == Frequently Asked Questions ==
 
