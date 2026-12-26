@@ -1026,7 +1026,7 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 				$api_token  = HMWP_Classes_Tools::getOption( 'api_token' );
 
 				//Get the default values
-				$options = array_merge( HMWP_Classes_Tools::$init, HMWP_Classes_Tools::$default );
+				$options = array_merge( HMWP_Classes_Tools::$init, HMWP_Classes_Tools::$default, HMWP_Classes_Tools::getNewInstallOptions() );
 
 				//Prevent duplicates
 				foreach ( $options as $key => $value ) {

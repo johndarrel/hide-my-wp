@@ -584,7 +584,7 @@ class HMWP_Classes_Tools {
 		if ( is_array( $options ) ) {
 			$options = @array_merge( self::$init, self::$default, $options );
 		} else {
-			$options = @array_merge( self::$init, self::$default );
+			$options = @array_merge( self::$init, self::$default, self::getNewInstallOptions() );
 		}
 
 		// Validate the custom cache directory and reset if it contains 'wp-content'.
@@ -596,6 +596,19 @@ class HMWP_Classes_Tools {
 
 		// Return the final options array.
 		return $options;
+	}
+
+	/**
+	 * Values that differ from the defaults only while nothing is saved yet: new installs and Reset Settings.
+	 * Websites with saved settings keep what they have.
+	 *
+	 * @return array
+	 */
+	public static function getNewInstallOptions() {
+		return array(
+			'brute_max_timeout'   => 15 * MINUTE_IN_SECONDS,
+			'brute_lockout_steps' => 1,
+		);
 	}
 
 	/**

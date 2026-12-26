@@ -363,6 +363,7 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * New - Install the free WP Ghost Malware Scan with one click
 * New - Path rules and setup steps for Caddy, FrankenPHP and Lighttpd servers
 * New - IP lockouts can grow for repeated wrong logins: 15 minutes, 1 hour, 1 day
+* Update - New installs start with the growing IP lockouts
 * New - Hosting companies can turn on the protection for new sites with WP-CLI
 * Update - Clearer lists in the login page messages
 * Update - New texts translated in 15 languages
