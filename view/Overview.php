@@ -285,6 +285,7 @@ if ( ! $sorted ) {
             ?>
 			<?php $view->show( 'blocks/ChangeCacheFiles' ); ?>
 			<?php $view->show( 'blocks/SecurityCheck' ); ?>
+			<?php $view->show( 'blocks/MalwareScan' ); ?>
 			<?php $view->show( 'blocks/FrontendCheck' ); ?>
 
         </div>

@@ -806,5 +806,6 @@ if ( ! isset( $view ) ) {
 
         <div class="hmwp_col hmwp_col_side p-0 pr-2 mr-2">
 			<?php $view->show( 'blocks/SecurityCheck' ); ?>
+			<?php $view->show( 'blocks/MalwareScan' ); ?>
         </div>
     </div>

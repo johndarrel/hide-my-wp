@@ -5937,7 +5937,7 @@ msgid "See what needs a look"
 msgstr ""
 
 #: view/MalwareScan.php:7
-msgid "Each result says what was found, in which file and on which line. View the file, repair it, move it to the quarantine or ignore it."
+msgid "The scan compares WordPress, and the plugins and themes from WordPress.org, with the official files. It searches the other files and the database for known malware. Open a result to see the file, the line and what was found there. Depending on the result, you can repair the file with the official copy, remove only the bad lines, move it to the quarantine or ignore it. Your files change only when you press a button."
 msgstr ""
 
 #: view/MalwareScan.php:8
@@ -5945,7 +5945,7 @@ msgid "Leave the page, the scan goes on"
 msgstr ""
 
 #: view/MalwareScan.php:8
-msgid "The scan works in short steps in the background, on single sites and on networks."
+msgid "The scan runs in short steps in the background. You can leave the page and come back later. While it works, you see the progress, the number of files checked and a live log. When your server blocks calls to itself, the scan goes on with WP-Cron and visits to your site, only slower. On a network, the files are checked once and the database of each site is checked too."
 msgstr ""
 
 #: view/MalwareScan.php:9
@@ -5953,7 +5953,7 @@ msgid "Choose the days"
 msgstr ""
 
 #: view/MalwareScan.php:9
-msgid "Scan every day, on chosen days of the week or once a month. You get an email only when something new is found."
+msgid "Let the scan run every day, on chosen days of the week or once a month, and set the hour when it starts. You can get an email when a scan finds something new. Folders and files you don't want checked can be left out. On a small server, turn on Slow Scan: it takes longer and uses less of the server."
 msgstr ""
 
 #: view/MalwareScan.php:26

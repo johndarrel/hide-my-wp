@@ -42,19 +42,6 @@ WP Ghost Malware Scan adds a **Malware Scan** page to the WP Ghost menu. It work
 
 Open **WP Ghost > Overview**, choose **Malware & Integrity Scan** and click **Install Free**. WP Ghost then downloads the plugin from account.wpghost.com and activates it. You can also get the zip from the <a href="https://wpghost.com/kb/malware-integrity-scan/">Malware Scan page</a> and upload it yourself. Keep your backups too: no scan finds every malicious file.
 
-= New in December 2026 =
-
-* **2026 Ghost Firewall:** SQL, server commands and scripts are also checked in form fields, cookies, the user agent and the referrer
-* Staff can't pick a password from the public leak lists, or a weak one, when you turn on **Refuse Leaked Passwords** and **Require Strong Passwords**
-* People who sign in with a **passkey** get backup codes
-* **2FA by email:** send yourself a test email first
-* You get an **email** if another plugin or a person changes the WP Ghost rules in the server config file
-* Editors or other roles you pick can see the **security score** on their dashboard
-* **Cloudflare Turnstile** joined reCAPTCHA and Math in Brute Force protection
-* `wp hmwp` sets up and recovers WP Ghost from the **command line**
-* AI assistants can read the WP Ghost status, if you allow it
-* **Disable Random Post URL** turns off the `/random` and `?random` addresses of WordPress 7.2
-
 = How Paths Security changes public URLs =
 
 WP Ghost **changes and secures over 30 default WordPress paths**, including `wp-admin`, `wp-login.php`, `wp-content`, `wp-includes`, `admin-ajax.php`, `/wp-json`, plugin directories, and theme folders.
@@ -286,6 +273,18 @@ The full policy is in the plugin's `SECURITY.md` file, and bundled third-party c
 
 = What does WP Ghost do for WordPress security? =
 WP Ghost provides request filtering, login protection and path controls, with Security Check tasks for WordPress hardening.
+
+= What is new in WP Ghost in December 2026? =
+* **2026 Ghost Firewall:** SQL, server commands and scripts are also checked in form fields, cookies, the user agent and the referrer
+* Staff can't pick a password from the public leak lists, or a weak one, when you turn on **Refuse Leaked Passwords** and **Require Strong Passwords**
+* People who sign in with a **passkey** get backup codes
+* **2FA by email:** send yourself a test email first
+* You get an **email** if another plugin or a person changes the WP Ghost rules in the server config file
+* Editors or other roles you pick can see the **security score** on their dashboard
+* **Cloudflare Turnstile** joined reCAPTCHA and Math in Brute Force protection
+* `wp hmwp` sets up and recovers WP Ghost from the **command line**
+* AI assistants can read the WP Ghost status, if you allow it
+* **Disable Random Post URL** turns off the `/random` and `?random` addresses of WordPress 7.2
 
 = Is WP Ghost a free WordPress security plugin? =
 The free plugin includes the 2026 Ghost Firewall, Brute Force protection, 2FA and Security Check; Premium adds features such as automated IP blocking and cloud event retention.

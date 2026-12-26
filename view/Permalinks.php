@@ -1397,6 +1397,7 @@
             ?>
             <?php $view->show('blocks/ChangeCacheFiles'); ?>
             <?php $view->show('blocks/SecurityCheck'); ?>
+            <?php $view->show('blocks/MalwareScan'); ?>
             <?php // blocks/FrontendCheck removed: Ghost Doctor above supersedes it ?>
         </div>
     </div>
