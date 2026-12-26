@@ -306,6 +306,8 @@ class HMWP_Models_Twofactor {
 
                 if (inputEl) {
                     let spaceInserted = false;
+                    let submitTimer;
+                    form.addEventListener('submit', function () { clearTimeout(submitTimer); });
                     inputEl.addEventListener(
                         'input',
                         function () {
@@ -321,11 +323,15 @@ class HMWP_Models_Twofactor {
                             this.value = value;
 
                             // Auto-submit if it's the expected length.
+                            // A 6-digit code waits a second, so an 8-digit backup code can be typed here too.
+                            clearTimeout(submitTimer);
                             if (expectedLength && value.replace(/ /g, '').length == expectedLength) {
-                                if (undefined !== form.requestSubmit) {
-                                    form.requestSubmit();
-                                    form.submit.disabled = "disabled";
-                                }
+                                submitTimer = setTimeout(function () {
+                                    if (undefined !== form.requestSubmit) {
+                                        form.requestSubmit();
+                                        form.submit.disabled = "disabled";
+                                    }
+                                }, expectedLength < 8 ? 1000 : 0);
                             }
                         }
                     );

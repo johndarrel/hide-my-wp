@@ -1058,7 +1058,7 @@ class HMWP_Models_Rewrite {
 				if ( HMWP_Classes_Tools::getOption( 'hmwp_file_cache' ) ) {
 					$rewritecode .= '<IfModule mod_expires.c>' . PHP_EOL;
 					$rewritecode .= 'ExpiresActive On' . PHP_EOL;
-					$rewritecode .= 'ExpiresDefault "access plus 1 month"' . PHP_EOL;
+					// No ExpiresDefault: only the static types below get a lifetime, so pages and REST answers are not kept in the browser
 					$rewritecode .= '# Feed' . PHP_EOL;
 					$rewritecode .= 'ExpiresByType application/rss+xml "access plus 1 hour"' . PHP_EOL;
 					$rewritecode .= 'ExpiresByType application/atom+xml "access plus 1 hour"' . PHP_EOL;
@@ -1077,6 +1077,7 @@ class HMWP_Models_Rewrite {
 					$rewritecode .= 'ExpiresByType image/gif "access plus 1 year"' . PHP_EOL;
 					$rewritecode .= 'ExpiresByType image/png "access plus 1 year"' . PHP_EOL;
 					$rewritecode .= 'ExpiresByType image/webp "access plus 1 year"' . PHP_EOL;
+					$rewritecode .= 'ExpiresByType image/avif "access plus 1 year"' . PHP_EOL;
 					$rewritecode .= 'ExpiresByType image/svg+xml "access plus 1 year"' . PHP_EOL;
 					$rewritecode .= 'ExpiresByType image/x-icon "access plus 1 year"' . PHP_EOL . PHP_EOL;
 					$rewritecode .= '# Video' . PHP_EOL;
