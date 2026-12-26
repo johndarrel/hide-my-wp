@@ -152,6 +152,8 @@ if ( ! isset($view)) {
                                         <option value="iis" <?php selected('iis', HMWP_Classes_Tools::getOption('hmwp_server_type')) ?>><?php echo esc_html__("IIS Windows", 'hide-my-wp') ?></option>
                                         <option value="nginx" <?php selected('nginx', HMWP_Classes_Tools::getOption('hmwp_server_type')) ?>><?php echo esc_html__("Nginx", 'hide-my-wp') ?></option>
                                         <option value="litespeed" <?php selected('litespeed', HMWP_Classes_Tools::getOption('hmwp_server_type')) ?>><?php echo esc_html__("LiteSpeed", 'hide-my-wp') ?></option>
+                                        <option value="caddy" <?php selected('caddy', HMWP_Classes_Tools::getOption('hmwp_server_type')) ?>><?php echo esc_html__("Caddy", 'hide-my-wp') ?></option>
+                                        <option value="lighttpd" <?php selected('lighttpd', HMWP_Classes_Tools::getOption('hmwp_server_type')) ?>><?php echo esc_html__("Lighttpd", 'hide-my-wp') ?></option>
                                         <option value="siteground" <?php selected('siteground', HMWP_Classes_Tools::getOption('hmwp_server_type')) ?>><?php echo esc_html__("SiteGround", 'hide-my-wp') ?></option>
                                         <option value="cloudpanel" <?php selected('cloudpanel', HMWP_Classes_Tools::getOption('hmwp_server_type')) ?> ><?php echo esc_html__("Cloud Panel", 'hide-my-wp') ?></option>
                                         <option value="flywheel" <?php selected('flywheel', HMWP_Classes_Tools::getOption('hmwp_server_type')) ?> ><?php echo esc_html__("Flywheel", 'hide-my-wp') ?></option>
@@ -166,6 +168,9 @@ if ( ! isset($view)) {
                                     <div class="col-sm-12 p-1 text-left">
                                         <div class="text-black-50 small"><?php echo esc_html__('Choose the type of server you are using to get the most suitable configuration for your server.', 'hide-my-wp'); ?></div>
                                         <div class="text-danger"><?php echo esc_html__('Only change this option if the plugin fails to identify the server type correctly.', 'hide-my-wp'); ?></div>
+                                        <?php if ( $hmwp_server_name = HMWP_Classes_Tools::getServerName() ) { ?>
+                                            <div class="text-black-50 small"><?php /* translators: 1: Detected server name. */ echo wp_kses_post( sprintf( __( 'Detected server: %1$s', 'hide-my-wp' ), '<strong>' . esc_html( $hmwp_server_name ) . '</strong>' ) ); ?></div>
+                                        <?php } ?>
                                     </div>
                                 </div>
 

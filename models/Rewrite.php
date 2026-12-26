@@ -1181,6 +1181,18 @@ class HMWP_Models_Rewrite {
 			} else {
 				HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->writeInNginx( '', 'HMWP_RULES' );
 			}
+		} elseif ( HMWP_Classes_Tools::isCaddy() || HMWP_Classes_Tools::isLighttpd() ) {
+			$rewritecode = '';
+			if ( ! empty( $this->_rewrites ) ) {
+				$rewritecode = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Serverfile' )->getPathRules( $this->_rewrites, $this->_umrewrites );
+			}
+
+			if ( ! HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->writeInNginx( $rewritecode, 'HMWP_RULES' ) && $rewritecode <> '' ) {
+				/* translators: 1: Config file path wrapped in <strong> tags, 2: Preformatted rewrite rules block. */
+				HMWP_Classes_Error::setNotification( wp_kses_post( sprintf( __( 'Config file is not writable. Create the file if not exists or copy to %1$s file the following lines: %2$s', 'hide-my-wp' ), '<strong>' . esc_html( $config_file ) . '</strong>', '<br /><br /><pre># BEGIN HMWP_RULES<br />' . esc_html( $rewritecode ) . '# END HMWP_RULES</pre>' ) ), 'notice', false ); //phpcs:ignore
+
+				return false;
+			}
 		}
 
 		return true;

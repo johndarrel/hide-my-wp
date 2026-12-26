@@ -196,6 +196,10 @@ class HMWP_Models_Ghostdoctor {
 
 		if ( HMWP_Classes_Tools::isNginx() ) {
 			$server = 'nginx';
+		} elseif ( HMWP_Classes_Tools::isCaddy() ) {
+			$server = 'caddy';
+		} elseif ( HMWP_Classes_Tools::isLighttpd() ) {
+			$server = 'lighttpd';
 		} elseif ( HMWP_Classes_Tools::isIIS() ) {
 			$server = 'iis';
 		} elseif ( HMWP_Classes_Tools::isCloudPanel() ) {
@@ -256,6 +260,13 @@ class HMWP_Models_Ghostdoctor {
 				'title' => esc_html__( 'Nginx needs the rules added by hand', 'hide-my-wp' ),
 				'body'  => esc_html__( 'Nginx does not read .htaccess. Copy the rules into your server config, then reload the Nginx service.', 'hide-my-wp' ),
 				'link'  => $website . '/kb/setup-wp-ghost-on-nginx-server/',
+			);
+		} elseif ( 'caddy' === $state['server'] || 'lighttpd' === $state['server'] ) {
+			$blockers[] = array(
+				'id'    => 'server_manual_rules',
+				'title' => esc_html__( 'Your web server needs one line added by hand', 'hide-my-wp' ),
+				'body'  => esc_html__( 'Include the hidemywp.conf file in your server config, then reload the web server.', 'hide-my-wp' ),
+				'link'  => $website . '/kb/hosting-and-server-types/',
 			);
 		} elseif ( 'iis' === $state['server'] ) {
 			$blockers[] = array(

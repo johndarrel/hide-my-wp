@@ -39,7 +39,7 @@ class HMWP_Models_Rules {
 				$this->config_file = str_replace( '\\', '/', $root_config ) . '/' . 'hidemywp.conf';
 			}
 
-		} elseif ( HMWP_Classes_Tools::isNginx() ) {
+		} elseif ( HMWP_Classes_Tools::isIncludeServer() ) {
 			$this->config_file = $this->root_path . 'hidemywp.conf';
 		} elseif ( HMWP_Classes_Tools::isIIS() ) {
 			$this->config_file = $this->root_path . 'web.config';
@@ -141,7 +141,7 @@ class HMWP_Models_Rules {
 	 */
 	public function writeToFile( $rules, $header = 'HMWP_RULES' ) {
 		if ( $this->getConfFile() ) {
-			if ( HMWP_Classes_Tools::isNginx() ) {
+			if ( HMWP_Classes_Tools::isIncludeServer() ) {
 				return $this->writeInNginx( $rules, $header );
 			} elseif ( HMWP_Classes_Tools::isIIS() && ! HMWP_Classes_Tools::getOption( 'logout' ) ) {
 				return HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rewrite' )->flushRewrites();
@@ -376,14 +376,16 @@ class HMWP_Models_Rules {
 			}
 
 			// Nginx stops reading the server rules after a path rewrite, so the security block stays above the path rules
-			$on_top = ( $marker == 'HMWP_VULNERABILITY' && HMWP_Classes_Tools::isNginx() );
+			$on_top = ( $marker == 'HMWP_VULNERABILITY' && ( HMWP_Classes_Tools::isNginx() || HMWP_Classes_Tools::isCaddy() ) );
+			// On Lighttpd the last matching rule wins, so the security block stays below
+			$at_end = ( $marker == 'HMWP_VULNERABILITY' && HMWP_Classes_Tools::isLighttpd() );
 			$after  = false;
-			if ( ! $found_marker && $marker == 'HMWP_RULES' && HMWP_Classes_Tools::isNginx() ) {
+			if ( ! $found_marker && $marker == 'HMWP_RULES' && ( HMWP_Classes_Tools::isNginx() || HMWP_Classes_Tools::isCaddy() ) ) {
 				$after = array_search( '# END HMWP_VULNERABILITY', $pre_lines, true );
 			}
 
 			// Check to see if there was a change
-			if ( $existing_lines === $insertion && ! ( $on_top && in_array( '# BEGIN HMWP_RULES', $pre_lines, true ) ) ) {
+			if ( $existing_lines === $insertion && ! ( $on_top && in_array( '# BEGIN HMWP_RULES', $pre_lines, true ) ) && ! ( $at_end && in_array( '# BEGIN HMWP_RULES', $post_lines, true ) ) ) {
 				flock( $fp, LOCK_UN ); //phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_flock
 				fclose( $fp ); //phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 
@@ -397,6 +399,8 @@ class HMWP_Models_Rules {
 			// Generate the new file data
 			if ( $on_top ) {
 				$new_file_data = implode( "\n", array_merge( array( $start_marker ), $insertion, array( $end_marker ), $pre_lines, $post_lines ) );
+			} elseif ( $at_end ) {
+				$new_file_data = implode( "\n", array_merge( $pre_lines, $post_lines, array( $start_marker ), $insertion, array( $end_marker ) ) );
 			} elseif ( $after !== false ) {
 				$new_file_data = implode( "\n", array_merge( array_slice( $pre_lines, 0, $after + 1 ), array( $start_marker ), $insertion, array( $end_marker ), array_slice( $pre_lines, $after + 1 ) ) );
 			} elseif ( ! $found_marker ) {
@@ -606,7 +610,48 @@ class HMWP_Models_Rules {
 		}
 		$admin_dirs = '(css|js|images|includes|maint)';
 
-		if ( HMWP_Classes_Tools::isNginx() ) {
+		if ( HMWP_Classes_Tools::isCaddy() || HMWP_Classes_Tools::isLighttpd() ) {
+			$deny     = $redirect = array();
+			$hide_old = HMWP_Classes_Tools::getOption( 'hmwp_hide_oldpaths' );
+
+			// Media from the old uploads path goes to the new one
+			if ( $hide_old && in_array( 'media', $types ) && HMWP_Classes_Tools::getDefault( 'hmwp_upload_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_upload_url' ) ) {
+				$uploads   = $wp_content . '/' . HMWP_Classes_Tools::getDefault( 'hmwp_upload_url' );
+				$redirect  = array( $home_root . $uploads . '/', $home_root . HMWP_Classes_Tools::getOption( 'hmwp_upload_url' ) . '/' );
+				$old_paths = array_diff( $old_paths, array( $uploads ) );
+			}
+
+			if ( $hide_old && ( $hide_content || ! empty( $old_paths ) || $redirect ) ) {
+				foreach ( array( $wp_content => $hide_content, $wp_includes => $hide_includes ) as $folder => $hide ) {
+					if ( $hide ) {
+						$deny[] = array( '^' . $home_root . $folder . '(/[^.]+)?/?$' );
+					}
+				}
+				if ( $old_admin ) {
+					$deny[] = array( '^' . $home_root . rtrim( $old_admin, '/' ) . '(/network|/user)?$' );
+					$deny[] = array( '^' . $home_root . $old_admin . $admin_dirs . '(/[^.]*)?$' );
+					if ( ! empty( $assets ) ) {
+						$deny[] = array( '^' . $home_root . $old_admin . '.+(' . join( '|', $assets ) . ')$' );
+					}
+					if ( $hide_php ) {
+						$deny[] = array( '^' . $home_root . $old_admin . '.+\.php(/|$)', '^' . $home_root . $old_admin . 'admin-(ajax|post)\.php(/|$)' );
+					}
+				}
+				if ( ! empty( $extensions ) && ! empty( $old_paths ) ) {
+					$deny[] = array( '^' . $home_root . '(' . join( '|', $old_paths ) . ')/([^.]+(' . join( '|', $extensions ) . ')' . ( $hide_php ? '|.+\.php(/|$)' : '' ) . ( ! empty( $assets ) ? '|.+(' . join( '|', $assets ) . ')$' : '' ) . ')' );
+				}
+				$deny[] = array( '^' . $home_root . 'wp-admin/(install|upgrade)\.php' );
+			}
+
+			// Server access files and this rules file are never served
+			$always = array( '/\.(ht(access|passwd|digest|group)|user\.ini)', '^' . $home_root . 'hidemywp\.conf' );
+			if ( HMWP_Classes_Tools::getOption( 'hmwp_hide_commonfiles' ) && ! empty( $files ) ) {
+				$always[] = '/(' . str_replace( '.', '\.', join( '|', $files ) ) . ')';
+			}
+
+			$rules .= HMWP_Classes_ObjController::getClass( 'HMWP_Models_Serverfile' )->getHideRules( $deny, $always, $redirect );
+
+		} elseif ( HMWP_Classes_Tools::isNginx() ) {
 
 			if ( HMWP_Classes_Tools::getOption( 'hmwp_hide_oldpaths' ) ) {
 

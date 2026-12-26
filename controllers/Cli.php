@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || die( 'Cheating uh?' );
  * Set up WP Ghost from the command line, on one site or many.
  *
  * Commands that write server rules need to know the web server. WP-CLI can't see it,
- * so add --server=apache, litespeed, nginx or iis.
+ * so add --server=apache, litespeed, nginx, caddy, lighttpd or iis.
  */
 class HMWP_Controllers_Cli {
 
@@ -73,7 +73,7 @@ class HMWP_Controllers_Cli {
 	 * : Custom admin path. Not for the default mode.
 	 *
 	 * [--server=<server>]
-	 * : apache, litespeed, nginx or iis.
+	 * : apache, litespeed, nginx, caddy, lighttpd or iis.
 	 *
 	 * ## EXAMPLES
 	 *
@@ -115,7 +115,7 @@ class HMWP_Controllers_Cli {
 	 * : 1 (Minimal, no config rewrites), 2 (Lite with firewall), 3 (Lite with firewall, brute force, logs, 2FA).
 	 *
 	 * [--server=<server>]
-	 * : apache, litespeed, nginx or iis.
+	 * : apache, litespeed, nginx, caddy, lighttpd or iis.
 	 *
 	 * ## EXAMPLES
 	 *
@@ -142,7 +142,7 @@ class HMWP_Controllers_Cli {
 	 * : The new login path.
 	 *
 	 * [--server=<server>]
-	 * : apache, litespeed, nginx or iis.
+	 * : apache, litespeed, nginx, caddy, lighttpd or iis.
 	 *
 	 * ## EXAMPLES
 	 *
@@ -235,7 +235,7 @@ class HMWP_Controllers_Cli {
 	 * : A file from "wp hmwp export" or from Backup/Restore.
 	 *
 	 * [--server=<server>]
-	 * : apache, litespeed, nginx or iis.
+	 * : apache, litespeed, nginx, caddy, lighttpd or iis.
 	 *
 	 * ## EXAMPLES
 	 *
@@ -288,7 +288,7 @@ class HMWP_Controllers_Cli {
 	 * ## OPTIONS
 	 *
 	 * [--server=<server>]
-	 * : apache, litespeed, nginx or iis.
+	 * : apache, litespeed, nginx, caddy, lighttpd or iis.
 	 *
 	 * ## EXAMPLES
 	 *
@@ -309,7 +309,7 @@ class HMWP_Controllers_Cli {
 	 * ## OPTIONS
 	 *
 	 * [--server=<server>]
-	 * : apache, litespeed, nginx or iis.
+	 * : apache, litespeed, nginx, caddy, lighttpd or iis.
 	 *
 	 * ## EXAMPLES
 	 *
@@ -437,6 +437,11 @@ class HMWP_Controllers_Cli {
 			$file = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getConfFile();
 			WP_CLI::warning( 'Nginx: add "include ' . $file . ';" to the server block once, then reload Nginx to apply the rules.' );
 		}
+
+		if ( ( HMWP_Classes_Tools::isCaddy() || HMWP_Classes_Tools::isLighttpd() ) && HMWP_Classes_Tools::getOption( 'hmwp_mode' ) !== 'default' ) {
+			$file = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getConfFile();
+			WP_CLI::warning( HMWP_Classes_Tools::isCaddy() ? 'Caddy: add "import ' . $file . '*" to the site block once, above php_fastcgi, then reload Caddy to apply the rules.' : 'Lighttpd: add \'include "' . $file . '"\' to lighttpd.conf once, then restart Lighttpd to apply the rules.' );
+		}
 	}
 
 	/**
@@ -447,12 +452,12 @@ class HMWP_Controllers_Cli {
 	private function useServer( $assoc_args ) {
 		global $is_apache, $is_nginx, $is_IIS, $is_iis7;
 
-		$names = array( 'apache' => 'Apache', 'litespeed' => 'LiteSpeed', 'nginx' => 'nginx', 'iis' => 'Microsoft-IIS/10' );
+		$names = array( 'apache' => 'Apache', 'litespeed' => 'LiteSpeed', 'nginx' => 'nginx', 'iis' => 'Microsoft-IIS/10', 'caddy' => 'Caddy', 'lighttpd' => 'lighttpd' );
 
 		if ( isset( $assoc_args['server'] ) ) {
 			$server = strtolower( $assoc_args['server'] );
 			if ( ! isset( $names[ $server ] ) ) {
-				WP_CLI::error( 'Use --server=apache, litespeed, nginx or iis.' );
+				WP_CLI::error( 'Use --server=apache, litespeed, nginx, caddy, lighttpd or iis.' );
 			}
 
 			$_SERVER['SERVER_SOFTWARE'] = $names[ $server ];
@@ -461,7 +466,7 @@ class HMWP_Controllers_Cli {
 			$is_IIS                     = ( $server === 'iis' );
 			$is_iis7                    = ( $server === 'iis' );
 		} elseif ( empty( $_SERVER['SERVER_SOFTWARE'] ) && HMWP_Classes_Tools::getOption( 'hmwp_server_type' ) === 'auto' && ! defined( 'HMWP_SERVER_TYPE' ) ) {
-			WP_CLI::error( 'WP-CLI can\'t see which web server this site runs. Add --server=apache, litespeed, nginx or iis.' );
+			WP_CLI::error( 'WP-CLI can\'t see which web server this site runs. Add --server=apache, litespeed, nginx, caddy, lighttpd or iis.' );
 		}
 
 		require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -472,7 +477,7 @@ class HMWP_Controllers_Cli {
 		/** @var HMWP_Models_Rules $rules */
 		$rules = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' );
 		$root  = HMWP_Classes_Tools::getRootPath();
-		if ( HMWP_Classes_Tools::isNginx() ) {
+		if ( HMWP_Classes_Tools::isIncludeServer() ) {
 			$rules->config_file = $root . 'hidemywp.conf';
 		} elseif ( HMWP_Classes_Tools::isIIS() ) {
 			$rules->config_file = $root . 'web.config';

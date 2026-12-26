@@ -119,6 +119,25 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 		// Warn when the selected Server Type does not fit the server that answers
 		HMWP_Classes_Tools::showServerMismatch();
 
+		if ( ( HMWP_Classes_Tools::isCaddy() || HMWP_Classes_Tools::isLighttpd() ) && HMWP_Classes_Tools::getOption( 'test_frontend' ) && HMWP_Classes_Tools::getOption( 'hmwp_mode' ) <> 'default' && $this->hasNginxRules() ) {
+			$config_file = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getConfFile();
+			$guide       = '<strong><a href="' . esc_url( HMWP_Classes_Tools::getOption( 'hmwp_plugin_website' ) . '/kb/hosting-and-server-types/' ) . '" target="_blank">' . esc_html__( 'Learn how to setup on your server', 'hide-my-wp' ) . ' >></a></strong>';
+			if ( HMWP_Classes_Tools::isCaddy() ) {
+				/* translators: 1: Detected server name. 2: Code line. 3: Reload command. 4: Tutorial link HTML. */
+				$text = __( '%1$s detected. Add this line once in your Caddyfile, inside the block of this website and above php_fastcgi or php_server: %2$s Then reload the server, now and after each change of the paths: %3$s %4$s', 'hide-my-wp' );
+				$name = HMWP_Classes_Tools::getServerName() === 'FrankenPHP' ? 'FrankenPHP' : 'Caddy';
+				$line = 'import ' . $config_file . '*';
+				$load = $name === 'FrankenPHP' ? 'frankenphp reload --config /etc/frankenphp/Caddyfile' : 'sudo systemctl reload caddy';
+			} else {
+				/* translators: 1: Detected server name. 2: Code line. 3: Restart command. 4: Tutorial link HTML. */
+				$text = __( '%1$s detected. Add this line once at the end of lighttpd.conf, or inside the block of this website: %2$s Then restart the server, now and after each change of the paths: %3$s %4$s', 'hide-my-wp' );
+				$name = 'Lighttpd';
+				$line = 'include "' . $config_file . '*"';
+				$load = 'sudo lighttpd -tt -f /etc/lighttpd/lighttpd.conf && sudo systemctl restart lighttpd';
+			}
+			HMWP_Classes_Error::setNotification( wp_kses_post( sprintf( $text, $name, '<br /><br /><code><strong>' . esc_html( $line ) . '</strong></code><br /><br />', '<br /><br /><code><strong>' . esc_html( $load ) . '</strong></code><br /><br />', $guide ) ), 'notice', false );
+		}
+
 		if ( HMWP_Classes_Tools::isNginx() && HMWP_Classes_Tools::getOption( 'test_frontend' ) && HMWP_Classes_Tools::getOption( 'hmwp_mode' ) <> 'default' && $this->hasNginxRules() ) {
 			$config_file = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getConfFile();
 			if ( HMWP_Classes_Tools::isLocalFlywheel() ) {

@@ -88,7 +88,7 @@ Nginx needs rewrite rules outside `.htaccess`. Apache and managed hosts can also
 
 = How Ghost Doctor repairs a broken path =
 
-* **Reads your server type** (Nginx, Apache, LiteSpeed, or IIS), checks whether rewrite rules are written to the server config file, and detects active cache plugins
+* **Reads your server type** (Nginx, Apache, LiteSpeed, IIS, Caddy, or Lighttpd), checks whether rewrite rules are written to the server config file, and detects active cache plugins
 * **Applies repairs from least invasive to fallback**, such as serving CSS and JS through WordPress while a cache clears or switching to a mode that needs no server rewrites
 * **Tests each repair right after applying it and reverts the change if the check still fails**
 * **Saves a configuration snapshot before changing anything**, so clicking **Undo All Changes** restores your previous setup
@@ -208,7 +208,7 @@ Read <a href="https://dev.to/cifi/10-best-free-wordpress-security-plugins-for-20
 == Technical compatibility ==
 
 * **Hosting environments:** WP Engine, Kinsta, Flywheel, SiteGround, InMotion Hosting, HostGator, GoDaddy, DreamHost, FastComet, Bitnami Apache, Bitnami Nginx, Google Cloud, AWS Lightsail, LiteSpeed Hosting, Ploi.io, CloudPanel, RunCloud, **Softaculous**, aaPanel, Rocket.net, and YunoHost.
-* **Web servers:** Nginx, Apache, LiteSpeed, and IIS.
+* **Web servers:** Nginx, Apache, LiteSpeed, IIS, Caddy, and Lighttpd.
 * **Plugins and builders:** WooCommerce, Elementor, Divi, Bricks Builder, Blocksy, Avada, Nicepage, Riode, Gutenberg Block Editor, WPML, Polylang, Weglot, WP Rocket, LiteSpeed Cache (QUIC.cloud), W3 Total Cache, WP Super Cache, WP Fastest Cache, SiteGround Optimizer, NitroPack, Autoptimize, Hummingbird, Cachify, Cache Enabler, CDN Enabler, Asset CleanUp, Debloat, Wordfence Security, Sucuri Security, Solid Security, Defender Security, WP Cerber, Shield Security, BBQ Firewall, Really Simple SSL, Yoast SEO, Rank Math, All in One SEO, Squirrly SEO, Contact Form 7, Gravity Forms, Jetpack, bbPress, MainWP, ManageWP, FluentSMTP, Limit Login Attempts Reloaded, Loginizer, and WP Social.
 
 == Installation ==
@@ -361,6 +361,7 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Update - The 2026 Ghost Firewall also checks forms and cookies for SQL and commands
 * Update - Form messages about code and file paths pass the firewall
 * New - Install the free WP Ghost Malware Scan with one click
+* New - Path rules and setup steps for Caddy, FrankenPHP and Lighttpd servers
 * Update - Clearer lists in the login page messages
 * Update - New texts translated in 15 languages
 

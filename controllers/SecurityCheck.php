@@ -1259,6 +1259,10 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 							$html .= '<div style="margin-top:12px;font-weight:700;"><a href="' . esc_url( HMWP_Classes_Tools::getOption( 'hmwp_plugin_website' ) . '/kb/setup-wp-ghost-on-nginx-server/' ) . '" target="_blank" rel="noopener">' . esc_html__( "Don't forget to reload the Nginx service.", 'hide-my-wp' ) . '</a></div>';
 						}
 
+						if ( HMWP_Classes_Tools::isCaddy() || HMWP_Classes_Tools::isLighttpd() ) {
+							$html .= '<div style="margin-top:12px;font-weight:700;"><a href="' . esc_url( HMWP_Classes_Tools::getOption( 'hmwp_plugin_website' ) . '/kb/hosting-and-server-types/' ) . '" target="_blank" rel="noopener">' . esc_html__( "Don't forget to reload the web server.", 'hide-my-wp' ) . '</a></div>';
+						}
+
 						wp_send_json_error( $html );
 					}
 				}
@@ -1306,6 +1310,9 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 							}
 
 							$message = esc_html__( 'Saved! You can run the test again.', 'hide-my-wp' );
+							if ( HMWP_Classes_Tools::isCaddy() || HMWP_Classes_Tools::isLighttpd() ) {
+								$message .= '<br />' . esc_html__( "Don't forget to reload the web server.", 'hide-my-wp' );
+							}
 							if ( HMWP_Classes_Tools::isNginx() || HMWP_Classes_Tools::isCloudPanel() ) {
 								$message .= '<br />' . esc_html__( "Don't forget to reload the Nginx service.", 'hide-my-wp' ) . ' ' . '<strong><a href="' . esc_url( HMWP_Classes_Tools::getOption( 'hmwp_plugin_website' ) . '/kb/setup-wp-ghost-on-nginx-server/' ) . '" target="_blank" style="color: red">' . esc_html__( "Learn How", 'hide-my-wp' ) . '</a></strong>';
 							}

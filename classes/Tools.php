@@ -2153,7 +2153,71 @@ class HMWP_Classes_Tools {
 			return false;
 		}
 
-		return ( $is_nginx || ( isset( $_SERVER['SERVER_SOFTWARE'] ) && ( stripos( $_SERVER['SERVER_SOFTWARE'], 'nginx' ) !== false || stripos( $_SERVER['SERVER_SOFTWARE'], 'TasteWP' ) !== false ) ) ); //phpcs:ignore
+		return ( $is_nginx || ( isset( $_SERVER['SERVER_SOFTWARE'] ) && ( stripos( $_SERVER['SERVER_SOFTWARE'], 'nginx' ) !== false || stripos( $_SERVER['SERVER_SOFTWARE'], 'TasteWP' ) !== false || preg_match( '/openresty|angie|tengine/i', $_SERVER['SERVER_SOFTWARE'] ) ) ) ); //phpcs:ignore
+	}
+
+	/**
+	 * Check if the website runs on Caddy or on FrankenPHP, which is built on Caddy
+	 *
+	 * @return bool
+	 */
+	public static function isCaddy() {
+		return self::isServerSoftware( 'caddy', '/caddy|frankenphp/i' );
+	}
+
+	/**
+	 * Check if the website runs on Lighttpd
+	 *
+	 * @return bool
+	 */
+	public static function isLighttpd() {
+		return self::isServerSoftware( 'lighttpd', '/lighttpd/i' );
+	}
+
+	/**
+	 * Servers that read the rules from hidemywp.conf, included once in the server config
+	 *
+	 * @return bool
+	 */
+	public static function isIncludeServer() {
+		return ( self::isNginx() || self::isCaddy() || self::isLighttpd() );
+	}
+
+	/**
+	 * Selected Server Type first, then the constant, then the name the server gives
+	 *
+	 * @param string $type Server Type value.
+	 * @param string $pattern Regex for the server name.
+	 *
+	 * @return bool
+	 */
+	private static function isServerSoftware( $type, $pattern ) {
+		if ( self::getRulesServerType() <> 'auto' ) {
+			return ( self::getRulesServerType() == $type );
+		}
+
+		if ( defined( 'HMWP_SERVER_TYPE' ) ) {
+			return ( strtolower( HMWP_SERVER_TYPE ) == $type );
+		}
+
+		return ( isset( $_SERVER['SERVER_SOFTWARE'] ) && preg_match( $pattern, (string) $_SERVER['SERVER_SOFTWARE'] ) ); //phpcs:ignore
+	}
+
+	/**
+	 * Name of the web server that answers, for the Server Type option
+	 *
+	 * @return string Empty when the server doesn't give a name.
+	 */
+	public static function getServerName() {
+		$soft  = isset( $_SERVER['SERVER_SOFTWARE'] ) ? (string) $_SERVER['SERVER_SOFTWARE'] : ''; //phpcs:ignore
+		$names = array( 'openresty' => 'OpenResty', 'angie' => 'Angie', 'tengine' => 'Tengine', 'nginx' => 'Nginx', 'frankenphp' => 'FrankenPHP', 'caddy' => 'Caddy', 'lighttpd' => 'Lighttpd', 'litespeed' => 'LiteSpeed', 'apache' => 'Apache', 'microsoft-iis' => 'IIS Windows' );
+		foreach ( $names as $key => $name ) {
+			if ( stripos( $soft, $key ) !== false ) {
+				return $name;
+			}
+		}
+
+		return trim( (string) preg_replace( '/[^A-Za-z0-9 _-].*$/', '', $soft ) );
 	}
 
 	/**
@@ -2173,6 +2237,8 @@ class HMWP_Classes_Tools {
 			'nginx'      => 'nginx',
 			'cloudpanel' => 'nginx',
 			'iis'        => 'iis',
+			'caddy'      => 'caddy',
+			'lighttpd'   => 'lighttpd',
 			'wpengine'   => 'wpengine',
 		);
 
@@ -2190,6 +2256,12 @@ class HMWP_Classes_Tools {
 			'litespeed'     => array( 'LiteSpeed', 'htaccess' ),
 			'apache'        => array( 'Apache', 'htaccess' ),
 			'nginx'         => array( 'Nginx', 'nginx' ),
+			'angie'         => array( 'Angie', 'nginx' ),
+			'openresty'     => array( 'OpenResty', 'nginx' ),
+			'tengine'       => array( 'Tengine', 'nginx' ),
+			'caddy'         => array( 'Caddy', 'caddy' ),
+			'frankenphp'    => array( 'FrankenPHP', 'caddy' ),
+			'lighttpd'      => array( 'Lighttpd', 'lighttpd' ),
 			'microsoft-iis' => array( 'IIS', 'iis' ),
 		);
 		foreach ( $names as $key => $server ) {
@@ -2237,7 +2309,7 @@ class HMWP_Classes_Tools {
 	 */
 	public static function showServerMismatch() {
 		if ( $server = self::getServerMismatch() ) {
-			$types = array( 'apache' => 'Apache', 'litespeed' => 'LiteSpeed', 'siteground' => 'SiteGround', 'nginx' => 'Nginx', 'cloudpanel' => 'CloudPanel', 'iis' => 'IIS Windows', 'wpengine' => 'WP Engine' );
+			$types = array( 'apache' => 'Apache', 'litespeed' => 'LiteSpeed', 'siteground' => 'SiteGround', 'nginx' => 'Nginx', 'cloudpanel' => 'CloudPanel', 'iis' => 'IIS Windows', 'caddy' => 'Caddy', 'lighttpd' => 'Lighttpd', 'wpengine' => 'WP Engine' );
 			$type  = self::getOption( 'hmwp_server_type' );
 			/* translators: 1: Detected server name. 2: Selected server type. 3: Opening link HTML. 4: Closing link HTML. */
 			HMWP_Classes_Error::setNotification( wp_kses_post( sprintf( __( 'This website runs on %1$s, but Server Type is set to %2$s. WP Ghost writes its rules for %1$s, so the paths keep working. Set Server Type to Autodetect in %3$sAdvanced > Compatibility%4$s to remove this notice.', 'hide-my-wp' ), '<strong>' . esc_html( $server ) . '</strong>', '<strong>' . esc_html( isset( $types[ $type ] ) ? $types[ $type ] : $type ) . '</strong>', '<a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_advanced&tab=compatibility' ) ) . '" class="text-white" style="text-decoration: underline">', '</a>' ) ), 'danger', false );
@@ -2811,6 +2883,8 @@ class HMWP_Classes_Tools {
 		//remove the custom rules
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->writeToFile( '', 'HMWP_VULNERABILITY' );
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->writeToFile( '', 'HMWP_RULES' );
+		// WP-CLI can't see the web server, so empty the plugin's own rules file in any case
+		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->clearNginxConf();
 
 		//clear the locked ips
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Bruteforce_Database' )->clearBlockedIPs();
