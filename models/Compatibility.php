@@ -677,7 +677,9 @@ class HMWP_Models_Compatibility {
 
 		// First thing you need to do
 		$page = HMWP_Classes_Tools::getValue( 'page' );
-		if ( HMWP_Classes_Tools::getOption( 'hmwp_mode' ) == 'default' && $page == 'hmwp_settings' ) {
+		// A site set up by its hosting company is protected already, so its first page starts with one notice
+		$host_start = ( HMWP_Classes_Tools::getHostName() && HMWP_Classes_Tools::getOption( 'hmwp_mode' ) == 'default' );
+		if ( ! $host_start && HMWP_Classes_Tools::getOption( 'hmwp_mode' ) == 'default' && $page == 'hmwp_settings' ) {
 			/* translators: 1: Opening <a><strong> tag to settings page, 2: Closing </strong></a> tag, 3: Opening <a><strong> tag to settings page, 4: Closing </strong></a> tag, 5: Plugin name wrapped in <strong> tags. */
 			HMWP_Classes_Error::setNotification( wp_kses_post( sprintf( __( 'First, you need to activate the %1$sLite Mode%2$s or %3$sGhost Mode%4$s in %5$s', 'hide-my-wp' ), '<a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_permalinks' ) ) . '"><strong>', '</strong></a>', '<a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_permalinks' ) ) . '"><strong>', '</strong></a>', '<strong>' . esc_html( HMWP_Classes_Tools::getOption( 'hmwp_plugin_name' ) ) . '</strong>' ) ) );
 		}
@@ -761,7 +763,7 @@ class HMWP_Models_Compatibility {
 			if ( HMWP_Classes_Tools::isIIS() && HMWP_Classes_Tools::isPHPPermalink() ) {
 				/* translators: 1: Opening <a> tag to IIS URL Rewrite page, 2: Closing </a> tag. */
 				HMWP_Classes_Error::setNotification( wp_kses_post( sprintf( __( 'You need to activate the URL Rewrite for IIS to be able to change the permalink structure to friendly URL (without index.php). %1$sMore details%2$s', 'hide-my-wp' ), '<a href="' . esc_url( 'https://www.iis.net/downloads/microsoft/url-rewrite' ) . '" target="_blank">', '</a>' ) ) );
-			} elseif ( HMWP_Classes_Tools::isPHPPermalink() ) {
+			} elseif ( HMWP_Classes_Tools::isPHPPermalink() && ! $host_start ) {
 				HMWP_Classes_Error::setNotification( esc_html__( 'You need to set the permalink structure to friendly URL (without index.php).', 'hide-my-wp' ) );
 			}
 

@@ -1448,7 +1448,7 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 	 */
 	public function restoreOptions( $options ) {
 		// The account and white label values stay as this site has them
-		$keep = array( 'hmwp_token', 'api_token', 'hmwp_plugin_name', 'hmwp_plugin_menu', 'hmwp_plugin_logo', 'hmwp_plugin_website', 'hmwp_plugin_account_show' );
+		$keep = array( 'hmwp_token', 'api_token', 'hmwp_host', 'hmwp_plugin_name', 'hmwp_plugin_menu', 'hmwp_plugin_logo', 'hmwp_plugin_website', 'hmwp_plugin_account_show' );
 
 		// One captcha at a time: a backup that names one switches off those it doesn't know
 		$captchas = array( 'brute_use_math', 'brute_use_turnstile', 'brute_use_google', 'brute_use_captcha', 'brute_use_captcha_v3' );

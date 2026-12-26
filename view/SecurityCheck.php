@@ -20,6 +20,10 @@ $do_check = ( ! get_option( HMWP_SECURITY_CHECK ) );
 $overview = array( 'success' => 0, 'warning' => 0, 'total' => 0 );
 if ( ! empty( $view->report ) ) {
     foreach ( $view->report as $row ) {
+        // Neither passed nor failed: the hosting company takes care of it
+        if ( ! empty( $row['managed'] ) ) {
+            continue;
+        }
         $overview['success'] += (int) ( $row['valid'] ?? '' );
         $overview['warning'] += (int) ( $row['warning'] ?? '' );
         $overview['total']   += 1;
@@ -348,6 +352,13 @@ if ( file_exists( _HMWP_MODEL_DIR_ . 'Ghostdoctor.php' ) ) {
                 <div class="inside">
                     <div class="card-body p-0">
 
+						<?php
+						if ( ! empty( $view->report ) && HMWP_Classes_Tools::getHostName() ) { ?>
+                            <div class="px-4 pt-4 text-black-50 hmwp_managed"><?php
+								/* translators: 1: Hosting company name. */
+								echo wp_kses_post( sprintf( __( 'Server settings, such as the PHP version, are managed by your host, %1$s.', 'hide-my-wp' ), '<strong>' . esc_html( HMWP_Classes_Tools::getHostName() ) . '</strong>' ) ); ?></div>
+						<?php } ?>
+
 						<?php if ( empty( $actions ) ) { ?>
 
                             <div class="p-4 text-center">
@@ -613,6 +624,13 @@ if ( file_exists( _HMWP_MODEL_DIR_ . 'Ghostdoctor.php' ) ) {
 										continue;
 									}
 									?>
+                                    <?php if ( ! empty( $row['managed'] ) ) { ?>
+                                    <tr class="task_managed">
+                                        <td style="width: 30%; word-break: break-word;"><?php echo wp_kses_post( $row['name'] ); ?></td>
+                                        <td style="width: 20%; font-weight: bold; word-break: break-word;"><?php echo wp_kses_post( $row['value'] ); ?></td>
+                                        <td colspan="3" class="text-black-50"><?php /* translators: 1: Hosting company name. */ echo esc_html( sprintf( __( 'Managed by your host, %1$s', 'hide-my-wp' ), HMWP_Classes_Tools::getHostName() ) ); ?></td>
+                                    </tr>
+                                    <?php continue; } ?>
                                     <tr class="<?php echo ( $row['valid'] ? 'task_passed' : 'task_failed' ); ?>" style="<?php echo ( $row['valid'] ? 'display:none' : '' ); ?>">
                                         <td style="width: 30%; word-break: break-word;"><?php echo wp_kses_post( $row['name'] ); ?></td>
                                         <td style="width: 20%; font-weight: bold; word-break: break-word;"><?php echo wp_kses_post( $row['value'] ); ?></td>

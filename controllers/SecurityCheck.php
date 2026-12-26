@@ -131,6 +131,12 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 						}
 						$row = array_merge( $tasks[ $function ], $row );
 
+						// Installed by the hosting company: its server settings are not the owner's task
+						if ( HMWP_Classes_Tools::getHostName() && empty( $row['valid'] ) && in_array( $function, $this->getHostTasks(), true ) ) {
+							$row['valid']   = true;
+							$row['managed'] = true;
+						}
+
 						if ( ! HMWP_Classes_Tools::getOption( 'hmwp_token' ) || HMWP_Classes_Tools::getOption( 'hmwp_mode' ) == 'default' ) {
 							if ( isset( $row['javascript'] ) && $row['javascript'] <> '' ) {
 								$row['javascript'] = 'jQuery(\'#hmwp_security_mode_require_modal\').modal(\'show\')';
@@ -144,6 +150,24 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 		}
 
 		return $this->report;
+	}
+
+	/**
+	 * Server settings only the hosting company can change
+	 *
+	 * @return array
+	 */
+	public function getHostTasks() {
+		return array(
+			'checkPHP',
+			'checkMysql',
+			'checkDisplayErrors',
+			'checkDbPassword',
+			'checkRegisterGlobals',
+			'checkExposedPHP',
+			'checkPHPSafe',
+			'checkAllowUrlInclude',
+		);
 	}
 
 	/**

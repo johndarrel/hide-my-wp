@@ -119,6 +119,8 @@ class HMWP_Classes_Tools {
 			'api_token'                      => false,
 			'hmwp_token'                     => false,
 			'hmwp_connect_banner'            => 0,
+			// Name of the hosting company that installed the plugin, set by: wp hmwp host on
+			'hmwp_host'                      => '',
 			//--
 			'hmwp_valid'                     => 1,
 			'hmwp_expires'                   => 0,
@@ -2154,6 +2156,15 @@ class HMWP_Classes_Tools {
 		}
 
 		return ( $is_nginx || ( isset( $_SERVER['SERVER_SOFTWARE'] ) && ( stripos( $_SERVER['SERVER_SOFTWARE'], 'nginx' ) !== false || stripos( $_SERVER['SERVER_SOFTWARE'], 'TasteWP' ) !== false || preg_match( '/openresty|angie|tengine/i', $_SERVER['SERVER_SOFTWARE'] ) ) ) ); //phpcs:ignore
+	}
+
+	/**
+	 * Name of the hosting company that installed WP Ghost on this site
+	 *
+	 * @return string Empty on every other site.
+	 */
+	public static function getHostName() {
+		return trim( (string) self::getOption( 'hmwp_host' ) );
 	}
 
 	/**

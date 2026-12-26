@@ -134,6 +134,19 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 			return;
 		}
 
+		// Installed by the hosting company: say what already works
+		if ( $host = HMWP_Classes_Tools::getHostName() ) {
+			// Say that the protection is on only while it is
+			$text = ( HMWP_Classes_Tools::getOption( 'hmwp_sqlinjection' ) && HMWP_Classes_Tools::getOption( 'hmwp_bruteforce' ) ) ?
+				/* translators: 1: Hosting company name. */
+				__( '%1$s installed WP Ghost on your website. The firewall and the login limit are on. Add your email for free, and a custom login path you choose later is backed up for you.', 'hide-my-wp' ) :
+				/* translators: 1: Hosting company name. */
+				__( '%1$s installed WP Ghost on your website. Add your email for free, and a custom login path you choose later is backed up for you.', 'hide-my-wp' );
+			HMWP_Classes_Error::setNotification( self::activationMessage( esc_html( sprintf( $text, $host ) ), esc_html__( 'Add My Email', 'hide-my-wp' ) ), 'notice', true );
+
+			return;
+		}
+
 		// First open is still in Default mode, so the text offers the backup for the path the user will choose
 		HMWP_Classes_Error::setNotification( self::activationMessage( esc_html__( 'Activate free protection to back up your custom login path. If you forget it, you won\'t lose access to your dashboard.', 'hide-my-wp' ) ), 'notice', true );
 	}
@@ -142,12 +155,13 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 	 * The login path backup message with the activation button
 	 *
 	 * @param  string  $text  Escaped text before the button (default: the "not backed up yet" sentence)
+	 * @param  string  $button  Escaped button text (default: Activate Now)
 	 *
 	 * @return string
 	 */
-	public static function activationMessage( $text = '' ) {
+	public static function activationMessage( $text = '', $button = '' ) {
 		return ( $text ? $text : esc_html__( 'Your custom login path is not backed up yet. If you forget it, you may lose access to your dashboard.', 'hide-my-wp' ) ) .
-		       ' <a href="' . esc_url( add_query_arg( 'hmwp_connect', 1, HMWP_Classes_Tools::getSettingsUrl() ) ) . '" class="btn btn-success btn-sm rounded-0 ml-3">' . esc_html__( 'Activate Now', 'hide-my-wp' ) . '</a>';
+		       ' <a href="' . esc_url( add_query_arg( 'hmwp_connect', 1, HMWP_Classes_Tools::getSettingsUrl() ) ) . '" class="btn btn-success btn-sm rounded-0 ml-3">' . ( $button ? $button : esc_html__( 'Activate Now', 'hide-my-wp' ) ) . '</a>';
 	}
 
 	/**

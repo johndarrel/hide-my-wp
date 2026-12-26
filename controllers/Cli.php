@@ -45,6 +45,7 @@ class HMWP_Controllers_Cli {
 			'firewall'    => $onoff( 'hmwp_sqlinjection' ),
 			'brute_force' => $onoff( 'hmwp_bruteforce' ),
 			'2fa'         => $onoff( 'hmwp_2falogin' ),
+			'host'        => HMWP_Classes_Tools::getHostName() ? HMWP_Classes_Tools::getHostName() : '-',
 			'server_type' => HMWP_Classes_Tools::getOption( 'hmwp_server_type' ),
 			'error'       => HMWP_Classes_Tools::getOption( 'error' ) ? 'yes: the last save did not finish' : 'no',
 		);
@@ -191,6 +192,79 @@ class HMWP_Controllers_Cli {
 		HMWP_Classes_Tools::saveOptions( 'hmwp_2falogin', (int) ( $state === 'on' ) );
 		HMWP_Classes_Tools::saveOptionsBackup();
 		WP_CLI::success( 'Two-factor login is ' . $state . '.' );
+	}
+
+	/**
+	 * For hosting companies: protect a new site from the start, without changing its paths or server files.
+	 *
+	 * Turns on the firewall and the login limit inside WordPress and turns off the weekly security email.
+	 * The login address stays the same. A site its owner already set up is left alone.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <state>
+	 * : on or off. Off removes the host name and keeps the protection as it is.
+	 *
+	 * [--name=<name>]
+	 * : Name of the hosting company, shown to the site owner. Needed for on.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp hmwp host on --name="Example Hosting"
+	 *     wp hmwp host off
+	 */
+	public function host( $args, $assoc_args ) {
+		$state = strtolower( $args[0] );
+		if ( ! in_array( $state, array( 'on', 'off' ), true ) ) {
+			WP_CLI::error( 'Use on or off.' );
+		}
+
+		if ( $state === 'off' ) {
+			HMWP_Classes_Tools::saveOptions( 'hmwp_host', '' );
+			WP_CLI::success( 'The host name is removed. The protection stays as it is.' );
+
+			return;
+		}
+
+		$name = isset( $assoc_args['name'] ) && is_string( $assoc_args['name'] ) ? trim( sanitize_text_field( $assoc_args['name'] ) ) : '';
+		if ( $name === '' || strlen( $name ) > 80 ) {
+			WP_CLI::error( 'Add the name of the hosting company, up to 80 characters: --name="Example Hosting"' );
+		}
+
+		if ( is_multisite() ) {
+			WP_CLI::error( 'Host mode is for single sites, not for a WordPress network.' );
+		}
+
+		// Never change what the owner chose. A token means the WP Ghost page was already opened
+		if ( ! HMWP_Classes_Tools::getHostName() && ( HMWP_Classes_Tools::getOption( 'hmwp_token' ) || HMWP_Classes_Tools::getOption( 'api_token' ) || HMWP_Classes_Tools::getOption( 'hmwp_mode' ) !== 'default' ) ) {
+			WP_CLI::warning( 'WP Ghost is already in use on this site. Nothing changed.' );
+
+			return;
+		}
+
+		if ( HMWP_Classes_Tools::getHostName() ) {
+			HMWP_Classes_Tools::saveOptions( 'hmwp_host', $name );
+			WP_CLI::success( 'Host mode was already on. Only the name is saved.' );
+
+			return;
+		}
+
+		HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Connect' );
+		HMWP_Controllers_Connect::ensureLocalToken();
+		foreach (
+			array(
+				'hmwp_host'                  => $name,
+				'hmwp_sqlinjection'          => 1,
+				'hmwp_sqlinjection_location' => 'onload',
+				'hmwp_bruteforce'            => 1,
+				'hmwp_security_alert'        => 0,
+			) as $key => $value
+		) {
+			HMWP_Classes_Tools::saveOptions( $key, $value );
+		}
+		HMWP_Classes_Tools::saveOptionsBackup();
+
+		WP_CLI::success( 'Host mode is on: firewall and login limit are active, paths and server files are unchanged.' );
 	}
 
 	/**
@@ -440,7 +514,7 @@ class HMWP_Controllers_Cli {
 
 		if ( ( HMWP_Classes_Tools::isCaddy() || HMWP_Classes_Tools::isLighttpd() ) && HMWP_Classes_Tools::getOption( 'hmwp_mode' ) !== 'default' ) {
 			$file = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->getConfFile();
-			WP_CLI::warning( HMWP_Classes_Tools::isCaddy() ? 'Caddy: add "import ' . $file . '*" to the site block once, above php_fastcgi, then reload Caddy to apply the rules.' : 'Lighttpd: add \'include "' . $file . '"\' to lighttpd.conf once, then restart Lighttpd to apply the rules.' );
+			WP_CLI::warning( HMWP_Classes_Tools::isCaddy() ? 'Caddy: add "import ' . $file . '*" to the site block once, above php_fastcgi, then reload Caddy to apply the rules.' : 'Lighttpd: add \'include "' . $file . '*"\' to lighttpd.conf once, then restart Lighttpd to apply the rules.' );
 		}
 	}
 

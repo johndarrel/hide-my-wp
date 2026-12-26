@@ -362,6 +362,7 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Update - Form messages about code and file paths pass the firewall
 * New - Install the free WP Ghost Malware Scan with one click
 * New - Path rules and setup steps for Caddy, FrankenPHP and Lighttpd servers
+* New - Hosting companies can turn on the protection for new sites with WP-CLI
 * Update - Clearer lists in the login page messages
 * Update - New texts translated in 15 languages
 
