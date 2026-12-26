@@ -28,7 +28,8 @@ class HMWP_Models_Bruteforce_Database {
 
 			$transient = $this->prefix . md5( $ip );
 
-			$expiration = apply_filters( 'hmwp_brute_max_timeout', (int) HMWP_Classes_Tools::getOption( 'brute_max_timeout' ) );
+			$timeout    = ! empty( $value['lockout'] ) ? (int) $value['lockout'] : (int) HMWP_Classes_Tools::getOption( 'brute_max_timeout' );
+			$expiration = apply_filters( 'hmwp_brute_max_timeout', $timeout );
 
 			if ( HMWP_Classes_Tools::isMultisites() && ! is_main_site() ) {
 				switch_to_blog( $this->getMainBlogId() );
@@ -95,6 +96,60 @@ class HMWP_Models_Bruteforce_Database {
 		}
 
 		return delete_transient( $transient );
+	}
+
+	/**
+	 * Length of the next lockout for an IP: 15 minutes, 1 hour, then 1 day.
+	 * The count starts over when a day passes after the last lockout.
+	 *
+	 * @param string $ip The verified IP address
+	 *
+	 * @return int Seconds, 0 when the lockouts have a fixed length.
+	 */
+	public function nextLockout( $ip ) {
+		if ( ! HMWP_Classes_Tools::getOption( 'brute_lockout_steps' ) ) {
+			return 0;
+		}
+
+		$steps = array_values( array_filter( array_map( 'intval', (array) apply_filters( 'hmwp_brute_lockout_steps', array( 15 * MINUTE_IN_SECONDS, HOUR_IN_SECONDS, DAY_IN_SECONDS ) ) ) ) );
+		if ( empty( $steps ) ) {
+			return 0;
+		}
+
+		$switch = ( HMWP_Classes_Tools::isMultisites() && ! is_main_site() );
+		if ( $switch ) {
+			switch_to_blog( $this->getMainBlogId() );
+		}
+
+		$count   = (int) get_transient( 'hmwp_lockouts_' . md5( $ip ) );
+		$timeout = $steps[ min( $count, count( $steps ) - 1 ) ];
+		set_transient( 'hmwp_lockouts_' . md5( $ip ), $count + 1, $timeout + DAY_IN_SECONDS );
+
+		if ( $switch ) {
+			restore_current_blog();
+		}
+
+		return $timeout;
+	}
+
+	/**
+	 * Start the lockout steps over for an IP, when the administrator unblocks it
+	 *
+	 * @param string $ip The verified IP address
+	 *
+	 * @return void
+	 */
+	public function resetLockouts( $ip ) {
+		$switch = ( HMWP_Classes_Tools::isMultisites() && ! is_main_site() );
+		if ( $switch ) {
+			switch_to_blog( $this->getMainBlogId() );
+		}
+
+		delete_transient( 'hmwp_lockouts_' . md5( $ip ) );
+
+		if ( $switch ) {
+			restore_current_blog();
+		}
 	}
 
 	/**
@@ -331,6 +386,7 @@ class HMWP_Models_Bruteforce_Database {
 		if ( ! empty( $ips ) ) {
 			foreach ( $ips as $ip ) {
 				$this->delete( $ip['ip'] );
+				$this->resetLockouts( $ip['ip'] );
 			}
 		}
 	}

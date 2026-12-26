@@ -135,6 +135,7 @@ class HMWP_Models_Brute {
 						// If reached the maximum number of fail attempts
 						if ( ! $firewallRules->checkWhitelistRule( 'BF_LOGIN_EXCEEDED' ) ) {
 							// Block the current IP address
+							$response['lockout'] = $database->nextLockout( $ip );
 							$this->saveBlockedIp( $ip, $response );
 
 							$blocked = true;

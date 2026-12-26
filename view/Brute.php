@@ -433,24 +433,28 @@ if ( ! isset( $view ) ) {
                                             <?php echo esc_html__( 'IP Lockout Duration', 'hide-my-wp' ); ?>:
                                             <div class="small text-black-50"><?php echo esc_html__( 'Duration of the IP block after failed login attempts.', 'hide-my-wp' ); ?></div>
                                         </div>
-                                        <div class="col-md-2 p-0 input-group input-group">
-                                            <select name="brute_max_timeout" id="brute_max_timeout" class="form-select form-select-sm mr-2" style="width: 240px;">
-                                                <option value="900" <?php selected(900, HMWP_Classes_Tools::getOption('brute_max_timeout')); ?>>
+                                        <div class="col-md-8 p-0 input-group input-group">
+                                            <?php $hmwp_lockout = HMWP_Classes_Tools::getOption( 'brute_lockout_steps' ) ? 'steps' : HMWP_Classes_Tools::getOption( 'brute_max_timeout' ); ?>
+                                            <select name="brute_max_timeout" id="brute_max_timeout" class="form-select form-select-sm mr-2" style="width: 300px; max-width: 100%; align-self: flex-start;">
+                                                <option value="steps" <?php selected('steps', $hmwp_lockout); ?>>
+                                                    <?php echo esc_html__('15 minutes, then 1 hour, then 1 day', 'hide-my-wp'); ?>
+                                                </option>
+                                                <option value="900" <?php selected(900, $hmwp_lockout); ?>>
                                                     <?php echo esc_html__('15 minutes', 'hide-my-wp'); ?>
                                                 </option>
-                                                <option value="1800" <?php selected(1800, HMWP_Classes_Tools::getOption('brute_max_timeout')); ?>>
+                                                <option value="1800" <?php selected(1800, $hmwp_lockout); ?>>
                                                     <?php echo esc_html__('30 minutes', 'hide-my-wp'); ?>
                                                 </option>
-                                                <option value="<?php echo esc_attr( HOUR_IN_SECONDS ); ?>" <?php selected(HOUR_IN_SECONDS, HMWP_Classes_Tools::getOption('brute_max_timeout')); ?>>
+                                                <option value="<?php echo esc_attr( HOUR_IN_SECONDS ); ?>" <?php selected(HOUR_IN_SECONDS, $hmwp_lockout); ?>>
                                                     <?php echo esc_html__('1 hour', 'hide-my-wp'); ?>
                                                 </option>
-                                                <option value="<?php echo esc_attr( DAY_IN_SECONDS ); ?>" <?php selected(DAY_IN_SECONDS, HMWP_Classes_Tools::getOption('brute_max_timeout')); ?>>
+                                                <option value="<?php echo esc_attr( DAY_IN_SECONDS ); ?>" <?php selected(DAY_IN_SECONDS, $hmwp_lockout); ?>>
                                                     <?php echo esc_html__('1 day', 'hide-my-wp'); ?>
                                                 </option>
-                                                <option value="<?php echo esc_attr( WEEK_IN_SECONDS ); ?>" <?php selected(WEEK_IN_SECONDS, HMWP_Classes_Tools::getOption('brute_max_timeout')); ?>>
+                                                <option value="<?php echo esc_attr( WEEK_IN_SECONDS ); ?>" <?php selected(WEEK_IN_SECONDS, $hmwp_lockout); ?>>
                                                     <?php echo esc_html__('1 week', 'hide-my-wp'); ?>
                                                 </option>
-                                                <option value="<?php echo esc_attr( MONTH_IN_SECONDS ); ?>" <?php selected(MONTH_IN_SECONDS, HMWP_Classes_Tools::getOption('brute_max_timeout')); ?>>
+                                                <option value="<?php echo esc_attr( MONTH_IN_SECONDS ); ?>" <?php selected(MONTH_IN_SECONDS, $hmwp_lockout); ?>>
                                                     <?php echo esc_html__('1 month', 'hide-my-wp'); ?>
                                                 </option>
                                             </select>

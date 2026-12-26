@@ -257,6 +257,8 @@ class HMWP_Controllers_Cli {
 				'hmwp_sqlinjection'          => 1,
 				'hmwp_sqlinjection_location' => 'onload',
 				'hmwp_bruteforce'            => 1,
+				'brute_max_timeout'          => 15 * MINUTE_IN_SECONDS,
+				'brute_lockout_steps'        => 1,
 				'hmwp_weekly_digest'         => 0,
 			) as $key => $value
 		) {

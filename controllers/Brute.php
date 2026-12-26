@@ -140,6 +140,14 @@ class HMWP_Controllers_Brute extends HMWP_Classes_FrontController {
 					HMWP_Classes_ObjController::getClass( 'HMWP_Models_Settings' )->saveValues( $_POST ); //phpcs:ignore
 				}
 
+				// "Step by step" is not a number: never keep it as the lockout time, also when the protection is off
+				if ( HMWP_Classes_Tools::getValue( 'brute_max_timeout' ) === 'steps' ) {
+					HMWP_Classes_Tools::saveOptions( 'brute_max_timeout', 15 * MINUTE_IN_SECONDS );
+					HMWP_Classes_Tools::saveOptions( 'brute_lockout_steps', 1 );
+				} elseif ( HMWP_Classes_Tools::getIsset( 'brute_max_timeout' ) ) {
+					HMWP_Classes_Tools::saveOptions( 'brute_lockout_steps', 0 );
+				}
+
 				// Brute force math option
 				if ( HMWP_Classes_Tools::getValue( 'hmwp_bruteforce' ) ) {
 					$attempts = (int) HMWP_Classes_Tools::getValue( 'brute_max_attempts' );
@@ -149,7 +157,8 @@ class HMWP_Controllers_Brute extends HMWP_Classes_FrontController {
 					}
 					HMWP_Classes_Tools::saveOptions( 'brute_max_attempts', $attempts );
 
-					$timeout = (int) HMWP_Classes_Tools::getValue( 'brute_max_timeout' );
+					// Step by step: the first lockout is the shortest time, the next ones last longer
+					$timeout = ( HMWP_Classes_Tools::getValue( 'brute_max_timeout' ) === 'steps' ) ? 15 * MINUTE_IN_SECONDS : (int) HMWP_Classes_Tools::getValue( 'brute_max_timeout' );
 					if ( $timeout <= 0 ) {
 						$timeout = 3600;
 						HMWP_Classes_Error::setNotification( esc_html__( 'You need to set a positive waiting time.', 'hide-my-wp' ) );
@@ -184,6 +193,7 @@ class HMWP_Controllers_Brute extends HMWP_Classes_FrontController {
 				$ip = HMWP_Classes_Tools::getValue( 'ip' );
 				if ( $ip ) {
 					HMWP_Classes_ObjController::getClass( 'HMWP_Models_Bruteforce_Database' )->delete( $ip );
+					HMWP_Classes_ObjController::getClass( 'HMWP_Models_Bruteforce_Database' )->resetLockouts( $ip );
 				}
 
 				break;

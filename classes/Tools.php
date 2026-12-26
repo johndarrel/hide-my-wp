@@ -258,6 +258,8 @@ class HMWP_Classes_Tools {
 			'brute_use_math'                 => 1,
 			'brute_max_attempts'             => 5,
 			'brute_max_timeout'              => 3600,
+			// Each new lockout of the same IP lasts longer
+			'brute_lockout_steps'            => 0,
 			//reCaptcha Google
 			'brute_use_google_enterprise'    => 1,
 			'brute_use_google'               => 0,
