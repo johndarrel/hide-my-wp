@@ -197,7 +197,7 @@ class HMWP_Controllers_Cli {
 	/**
 	 * For hosting companies: protect a new site from the start, without changing its paths or server files.
 	 *
-	 * Turns on the firewall and the login limit inside WordPress and turns off the weekly security email.
+	 * Turns on the firewall and the login limit inside WordPress and turns off the Weekly Email Summary.
 	 * The login address stays the same. A site its owner already set up is left alone.
 	 *
 	 * ## OPTIONS
@@ -257,7 +257,7 @@ class HMWP_Controllers_Cli {
 				'hmwp_sqlinjection'          => 1,
 				'hmwp_sqlinjection_location' => 'onload',
 				'hmwp_bruteforce'            => 1,
-				'hmwp_security_alert'        => 0,
+				'hmwp_weekly_digest'         => 0,
 			) as $key => $value
 		) {
 			HMWP_Classes_Tools::saveOptions( $key, $value );
