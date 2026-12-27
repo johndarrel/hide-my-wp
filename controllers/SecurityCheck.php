@@ -138,7 +138,8 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 						}
 
 						if ( ! HMWP_Classes_Tools::getOption( 'hmwp_token' ) || HMWP_Classes_Tools::getOption( 'hmwp_mode' ) == 'default' ) {
-							if ( isset( $row['javascript'] ) && $row['javascript'] <> '' ) {
+							// Premium repairs keep their PRO button, Lite Mode doesn't change them
+							if ( isset( $row['javascript'] ) && $row['javascript'] <> '' && $row['javascript'] <> 'pro' ) {
 								$row['javascript'] = 'jQuery(\'#hmwp_security_mode_require_modal\').modal(\'show\')';
 							}
 						}

@@ -365,6 +365,9 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * New - IP lockouts can grow for repeated wrong logins: 15 minutes, 1 hour, 1 day
 * Update - New installs start with the growing IP lockouts
 * New - Hosting companies can turn on the protection for new sites with WP-CLI
+* Update - Path changes with WP-CLI and on SpinupWP clear the page cache
+* Update - Deactivating with WP-CLI also removes the server rules
+* Update - Security Check shows which repairs are in Premium
 * Update - Clearer lists in the login page messages
 * Update - New texts translated in 15 languages
 

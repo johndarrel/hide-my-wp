@@ -506,7 +506,8 @@ class HMWP_Controllers_Cli {
 		foreach ( array( 'error', 'logout', 'test_frontend' ) as $key ) {
 			HMWP_Classes_Tools::saveOptions( $key, false );
 		}
-		HMWP_Classes_Tools::saveOptions( 'file_mappings', array() );
+		// Page caches keep the old paths. This also empties file_mappings
+		HMWP_Classes_Tools::emptyCache();
 		HMWP_Classes_Tools::saveOptionsBackup();
 
 		if ( HMWP_Classes_Tools::isNginx() && HMWP_Classes_Tools::getOption( 'hmwp_mode' ) !== 'default' ) {

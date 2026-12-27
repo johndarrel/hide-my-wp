@@ -159,6 +159,11 @@ if ( ! defined( 'HMW_VERSION' ) ) {
 				// When a theme is changed
 				add_action( 'after_switch_theme', array( HMWP_Classes_ObjController::getClass( 'HMWP_Classes_Tools' ), 'checkPluginsThemesUpdates' ), 11, 0 );
 
+			} elseif ( defined( 'WP_CLI' ) && WP_CLI ) {
+
+				// WP-CLI is not admin: "wp plugin deactivate" also removes the rules
+				register_deactivation_hook( __FILE__, array( HMWP_Classes_ObjController::getClass( 'HMWP_Classes_Tools' ), 'hmwp_deactivate' ) );
+
 			}
 
 			// If not default mode

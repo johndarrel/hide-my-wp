@@ -275,7 +275,19 @@ class HMWP_Models_Rules {
 	 * @return void
 	 */
 	public function clearNginxConf() {
-		$file = $this->root_path . 'hidemywp.conf';
+		$this->clearRulesFile( 'hidemywp.conf' );
+	}
+
+	/**
+	 * Remove the WP Ghost blocks from a rules file in the web root, whatever the detected server.
+	 * Used on deactivation, as WP-CLI can't tell which file the server reads.
+	 *
+	 * @param string $name File name in the web root: hidemywp.conf or .htaccess
+	 *
+	 * @return void
+	 */
+	public function clearRulesFile( $name ) {
+		$file = $this->root_path . $name;
 
 		if ( ! @is_file( $file ) || @filesize( $file ) < 10 || ! @is_writable( $file ) ) { //phpcs:ignore
 			return;

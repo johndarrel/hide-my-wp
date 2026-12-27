@@ -2825,6 +2825,10 @@ class HMWP_Classes_Tools {
 			if ( function_exists( 'sg_cachepress_purge_cache' ) ) {
 				sg_cachepress_purge_cache();
 			}
+			// SpinupWP keeps pages in the Nginx cache of the server
+			if ( function_exists( 'spinupwp_purge_site' ) ) {
+				spinupwp_purge_site();
+			}
 			if ( class_exists( 'autoptimizeCache' ) && method_exists( 'autoptimizeCache', 'clearall' ) ) {
 				autoptimizeCache::clearall();
 			}
@@ -2909,8 +2913,9 @@ class HMWP_Classes_Tools {
 		//remove the custom rules
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->writeToFile( '', 'HMWP_VULNERABILITY' );
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->writeToFile( '', 'HMWP_RULES' );
-		// WP-CLI can't see the web server, so empty the plugin's own rules file in any case
+		// WP-CLI can't see the web server, so remove the plugin's blocks from both rules files in any case
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->clearNginxConf();
+		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->clearRulesFile( '.htaccess' );
 
 		//clear the locked ips
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Bruteforce_Database' )->clearBlockedIPs();
