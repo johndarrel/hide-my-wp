@@ -8,7 +8,7 @@ $hmwp_security_score = 0;
 
 if ( ! $do_check ) {
 	// Calculate security score (0-100, higher is better)
-	$hmwp_risk_percent   = ( count( $view->risktasks ) > 0 ) ? round( ( count( $view->riskreport ) * 100 ) / count( $view->risktasks ) ) : 0;
+	list( $hmwp_risk_percent, $hmwp_critical ) = HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_SecurityCheck' )->getRisk( $view->riskreport );
     $hmwp_security_score = 100 - $hmwp_risk_percent;
 
 	// Determine score level for styling
@@ -20,11 +20,18 @@ if ( ! $do_check ) {
 		$hmwp_score_level   = 'low';
         /* translators: 1: opening <strong> tag, 2: closing </strong> tag */
         $hmwp_score_message = sprintf( wp_kses_post( __( 'Your website security %1$sis very weak%2$s.', 'hide-my-wp' ) ), '<strong>', '</strong>' );
+	} elseif ( $hmwp_critical ) {
+		$hmwp_score_level   = 'medium';
+		/* translators: 1: Number of critical problems. */
+		$hmwp_score_message = esc_html( sprintf( _n( '%1$s critical problem to fix.', '%1$s critical problems to fix.', $hmwp_critical, 'hide-my-wp' ), number_format_i18n( $hmwp_critical ) ) );
 	} elseif ( $hmwp_risk_percent > 20 ) {
 		$hmwp_score_level   = 'medium';
         /* translators: 1: opening <strong> tag, 2: closing </strong> tag */
         $hmwp_score_message = sprintf( wp_kses_post( __( 'Your website security %1$sis still weak%2$s.', 'hide-my-wp' ) ), '<strong>', '</strong>');
-	} elseif ( $hmwp_risk_percent > 5 ) {
+	} elseif ( 1 === count( $view->riskreport ) && isset( $view->riskreport['checkMalwareScan']['state'] ) && in_array( $view->riskreport['checkMalwareScan']['state'], array( 'missing', 'never', 'running', 'old' ), true ) ) {
+		$hmwp_score_level   = 'strong';
+		$hmwp_score_message = esc_html__( 'One step left: a malware scan.', 'hide-my-wp' );
+	} elseif ( count( $view->riskreport ) > 0 ) {
 		$hmwp_score_level   = 'better';
         /* translators: 1: opening <strong> tag, 2: closing </strong> tag */
         $hmwp_score_message = sprintf( wp_kses_post( __( 'Your website security %1$sis getting better%2$s.', 'hide-my-wp' ) ), '<strong>', '</strong>');

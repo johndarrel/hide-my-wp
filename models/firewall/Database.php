@@ -37,6 +37,15 @@ class HMWP_Models_Firewall_Database {
 	public function insert( $data, $format ) {
 		global $wpdb;
 
+		// The first request to log can come before anyone opens the dashboard
+		if ( ! get_transient( self::TRANSIENT_TABLE_READY ) ) {
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $this->tableName() ) ) !== $this->tableName() ) { //phpcs:ignore
+				// Only the table: saving the settings here could overwrite a change made in the dashboard
+				$this->createTable( false );
+			}
+			set_transient( self::TRANSIENT_TABLE_READY, 1, HOUR_IN_SECONDS );
+		}
+
 		$wpdb->insert( $this->tableName(), $data, $format ); //phpcs:ignore
 	}
 
@@ -96,9 +105,11 @@ class HMWP_Models_Firewall_Database {
 	 * indexes for optimized query performance. After creation, the database version is updated
 	 * in the WordPress options to reflect the current structure.
 	 *
+	 * @param bool $save_version Save the table version in the plugin settings.
+	 *
 	 * @return void
 	 */
-	public function createTable() {
+	public function createTable( $save_version = true ) {
 		global $wpdb;
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -139,7 +150,9 @@ class HMWP_Models_Firewall_Database {
 
 		dbDelta( $sql ); //phpcs:ignore
 
-		HMWP_Classes_Tools::saveOptions('hmwp_threats_log_version', self::DB_VERSION);
+		if ( $save_version ) {
+			HMWP_Classes_Tools::saveOptions('hmwp_threats_log_version', self::DB_VERSION);
+		}
 	}
 
 	/**

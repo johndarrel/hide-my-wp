@@ -74,18 +74,31 @@ class HMWP_Classes_ObjController
 
 			} else {
 
-				// Stop all hooks on error
-				defined( 'HMWP_DISABLE' ) || define( 'HMWP_DISABLE', true );
-
-				// Show the file not found error
-				HMWP_Classes_Error::showError( 'Class Not Found: ' . $className, 'danger' );
+				// The file is not there: the admin shows how to install the plugin again
+				self::reportMissing( $className );
 
 			}
-		} catch (Exception $e) {
-			HMWP_Classes_Error::showError( 'Class Not Found: ' . $className, 'danger' );
+		} catch (ReflectionException $e) {
+			// The file is there, but empty or cut
+			self::reportMissing( $className );
 		}
 
         return false;
+    }
+
+    /**
+     * Remember the file of a class that can't be loaded
+     *
+     * @param  string  $className
+     *
+     * @return void
+     */
+    private static function reportMissing($className)
+    {
+        $class = self::getClassPath($className);
+        if (is_array($class) && class_exists('HMWP_Classes_Repair', false)) {
+            HMWP_Classes_Repair::report(ltrim(str_replace(_HMWP_ROOT_DIR_, '', $class['dir'].$class['name'].'.php'), '/'));
+        }
     }
 
     /**

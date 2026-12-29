@@ -251,6 +251,11 @@ class HMWP_Models_Twofactor {
             include_once _HMWP_THEME_DIR_ . 'wplogin/header.php';
         }
 
+        // WooCommerce reads the cart for the resource hints, too early for this page
+        if ( ! did_action( 'wp_loaded' ) ) {
+            remove_action( 'login_head', 'wp_resource_hints', 8 );
+        }
+
         if ( function_exists( 'login_header' ) ) {
             login_header();
         }

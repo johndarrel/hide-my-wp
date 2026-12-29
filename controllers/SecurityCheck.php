@@ -119,6 +119,8 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 		$this->report = get_option( HMWP_SECURITY_CHECK );
 
 		if ( ! empty( $this->report ) ) {
+			// Read now, so the score changes as soon as a scan is complete
+			$this->report = $this->addMalwareResult( $this->report );
 			if ( ! $tasks_ignored = get_option( HMWP_SECURITY_CHECK_IGNORE ) ) {
 				$tasks_ignored = array();
 			}
@@ -139,7 +141,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 
 						if ( ! HMWP_Classes_Tools::getOption( 'hmwp_token' ) || HMWP_Classes_Tools::getOption( 'hmwp_mode' ) == 'default' ) {
 							// Premium repairs keep their PRO button, Lite Mode doesn't change them
-							if ( isset( $row['javascript'] ) && $row['javascript'] <> '' && $row['javascript'] <> 'pro' ) {
+							if ( isset( $row['javascript'] ) && $row['javascript'] <> '' && $row['javascript'] <> 'pro' && 'checkMalwareScan' <> $function ) {
 								$row['javascript'] = 'jQuery(\'#hmwp_security_mode_require_modal\').modal(\'show\')';
 							}
 						}
@@ -197,6 +199,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 			'checkDBDebug',
 			'checkAdminUsers',
 			'checkFirewall',
+			'checkMalwareScan',
 		);
 	}
 
@@ -228,10 +231,32 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 	}
 
 	/**
+	 * The share of the score that is lost. An open critical problem never leaves a high score.
+	 *
+	 * @param array $riskreport
+	 *
+	 * @return array Percent and the number of critical problems
+	 */
+	public function getRisk( $riskreport ) {
+		$tasks    = count( $this->getRiskTasks() );
+		$percent  = $tasks ? (int) round( count( $riskreport ) * 100 / $tasks ) : 0;
+		$known    = 0;
+		$critical = isset( $riskreport['checkMalwareScan']['state'] ) && 'malicious' === $riskreport['checkMalwareScan']['state'] ? 1 : 0;
+
+		if ( $critical ) {
+			$percent = max( 30, $percent );
+		} elseif ( $known ) {
+			$percent = max( 10, $percent );
+		}
+
+		return array( $percent, $critical );
+	}
+
+	/**
 	 * @return string|void
 	 */
 	public function getRiskErrorCount() {
-		$tasks = $this->getRiskReport();
+		$tasks = array_filter( $this->getRiskReport(), array( $this, 'isUrgent' ) );
 		if ( is_array( $tasks ) && count( $tasks ) > 0 ) {
 			return '<span class="menu-counter">' . count( $tasks ) . '</span>';
 		}
@@ -648,8 +673,31 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				/* translators: 1: Opening <strong> tag and Settings label, 2: General label, 3: Tagline label with closing </strong> tag. */
 				'solution' => wp_kses_post( sprintf( __( 'Update your tagline in %1$s > %2$s > %3$s', 'hide-my-wp' ), '<strong>' . esc_html__( 'Settings' ), esc_html__( 'General' ), esc_html__( 'Tagline' ) . '</strong>' ) ), //phpcs:ignore
 			),
-
+			'checkMalwareScan'     => array(
+				'name'     => esc_html__( 'Malware Scan', 'hide-my-wp' ),
+				'value'    => false,
+				'valid'    => false,
+				'warning'  => false,
+				'message'  => wp_kses_post( __( 'The firewall checks new requests. A malware scan checks the files and the database you already have, where hackers often leave code so they can come back. <br /><br />The free Malware Scan compares WordPress, plugins and themes with the official versions and searches for known malware. <br /><br />This task passes when a scan was completed in the last 35 days and no malicious or suspicious item is waiting for you.', 'hide-my-wp' ) ),
+				'solution' => '',
+			),
 		);
+	}
+
+	/**
+	 * Add the current Malware Scan result to a saved report
+	 *
+	 * @param array $report
+	 *
+	 * @return array
+	 */
+	public function addMalwareResult( $report ) {
+		unset( $report['checkMalwareScan'] );
+		if ( ! in_array( 'checkMalwareScan', (array) get_option( HMWP_SECURITY_CHECK_IGNORE ) ) ) {
+			$report['checkMalwareScan'] = $this->checkMalwareScan();
+		}
+
+		return $report;
 	}
 
 	/**
@@ -775,15 +823,17 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 					continue;
 				}
 
-				$items[] = array(
-					'id'         => 'task:' . $function,
-					'severity'   => ( $function == 'checkPHP2Shell' ? 'critical' : ( in_array( $function, $risktasks ) ? 'important' : 'suggested' ) ),
+				$items[] = array_merge( array(
+					'id'         => 'task:' . $function . ( isset( $row['state'] ) ? ':' . $row['state'] : '' ),
+					'severity'   => isset( $row['severity'] ) ? $row['severity'] : ( $function == 'checkPHP2Shell' ? 'critical' : ( in_array( $function, $risktasks ) ? 'important' : 'suggested' ) ),
 					'source'     => 'task',
-					'title'      => wp_strip_all_tags( $row['name'] ),
+					'title'      => wp_strip_all_tags( isset( $row['title'] ) ? $row['title'] : $row['name'] ),
+					'button'     => isset( $row['button'] ) ? $row['button'] : '',
+					'start'      => ! empty( $row['start'] ),
 					'why'        => ( isset( $row['solution'] ) ? wp_kses_post( $row['solution'] ) : '' ),
 					'javascript' => ( isset( $row['javascript'] ) ? $row['javascript'] : '' ),
 					'anchor'     => 'hmwp_tasks_widget',
-				);
+				), $this->getPageLink( $function ) );
 			}
 		}
 
@@ -830,6 +880,54 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 		sort( $ids );
 
 		return md5( implode( ',', $ids ) );
+	}
+
+	/**
+	 * The WordPress page where a finding is solved. Relative, so it also works with a changed admin path.
+	 *
+	 * @param string $name Task name, or "plugin" and "theme" for one of them
+	 * @param array $row Plugin or theme from the vulnerability report
+	 *
+	 * @return array Link and button text, or empty
+	 */
+	protected function getPageLink( $name, $row = array() ) {
+		$search = isset( $row['name'] ) ? '?s=' . rawurlencode( $row['name'] ) : '';
+
+		switch ( $name ) {
+			case 'plugin':
+			case 'checkOldPlugins':
+				return array( 'link' => 'plugins.php' . $search, 'button' => $search ? esc_html__( 'Open Plugin', 'hide-my-wp' ) : esc_html__( 'Open Plugins', 'hide-my-wp' ) );
+			case 'checkPluginsUpdates':
+				return array( 'link' => 'plugins.php?plugin_status=upgrade', 'button' => esc_html__( 'Open Plugins', 'hide-my-wp' ) );
+			case 'theme':
+				return array( 'link' => 'themes.php' . ( is_network_admin() ? $search : '?theme=' . rawurlencode( $row['slug'] ) ), 'button' => esc_html__( 'Open Theme', 'hide-my-wp' ) );
+			case 'checkThemesUpdates':
+				return array( 'link' => 'themes.php', 'button' => esc_html__( 'Open Themes', 'hide-my-wp' ) );
+			case 'checkWP':
+				return array( 'link' => 'update-core.php', 'button' => esc_html__( 'Open Updates', 'hide-my-wp' ) );
+			case 'checkSSL':
+			case 'checkBlogDescription':
+				// Network admin has no General Settings page
+				return is_network_admin() ? array() : array( 'link' => 'options-general.php', 'button' => esc_html__( 'Open Settings', 'hide-my-wp' ) );
+		}
+
+		return array();
+	}
+
+	/**
+	 * The findings behind the score, for the Overview and the dashboard widget
+	 *
+	 * @return array
+	 */
+	public function getUrgentItems() {
+		$tasks = array_filter( $this->getRiskReport(), array( $this, 'isUrgent' ) );
+
+		return array_filter( $this->getActionItems(), function ( $item ) use ( $tasks ) {
+			$id = explode( ':', $item['id'] );
+
+			// Names of vulnerable plugins only for the people who manage WP Ghost
+			return 'vuln' === $id[0] ? HMWP_Classes_Tools::userCan( HMWP_CAPABILITY ) : ( 'task' === $id[0] && isset( $tasks[ $id[1] ] ) );
+		} );
 	}
 
 	/**
@@ -1647,6 +1745,143 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 			'value' => $version,
 			'valid' => (bool) apply_filters( 'hmwp_php2shell_patched', $valid ),
 		);
+	}
+
+	/**
+	 * A malware scan that was not run yet lowers the score, but it is not an alarm
+	 *
+	 * @param array $row
+	 *
+	 * @return bool
+	 */
+	public function isUrgent( $row ) {
+		return ! isset( $row['state'] ) || ! in_array( $row['state'], array( 'missing', 'never', 'running', 'old' ), true );
+	}
+
+	/**
+	 * Check the last result of the Malware Scan plugin
+	 *
+	 * @return array
+	 */
+	public function checkMalwareScan() {
+		static $row = null;
+
+		if ( null !== $row ) {
+			return $row;
+		}
+
+		$done   = $running = null;
+		$counts = array( 3 => 0, 2 => 0 );
+		$state  = 'missing';
+		$ignored = 0;
+		$title   = '';
+
+		if ( defined( 'HMWPMS_VERSION' ) && class_exists( 'HMWPMS_Classes_ObjController' ) ) {
+			try {
+				$engine  = HMWPMS_Classes_ObjController::getClass( 'HMWPMS_Models_Engine' );
+				$done    = $engine->getScan( 'done' );
+				$old     = $done && (int) $done['finished'] < time() - 35 * DAY_IN_SECONDS;
+				$running = $done && ! $old ? null : $engine->getScan( 'running' );
+				if ( $done ) {
+					$counts  = HMWPMS_Classes_ObjController::getClass( 'HMWPMS_Models_Findings' )->getCounts( 'open' );
+					$aside   = HMWPMS_Classes_ObjController::getClass( 'HMWPMS_Models_Findings' )->getCounts( 'ignored' );
+					$ignored = $aside[3] + $aside[2];
+				}
+			} catch ( Throwable $e ) {
+				$done = null;
+			}
+
+			if ( ! $done ) {
+				$state = 'never';
+			} elseif ( ! empty( $counts[3] ) ) {
+				$state = 'malicious';
+			} elseif ( ! empty( $counts[2] ) ) {
+				$state = 'suspicious';
+			} else {
+				$state = $old ? 'old' : 'clean';
+				// Say the same as the Malware Scan page, also when files were read only in part
+				if ( 'clean' === $state ) {
+					$scan = HMWPMS_Classes_ObjController::getClass( 'HMWPMS_Controllers_Scan' );
+					$head = is_object( $scan ) && method_exists( $scan, 'getHeadline' ) ? $scan->getHeadline( false ) : array();
+					if ( isset( $head[1] ) ) {
+						$state = 'warn' === $head[0] ? 'partly' : 'clean';
+						$title = $head[1];
+					}
+				}
+			}
+			// Files found by the scan before stay on top, also while a new scan runs
+			if ( $running && in_array( $state, array( 'never', 'old' ), true ) ) {
+				$state = 'running';
+			}
+		}
+
+		$date = $done ? wp_date( get_option( 'date_format' ), (int) $done['finished'] ) : '';
+		$url  = HMWP_Classes_Tools::getSettingsUrl( 'hmwp_malwarescan' );
+		$link = '<a href="' . esc_url( $url ) . '">' . esc_html( HMWP_Classes_Tools::getOption( 'hmwp_plugin_menu' ) ) . ' > ' . esc_html__( 'Malware Scan', 'hide-my-wp' ) . '</a>';
+
+		switch ( $state ) {
+			case 'missing':
+				$value = esc_html__( 'Not active', 'hide-my-wp' );
+				/* translators: 1: Link to the Malware Scan page. */
+				$solution = sprintf( esc_html__( 'Install the free Malware Scan from %1$s and run the first scan.', 'hide-my-wp' ), $link );
+				break;
+			case 'running':
+				$value = esc_html__( 'The scan is running', 'hide-my-wp' );
+				/* translators: 1: Link to the Malware Scan page. */
+				$solution = sprintf( esc_html__( 'The result shows here when the scan is complete. Follow it in %1$s.', 'hide-my-wp' ), $link );
+				break;
+			case 'never':
+				$value = esc_html__( 'No scan yet', 'hide-my-wp' );
+				/* translators: 1: Link to the Malware Scan page. */
+				$solution = sprintf( esc_html__( 'Run the first scan in %1$s.', 'hide-my-wp' ), $link );
+				break;
+			case 'malicious':
+				/* translators: 1: Number of files or records. */
+				$value = esc_html( sprintf( _n( '%1$d malicious item found', '%1$d malicious items found', $counts[3], 'hide-my-wp' ), $counts[3] ) );
+				/* translators: 1: Link to the Malware Scan page. */
+				$solution = sprintf( esc_html__( 'Open %1$s and clean the infected files.', 'hide-my-wp' ), $link );
+				break;
+			case 'suspicious':
+				/* translators: 1: Number of files or records. */
+				$value = esc_html( sprintf( _n( '%1$d suspicious item to check', '%1$d suspicious items to check', $counts[2], 'hide-my-wp' ), $counts[2] ) );
+				/* translators: 1: Link to the Malware Scan page. */
+				$solution = sprintf( esc_html__( 'Open %1$s and look at each item. Clean it, or ignore it if you know the file.', 'hide-my-wp' ), $link );
+				break;
+			case 'old':
+				/* translators: 1: Date of the last scan. */
+				$value = esc_html( sprintf( __( 'Last scan: %1$s', 'hide-my-wp' ), $date ) );
+				/* translators: 1: Link to the Malware Scan page. */
+				$solution = sprintf( esc_html__( 'Run a new scan in %1$s and turn on the automatic scan.', 'hide-my-wp' ), $link );
+				break;
+			default:
+				/* translators: 1: Date of the last scan. */
+				$value    = $title ? esc_html( $title . ' (' . $date . ')' ) : esc_html( sprintf( $ignored ? __( 'Nothing left to check (%1$s)', 'hide-my-wp' ) : __( 'No known malware found (%1$s)', 'hide-my-wp' ), $date ) );
+				$solution = '';
+		}
+
+		$titles = array(
+			'missing' => esc_html__( 'Scan your files for malware', 'hide-my-wp' ),
+			'never'   => esc_html__( 'Scan your files for malware', 'hide-my-wp' ),
+			'running' => esc_html__( 'The malware scan is running', 'hide-my-wp' ),
+			'old'     => esc_html__( 'Time for a new malware scan', 'hide-my-wp' ),
+		);
+
+		// On networks only the network administrator can open the scan
+		$open = ! is_multisite() || current_user_can( 'manage_network_options' );
+
+		$row = array(
+			'value'      => $value,
+			'valid'      => in_array( $state, array( 'clean', 'partly' ), true ),
+			'solution'   => $solution,
+			'state'      => $state,
+			'severity'   => 'malicious' === $state ? 'critical' : ( 'suspicious' === $state ? 'important' : 'suggested' ),
+			'title'      => isset( $titles[ $state ] ) ? $titles[ $state ] : $value,
+			'button'     => 'missing' === $state ? esc_html__( 'Install Free', 'hide-my-wp' ) : ( in_array( $state, array( 'never', 'old' ), true ) ? esc_html__( 'Start Malware Scan', 'hide-my-wp' ) : esc_html__( 'Malware Scan', 'hide-my-wp' ) ),
+			'start'      => in_array( $state, array( 'never', 'old' ), true ),
+			'javascript' => $open ? "window.location.href='" . esc_js( esc_url_raw( $url ) ) . "';" : '',
+		);
+
+		return $row;
 	}
 
 	/**

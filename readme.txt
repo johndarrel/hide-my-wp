@@ -4,7 +4,7 @@ Tags: security,firewall,brute force,login,hide my wp
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 7.1.03
+Stable tag: 7.2.01
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -237,7 +237,7 @@ Read <a href="https://dev.to/cifi/10-best-free-wordpress-security-plugins-for-20
 
 The full policy is in the plugin's `SECURITY.md` file, and bundled third-party components are listed in `sbom.json`.
 
-**Support period:** We provide **security updates for 5 years** from each version's release date. Version 7.1.03, released December 2026, is supported until December 2031.
+**Support period:** We provide **security updates for 5 years** from each version's release date. Version 7.2.01, released December 2026, is supported until December 2031.
 
 = Documentation and guides =
 
@@ -356,18 +356,29 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 
 == Changelog ==
 
+= 7.2.01 (29 Dec 2026) =
+* New - Malware Scan: find and clean malware from the WP Ghost menu
+* New - Security Check counts your last Malware Scan in the security score
+* New - Overview shows the status of each feature, with filters
+* New - One click installs WP Ghost again when a plugin file is missing
+* New - AI assistants can read the Malware Scan result and the open security problems
+* Update - WP Ghost pages show only WordPress and WP Ghost messages
+* New - IP lockouts can grow for repeated wrong logins: 15 minutes, 1 hour, 1 day
+* New - Hosting companies can turn on the protection for new sites with WP-CLI
+* Update - New installs start with the growing IP lockouts
+* New - Path rules and setup steps for Caddy, FrankenPHP and Lighttpd servers
+* Update - Path changes with WP-CLI and on SpinupWP clear the page cache
+* Update - Deactivating with WP-CLI also removes the server rules
+* Update - The Threats Log records attacks from the first visit on new sites
+* Update - Compatibility with WooCommerce on the two-factor login page
+* Update - Compatibility with JCH Optimize 7
+* Update - Security Check shows which repairs are in Premium
+
 = 7.1.03 (25 Dec 2026) =
 * Update - Security update for the two-factor login step
 * Update - The 2026 Ghost Firewall also checks forms and cookies for SQL and commands
 * Update - Form messages about code and file paths pass the firewall
 * New - Install the free WP Ghost Malware Scan with one click
-* New - Path rules and setup steps for Caddy, FrankenPHP and Lighttpd servers
-* New - IP lockouts can grow for repeated wrong logins: 15 minutes, 1 hour, 1 day
-* Update - New installs start with the growing IP lockouts
-* New - Hosting companies can turn on the protection for new sites with WP-CLI
-* Update - Path changes with WP-CLI and on SpinupWP clear the page cache
-* Update - Deactivating with WP-CLI also removes the server rules
-* Update - Security Check shows which repairs are in Premium
 * Update - Clearer lists in the login page messages
 * Update - New texts translated in 15 languages
 

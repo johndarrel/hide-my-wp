@@ -20,6 +20,10 @@ $do_check = ( ! get_option( HMWP_SECURITY_CHECK ) );
 $overview = array( 'success' => 0, 'warning' => 0, 'total' => 0 );
 if ( ! empty( $view->report ) ) {
     foreach ( $view->report as $row ) {
+        // A malware scan that was not run yet is a step, not a failed task
+        if ( ! $view->isUrgent( $row ) ) {
+            continue;
+        }
         // Neither passed nor failed: the hosting company takes care of it
         if ( ! empty( $row['managed'] ) ) {
             continue;
@@ -249,6 +253,234 @@ if ( file_exists( _HMWP_MODEL_DIR_ . 'Ghostdoctor.php' ) ) {
                         </div>
 
 						<?php
+						// Everything that needs attention, worst first, before the button that checks again
+						?>
+			<?php
+			// One colour per level, used for the badge and the row accent so a
+			// glance down the left edge tells you where the serious items are.
+			$levels = array(
+				'critical'  => array(
+					'label' => esc_html__( 'Critical', 'hide-my-wp' ),
+					'class' => 'text-danger',
+					'color' => 'var(--hmwp-color-text-danger)',
+				),
+				'important' => array(
+					'label' => esc_html__( 'Important', 'hide-my-wp' ),
+					'class' => 'text-danger',
+					'color' => 'var(--hmwp-color-highlight)',
+				),
+				'suggested' => array(
+					'label' => esc_html__( 'Suggested', 'hide-my-wp' ),
+					'class' => 'text-muted',
+					'color' => 'var(--hmwp-color-text-muted)',
+				),
+			);
+			?>
+                        <div id="hmwp_actions_widget" class="border-top">
+						<?php
+						if ( ! empty( $view->report ) && HMWP_Classes_Tools::getHostName() ) { ?>
+                            <div class="px-4 pt-4 text-black-50 hmwp_managed"><?php
+								/* translators: 1: Hosting company name. */
+								echo wp_kses_post( sprintf( __( 'Server settings, such as the PHP version, are managed by your host, %1$s.', 'hide-my-wp' ), '<strong>' . esc_html( HMWP_Classes_Tools::getHostName() ) . '</strong>' ) ); ?></div>
+						<?php } ?>
+
+						<?php if ( empty( $actions ) ) { ?>
+
+                            <div class="p-4 text-center">
+								<?php if ( empty( $view->report ) ) { ?>
+                                    <div class="text-muted"><?php echo esc_html__( 'Run a scan to see what needs your attention.', 'hide-my-wp' ); ?></div>
+								<?php } else { ?>
+                                    <div class="text-success" style="font-size: 1.1rem;">
+                                        <i class="dashicons dashicons-yes mr-2" style="font-size: 1.6rem !important;"></i>
+										<?php echo esc_html__( 'Nothing needs your attention. Every check passed.', 'hide-my-wp' ); ?>
+                                    </div>
+								<?php } ?>
+                            </div>
+
+						<?php } else { ?>
+
+							<?php foreach ( $levels as $key => $level ) {
+
+								if ( empty( $counts[ $key ] ) ) {
+									continue;
+								}
+								?>
+
+								<?php
+								// Layout follows the pattern Wordfence uses for scan results:
+								// fixed table layout so the action column never moves, a 4px
+								// left border carrying the severity colour, one divider per row,
+								// and every control in a single right aligned row. The groups are
+								// set apart by space; screen readers get the severity as a word.
+								?>
+                                <table class="table table_securitycheck border-0 mt-4 mb-0" style="width: 100%; table-layout: fixed;">
+                                    <tbody>
+									<?php foreach ( $actions as $index => $item ) {
+										if ( $item['severity'] <> $key ) {
+											continue;
+										}
+
+										$oneline = ! empty( $item['action_text'] ) ? $item['action_text'] : $item['why'];
+
+										// Everything that is not the one line above goes behind Details:
+										// the reasoning when the model wrote one, and the built in
+										// advice with its links to the settings screens and guides.
+										$more = array();
+										if ( ! empty( $item['action_text'] ) && ! empty( $item['why'] ) ) {
+											$more[] = esc_html( $item['why'] );
+										}
+										if ( ! empty( $item['detail'] ) ) {
+											$more[] = wp_kses_post( $item['detail'] );
+										}
+										$has_more = ! empty( $more );
+										?>
+                                        <tr>
+                                            <td style="border-left: 4px solid <?php echo esc_attr( $level['color'] ); ?>; padding: 1.1rem 1.4rem; vertical-align: middle;">
+                                                <div style="font-weight: 600; margin-bottom: 2px;"><span class="sr-only"><?php echo esc_html( $level['label'] ); ?>: </span><?php echo esc_html( $item['title'] ); ?></div>
+                                                <div class="text-muted small" style="max-width: 62em;"><?php echo wp_kses_post( $oneline ); ?></div>
+												<?php if ( $has_more ) { ?>
+                                                    <div id="hmwp_why_<?php echo esc_attr( $index ); ?>" class="text-muted small mt-2" style="display: none; max-width: 62em; padding-left: 12px; border-left: 2px solid var(--hmwp-color-border-light);">
+														<?php foreach ( $more as $part ) { ?>
+                                                            <div class="mb-2"><?php echo $part; //phpcs:ignore ?></div>
+														<?php } ?>
+                                                    </div>
+												<?php } ?>
+                                            </td>
+                                            <td style="width: 250px; padding: 1.1rem 1.4rem; text-align: right; vertical-align: middle; white-space: nowrap;">
+												<?php if ( $has_more ) { ?>
+                                                    <button type="button" class="btn btn-light rounded-0 px-3"
+                                                            onclick="jQuery('#hmwp_why_<?php echo esc_js( $index ); ?>').slideToggle(120);"><?php echo esc_html__( 'Details', 'hide-my-wp' ); ?></button>
+												<?php } ?>
+												<?php if ( ! empty( $item['link'] ) ) { ?>
+                                                    <a href="<?php echo esc_url( $item['link'] ); ?>" class="btn <?php echo ( 'suggested' === $key ? 'btn-default' : 'btn-success' ); ?> rounded-0 px-3"><?php echo ! empty( $item['button'] ) ? esc_html( $item['button'] ) : esc_html__( 'Open', 'hide-my-wp' ); ?></a>
+												<?php } ?>
+												<?php if ( ! empty( $item['start'] ) && ! empty( $item['javascript'] ) ) { ?>
+                                                    <form method="POST" class="m-0 d-inline-block" id="hmwp_malware_start">
+														<?php wp_nonce_field( 'hmwp_malwarescan_start', 'hmwp_nonce' ); ?>
+                                                        <input type="hidden" name="action" value="hmwp_malwarescan_start"/>
+                                                        <button type="submit" class="btn btn-default rounded-0 px-3"><?php echo esc_html( $item['button'] ); ?></button>
+                                                    </form>
+												<?php } elseif ( ! empty( $item['javascript'] ) ) { ?>
+													<?php // Suggested items get a plain button. A primary colour on something
+													      // we just called optional pulls the eye to the wrong row. ?>
+													<?php
+													// Free marks a premium-only repair by setting javascript to
+													// the string "pro". Rendering that straight into onclick
+													// produced onclick="pro", a button that looked live and did
+													// nothing. The row still explains the problem and how to fix
+													// it by hand; only the one-click repair is premium.
+													if ( 'pro' === $item['javascript'] ) { ?>
+                                                        <button type="button" class="btn btn-warning rounded-0 px-3" onclick="jQuery('#hmwp_ghost_mode_modal').modal('show')"><?php echo esc_html__( 'PRO', 'hide-my-wp' ); ?></button>
+													<?php } else { ?>
+                                                        <button type="button" class="btn <?php echo ( 'suggested' === $key ? 'btn-default' : 'btn-success' ); ?> rounded-0 px-3" onclick="<?php echo esc_attr( $item['javascript'] ); ?>"><?php echo ! empty( $item['button'] ) ? esc_html( $item['button'] ) : esc_html__( 'Fix it', 'hide-my-wp' ); ?></button>
+													<?php } ?>
+												<?php } ?>
+                                            </td>
+                                        </tr>
+									<?php } ?>
+                                    </tbody>
+                                </table>
+
+							<?php } ?>
+
+						<?php
+						// The upgrade sits where the explanation would be, at the bottom of
+						// the list someone has just read. That is the moment they are looking
+						// at findings they may not fully understand, which is when the offer
+						// is useful rather than an interruption. Everything above it works, so
+						// nothing here is a locked feature: the list, the scores and the task
+						// details are all free. This row only adds the wording.
+						//
+						// Nothing here tests the edition. The account server decides who gets
+						// an answer, so a website whose account carries an allowance gets the
+						// real controls and everything else falls through to the offer.
+						?>
+
+						<?php if ( $ai_ready || $ai_used_up ) { ?>
+							<?php
+							// One call explains every finding above. Behind a button on
+							// purpose, so using one of the monthly checks is a choice
+							// rather than something that happens on every page load.
+							?>
+                            <div class="col-sm-12 px-4 py-3 d-flex flex-row flex-wrap justify-content-between align-items-center border-top" style="gap: 10px;">
+                                <div class="text-muted small" style="max-width: 62em;">
+									<?php if ( $ai_used_up ) { ?>
+										<?php
+										echo $ai_resets
+											? esc_html(
+												sprintf(
+												/* translators: %s: Date the monthly allowance resets. */
+													__( 'No AI checks left this month, they reset on %s.', 'hide-my-wp' ),
+													$ai_resets
+												)
+											)
+											: esc_html__( 'No AI checks left this month.', 'hide-my-wp' );
+										?>
+									<?php } elseif ( $summary <> '' ) { ?>
+										<?php echo esc_html__( 'Explained for your website. Run it again after you make changes.', 'hide-my-wp' ); ?>
+									<?php } else { ?>
+										<?php echo esc_html__( 'Get these findings explained for your website, ranked by what actually puts you at risk.', 'hide-my-wp' ); ?>
+									<?php } ?>
+									<?php if ( ! $ai_used_up && ! empty( $ai_quota['data']['allowed'] ) ) { ?>
+                                        <span class="ml-1">
+                                            <?php
+                                            $ai_left = max( 0, (int) $ai_quota['data']['allowed'] - (int) $ai_quota['data']['used'] );
+                                            echo esc_html(
+	                                            sprintf(
+		                                            /* translators: 1: Checks left. 2: Checks allowed each month. */
+		                                            _n( '%1$s of %2$s AI check left this month', '%1$s of %2$s AI checks left this month', $ai_left, 'hide-my-wp' ),
+		                                            $ai_left,
+		                                            (int) $ai_quota['data']['allowed']
+	                                            )
+                                            );
+                                            ?>
+                                        </span>
+									<?php } ?>
+                                </div>
+								<?php if ( ! $ai_used_up ) { ?>
+                                    <form method="POST" id="hmwp_ai_explain" class="m-0">
+										<?php wp_nonce_field( 'hmwp_ai_explain', 'hmwp_nonce' ); ?>
+                                        <input type="hidden" name="action" value="hmwp_ai_explain"/>
+                                        <button type="submit" class="btn btn-success rounded-0 px-4" style="white-space: nowrap;">
+											<?php echo ( $has_ai ? esc_html__( 'Explain Again', 'hide-my-wp' ) : esc_html__( 'Explain These Findings', 'hide-my-wp' ) ); ?>
+                                        </button>
+                                    </form>
+								<?php } ?>
+                            </div>
+
+						<?php } else { ?>
+
+                            <div class="col-sm-12 px-4 py-3 d-flex flex-row flex-wrap justify-content-between align-items-center border-top" style="gap: 10px;">
+                                <div class="text-muted small" style="max-width: 62em;">
+									<?php if ( $ai_inactive ) { ?>
+										<?php // Naming the missing thing beats a bare PRO badge. The
+										      // account answered, so this is a fact about the licence
+										      // rather than a guess about the edition. ?>
+										<?php echo esc_html__( 'AI Security Explanations need an active subscription. Everything else on this page keeps working.', 'hide-my-wp' ); ?>
+									<?php } else { ?>
+										<?php echo esc_html__( 'Get these findings explained for your website, ranked by what actually puts you at risk.', 'hide-my-wp' ); ?>
+									<?php } ?>
+                                </div>
+									<?php // btn-warning without the CTA class, matching the PRO buttons
+									      // already on this screen. The class draws a corner ribbon, which
+									      // collides with a button whose label is already PRO. ?>
+								<?php if ( $ai_inactive && ! empty( $ai_quota['renew'] ) ) { ?>
+                                    <a href="<?php echo esc_url( $ai_quota['renew'] ); ?>" target="_blank" rel="noopener" class="btn btn-warning rounded-0 px-4" style="white-space: nowrap;">
+										<?php echo esc_html__( 'Renew', 'hide-my-wp' ); ?>
+                                    </a>
+								<?php } else { ?>
+                                    <button type="button" class="btn btn-warning rounded-0 px-4" style="white-space: nowrap;" onclick="jQuery('#hmwp_ghost_mode_modal').modal('show')">
+										<?php echo esc_html__( 'PRO', 'hide-my-wp' ); ?>
+                                    </button>
+								<?php } ?>
+                            </div>
+
+						<?php } ?>
+
+						<?php } ?>
+                        </div>
+
+						<?php
 						// Score, then the sentence that explains the score, then the action.
 						// The summary used to sit above the list it describes, where it read
 						// as a stray paragraph. It belongs with the number it is talking about.
@@ -301,261 +533,6 @@ if ( file_exists( _HMWP_MODEL_DIR_ . 'Ghostdoctor.php' ) ) {
 								<?php } ?>
                             </div>
                         </div>
-
-                    </div>
-                </div>
-            </div>
-
-            <!--
-                The list itself. Three sources are merged into it so nobody has to
-                read three tables and work out which one matters most.
-            -->
-			<?php
-			// One colour per level, used for the badge and the row accent so a
-			// glance down the left edge tells you where the serious items are.
-			$levels = array(
-				'critical'  => array(
-					'label' => esc_html__( 'Critical', 'hide-my-wp' ),
-					'note'  => esc_html__( 'Someone could get in, or your website is broken right now.', 'hide-my-wp' ),
-					'class' => 'text-danger',
-					'color' => 'var(--hmwp-color-text-danger)',
-				),
-				'important' => array(
-					'label' => esc_html__( 'Important', 'hide-my-wp' ),
-					'note'  => esc_html__( 'A real weakness. Worth fixing this week.', 'hide-my-wp' ),
-					'class' => 'text-danger',
-					'color' => 'var(--hmwp-color-highlight)',
-				),
-				'suggested' => array(
-					'label' => esc_html__( 'Suggested', 'hide-my-wp' ),
-					'note'  => esc_html__( 'Hardening. Worth doing when you have time.', 'hide-my-wp' ),
-					'class' => 'text-muted',
-					'color' => 'var(--hmwp-color-text-muted)',
-				),
-			);
-			?>
-
-            <div id="hmwp_actions_widget" class="card col-sm-12 p-0 m-0 mb-3 postbox <?php echo esc_attr( postbox_classes( 'hmwp_actions_widget', $page ) ); ?>">
-                <div class="postbox-header hmwp_header">
-                    <h3 class="card-title p-2 m-0 hndle">
-						<?php echo esc_html__( 'What To Do Next', 'hide-my-wp' ); ?>
-						<?php if ( $counts['critical'] ) { ?>
-                            <span class="text-danger">(<?php echo esc_html( $counts['critical'] ); ?> <?php echo esc_html__( 'critical', 'hide-my-wp' ); ?>)</span>
-						<?php } ?>
-                    </h3>
-                    <div class="handle-actions hide-if-no-js mr-2">
-                        <button type="button" class="handlediv" aria-expanded="true">
-                            <span class="toggle-indicator" aria-hidden="true"></span>
-                        </button>
-                    </div>
-                </div>
-                <div class="inside">
-                    <div class="card-body p-0">
-
-						<?php
-						if ( ! empty( $view->report ) && HMWP_Classes_Tools::getHostName() ) { ?>
-                            <div class="px-4 pt-4 text-black-50 hmwp_managed"><?php
-								/* translators: 1: Hosting company name. */
-								echo wp_kses_post( sprintf( __( 'Server settings, such as the PHP version, are managed by your host, %1$s.', 'hide-my-wp' ), '<strong>' . esc_html( HMWP_Classes_Tools::getHostName() ) . '</strong>' ) ); ?></div>
-						<?php } ?>
-
-						<?php if ( empty( $actions ) ) { ?>
-
-                            <div class="p-4 text-center">
-								<?php if ( empty( $view->report ) ) { ?>
-                                    <div class="text-muted"><?php echo esc_html__( 'Run a scan to see what needs your attention.', 'hide-my-wp' ); ?></div>
-								<?php } else { ?>
-                                    <div class="text-success" style="font-size: 1.1rem;">
-                                        <i class="dashicons dashicons-yes mr-2" style="font-size: 1.6rem !important;"></i>
-										<?php echo esc_html__( 'Nothing needs your attention. Every check passed.', 'hide-my-wp' ); ?>
-                                    </div>
-								<?php } ?>
-                            </div>
-
-						<?php } else { ?>
-
-							<?php foreach ( $levels as $key => $level ) {
-
-								if ( empty( $counts[ $key ] ) ) {
-									continue;
-								}
-								?>
-
-                                <div class="col-sm-12 px-4 pt-4 pb-2">
-                                    <h4 class="card-title m-0" style="font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: <?php echo esc_attr( $level['color'] ); ?>;">
-										<?php echo esc_html( $level['label'] ); ?>
-                                        <span class="text-muted">(<?php echo esc_html( $counts[ $key ] ); ?>)</span>
-                                    </h4>
-                                    <div class="text-muted small"><?php echo esc_html( $level['note'] ); ?></div>
-                                </div>
-
-								<?php
-								// Layout follows the pattern Wordfence uses for scan results:
-								// fixed table layout so the action column never moves, a 4px
-								// left border carrying the severity colour, one divider per row,
-								// and every control in a single right aligned row. The severity
-								// word is not repeated on each row because the section heading
-								// above already says it.
-								?>
-                                <table class="table table_securitycheck border-0 m-0" style="width: 100%; table-layout: fixed;">
-                                    <tbody>
-									<?php foreach ( $actions as $index => $item ) {
-										if ( $item['severity'] <> $key ) {
-											continue;
-										}
-
-										$oneline = ! empty( $item['action_text'] ) ? $item['action_text'] : $item['why'];
-
-										// Everything that is not the one line above goes behind Details:
-										// the reasoning when the model wrote one, and the built in
-										// advice with its links to the settings screens and guides.
-										$more = array();
-										if ( ! empty( $item['action_text'] ) && ! empty( $item['why'] ) ) {
-											$more[] = esc_html( $item['why'] );
-										}
-										if ( ! empty( $item['detail'] ) ) {
-											$more[] = wp_kses_post( $item['detail'] );
-										}
-										$has_more = ! empty( $more );
-										?>
-                                        <tr>
-                                            <td style="border-left: 4px solid <?php echo esc_attr( $level['color'] ); ?>; padding: 1.1rem 1.4rem; vertical-align: middle;">
-                                                <div style="font-weight: 600; margin-bottom: 2px;"><?php echo esc_html( $item['title'] ); ?></div>
-                                                <div class="text-muted small" style="max-width: 62em;"><?php echo wp_kses_post( $oneline ); ?></div>
-												<?php if ( $has_more ) { ?>
-                                                    <div id="hmwp_why_<?php echo esc_attr( $index ); ?>" class="text-muted small mt-2" style="display: none; max-width: 62em; padding-left: 12px; border-left: 2px solid var(--hmwp-color-border-light);">
-														<?php foreach ( $more as $part ) { ?>
-                                                            <div class="mb-2"><?php echo $part; //phpcs:ignore ?></div>
-														<?php } ?>
-                                                    </div>
-												<?php } ?>
-                                            </td>
-                                            <td style="width: 250px; padding: 1.1rem 1.4rem; text-align: right; vertical-align: middle; white-space: nowrap;">
-												<?php if ( $has_more ) { ?>
-                                                    <button type="button" class="btn btn-light rounded-0 px-3"
-                                                            onclick="jQuery('#hmwp_why_<?php echo esc_js( $index ); ?>').slideToggle(120);"><?php echo esc_html__( 'Details', 'hide-my-wp' ); ?></button>
-												<?php } ?>
-												<?php if ( ! empty( $item['link'] ) ) { ?>
-                                                    <a href="<?php echo esc_url( $item['link'] ); ?>" class="btn btn-default rounded-0 px-3"><?php echo esc_html__( 'Open', 'hide-my-wp' ); ?></a>
-												<?php } ?>
-												<?php if ( ! empty( $item['javascript'] ) ) { ?>
-													<?php // Suggested items get a plain button. A primary colour on something
-													      // we just called optional pulls the eye to the wrong row. ?>
-													<?php
-													// Free marks a premium-only repair by setting javascript to
-													// the string "pro". Rendering that straight into onclick
-													// produced onclick="pro", a button that looked live and did
-													// nothing. The row still explains the problem and how to fix
-													// it by hand; only the one-click repair is premium.
-													if ( 'pro' === $item['javascript'] ) { ?>
-                                                        <button type="button" class="btn btn-warning rounded-0 px-3" onclick="jQuery('#hmwp_ghost_mode_modal').modal('show')"><?php echo esc_html__( 'PRO', 'hide-my-wp' ); ?></button>
-													<?php } else { ?>
-                                                        <button type="button" class="btn <?php echo ( 'suggested' === $key ? 'btn-default' : 'btn-success' ); ?> rounded-0 px-3" onclick="<?php echo esc_attr( $item['javascript'] ); ?>"><?php echo esc_html__( 'Fix it', 'hide-my-wp' ); ?></button>
-													<?php } ?>
-												<?php } ?>
-                                            </td>
-                                        </tr>
-									<?php } ?>
-                                    </tbody>
-                                </table>
-
-							<?php } ?>
-
-						<?php
-						// The upgrade sits where the explanation would be, at the bottom of
-						// the list someone has just read. That is the moment they are looking
-						// at findings they may not fully understand, which is when the offer
-						// is useful rather than an interruption. Everything above it works, so
-						// nothing here is a locked feature: the list, the scores and the task
-						// details are all free. This row only adds the wording.
-						//
-						// Nothing here tests the edition. The account server decides who gets
-						// an answer, so a website whose account carries an allowance gets the
-						// real controls and everything else falls through to the offer.
-						?>
-
-						<?php if ( $ai_ready || $ai_used_up ) { ?>
-							<?php
-							// One call explains every finding above. Behind a button on
-							// purpose, so using one of the monthly checks is a choice
-							// rather than something that happens on every page load.
-							?>
-                            <div class="col-sm-12 px-4 py-3 d-flex flex-row justify-content-between align-items-center border-top">
-                                <div class="text-muted small" style="max-width: 62em;">
-									<?php if ( $ai_used_up ) { ?>
-										<?php
-										echo $ai_resets
-											? esc_html(
-												sprintf(
-												/* translators: %s: Date the monthly allowance resets. */
-													__( 'No AI checks left this month, they reset on %s.', 'hide-my-wp' ),
-													$ai_resets
-												)
-											)
-											: esc_html__( 'No AI checks left this month.', 'hide-my-wp' );
-										?>
-									<?php } elseif ( $summary <> '' ) { ?>
-										<?php echo esc_html__( 'Explained for your website. Run it again after you make changes.', 'hide-my-wp' ); ?>
-									<?php } else { ?>
-										<?php echo esc_html__( 'Get these findings explained for your website, ranked by what actually puts you at risk.', 'hide-my-wp' ); ?>
-									<?php } ?>
-									<?php if ( ! $ai_used_up && ! empty( $ai_quota['data']['allowed'] ) ) { ?>
-                                        <span class="ml-1">
-                                            <?php
-                                            $ai_left = max( 0, (int) $ai_quota['data']['allowed'] - (int) $ai_quota['data']['used'] );
-                                            echo esc_html(
-	                                            sprintf(
-		                                            /* translators: 1: Checks left. 2: Checks allowed each month. */
-		                                            _n( '%1$s of %2$s AI check left this month', '%1$s of %2$s AI checks left this month', $ai_left, 'hide-my-wp' ),
-		                                            $ai_left,
-		                                            (int) $ai_quota['data']['allowed']
-	                                            )
-                                            );
-                                            ?>
-                                        </span>
-									<?php } ?>
-                                </div>
-								<?php if ( ! $ai_used_up ) { ?>
-                                    <form method="POST" id="hmwp_ai_explain" class="m-0">
-										<?php wp_nonce_field( 'hmwp_ai_explain', 'hmwp_nonce' ); ?>
-                                        <input type="hidden" name="action" value="hmwp_ai_explain"/>
-                                        <button type="submit" class="btn btn-success rounded-0 px-4" style="white-space: nowrap;">
-											<?php echo ( $has_ai ? esc_html__( 'Explain Again', 'hide-my-wp' ) : esc_html__( 'Explain These Findings', 'hide-my-wp' ) ); ?>
-                                        </button>
-                                    </form>
-								<?php } ?>
-                            </div>
-
-						<?php } else { ?>
-
-                            <div class="col-sm-12 px-4 py-3 d-flex flex-row justify-content-between align-items-center border-top">
-                                <div class="text-muted small" style="max-width: 62em;">
-									<?php if ( $ai_inactive ) { ?>
-										<?php // Naming the missing thing beats a bare PRO badge. The
-										      // account answered, so this is a fact about the licence
-										      // rather than a guess about the edition. ?>
-										<?php echo esc_html__( 'AI Security Explanations need an active subscription. Everything else on this page keeps working.', 'hide-my-wp' ); ?>
-									<?php } else { ?>
-										<?php echo esc_html__( 'Get these findings explained for your website, ranked by what actually puts you at risk.', 'hide-my-wp' ); ?>
-									<?php } ?>
-                                </div>
-									<?php // btn-warning without the CTA class, matching the PRO buttons
-									      // already on this screen. The class draws a corner ribbon, which
-									      // collides with a button whose label is already PRO. ?>
-								<?php if ( $ai_inactive && ! empty( $ai_quota['renew'] ) ) { ?>
-                                    <a href="<?php echo esc_url( $ai_quota['renew'] ); ?>" target="_blank" rel="noopener" class="btn btn-warning rounded-0 px-4" style="white-space: nowrap;">
-										<?php echo esc_html__( 'Renew', 'hide-my-wp' ); ?>
-                                    </a>
-								<?php } else { ?>
-                                    <button type="button" class="btn btn-warning rounded-0 px-4" style="white-space: nowrap;" onclick="jQuery('#hmwp_ghost_mode_modal').modal('show')">
-										<?php echo esc_html__( 'PRO', 'hide-my-wp' ); ?>
-                                    </button>
-								<?php } ?>
-                            </div>
-
-						<?php } ?>
-
-						<?php } ?>
 
                     </div>
                 </div>

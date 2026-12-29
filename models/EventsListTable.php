@@ -499,9 +499,6 @@ class HMWP_Models_EventsListTable extends WP_List_Table {
 		$sortable              = $this->get_sortable_columns();
 		$this->_column_headers = array( $columns, $hidden, $sortable );
 
-		// Load threat types for dropdown (cached)
-		$this->threatTypes = $this->getThreatTypeOptions();
-
 		// Load country options for dropdown
 		$this->countryOptions = $this->getCountryOptions();
 

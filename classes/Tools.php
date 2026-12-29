@@ -1488,6 +1488,11 @@ class HMWP_Classes_Tools {
 			$base              = wp_parse_url( $slashed_home, PHP_URL_PATH );
 			$root_path         = ('' === $document_root_fix || 0 === strpos( $root_path, $document_root_fix )) ? $document_root_fix . $base : get_home_path();
 
+			// WP-CLI gives the WordPress folder as document root: don't add the site folder twice
+			if ( $base && $base !== '/' && ! is_dir( $root_path ) && substr( trailingslashit( $document_root_fix ), - strlen( $base ) ) === $base ) {
+				$root_path = $document_root_fix;
+			}
+
 		} elseif ( self::isFlywheel() && defined( 'WP_CONTENT_DIR' ) && dirname( WP_CONTENT_DIR ) ) {
 
 			// If is Flywheel server and the content dir is defined
@@ -2915,7 +2920,10 @@ class HMWP_Classes_Tools {
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->writeToFile( '', 'HMWP_RULES' );
 		// WP-CLI can't see the web server, so remove the plugin's blocks from both rules files in any case
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->clearNginxConf();
-		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->clearRulesFile( '.htaccess' );
+		// An older version installed over this one with WP-CLI doesn't have this method
+		if ( method_exists( HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' ), 'clearRulesFile' ) ) {
+			HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' )->clearRulesFile( '.htaccess' );
+		}
 
 		//clear the locked ips
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Bruteforce_Database' )->clearBlockedIPs();

@@ -56,6 +56,9 @@ delete_option( 'external_updates-hide-my-wp' );
 global $wpdb;
 $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_hmwp\_%' OR option_name LIKE '\_transient\_timeout\_hmwp\_%'" ); //phpcs:ignore
 
+// Remove the list of missing plugin files
+delete_option( 'hmwp_damaged_files' );
+
 // Remove the password check answers
 delete_metadata( 'user', 0, '_hmwp_password_checked', '', true );
 

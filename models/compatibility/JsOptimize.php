@@ -17,6 +17,10 @@ class HMWP_Models_Compatibility_JsOptimize extends HMWP_Models_Compatibility_Abs
 			//Initialize WordPress Filesystem
 			$wp_filesystem = HMWP_Classes_ObjController::initFilesystem();
 			define( 'JCH_CACHE_DIR', $wp_filesystem->wp_content_dir() . 'cache/mycache/' );
+			// JCH builds its file links from JCH_CACHE_URL, so point it to the same folder.
+			if ( ! defined( 'JCH_CACHE_URL' ) ) {
+				define( 'JCH_CACHE_URL', content_url() . '/cache/mycache/' );
+			}
 		}
 
 		add_filter( 'jch_optimize_save_content', array( $this, 'findReplaceCache' ), PHP_INT_MAX );

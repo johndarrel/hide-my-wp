@@ -59,6 +59,8 @@ class HMWP_Controllers_Menu extends HMWP_Classes_FrontController {
 
 			if ( strpos( HMWP_Classes_Tools::getValue( 'page' ), 'hmwp_' ) !== false ) {
 				add_action( 'admin_enqueue_scripts', array( $this->model, 'fixEnqueueErrors' ), PHP_INT_MAX );
+				// Notices of other plugins don't show on the WP Ghost pages
+				add_action( 'in_admin_header', array( $this->model, 'removeNotices' ), PHP_INT_MAX );
 
 				//Say it when something else removed or changed the rules in the config file.
 				HMWP_Classes_ObjController::getClass( 'HMWP_Models_Ruleswatch' )->showNotice();

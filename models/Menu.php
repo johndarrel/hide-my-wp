@@ -507,4 +507,62 @@ class HMWP_Models_Menu {
         }
     }
 
+	/**
+	 * Keep only the WordPress and WP Ghost messages on the WP Ghost pages
+	 * Other plugins still show theirs in the rest of the dashboard
+	 *
+	 * @return void
+	 */
+	public function removeNotices() {
+		global $wp_filter;
+
+		foreach ( array( 'admin_notices', 'all_admin_notices', 'network_admin_notices', 'user_admin_notices' ) as $hook ) {
+			if ( empty( $wp_filter[ $hook ] ) || ! $wp_filter[ $hook ] instanceof WP_Hook ) {
+				continue;
+			}
+
+			foreach ( $wp_filter[ $hook ]->callbacks as $priority => $callbacks ) {
+				foreach ( $callbacks as $callback ) {
+					if ( ! $this->isOwnNotice( $callback['function'] ) ) {
+						remove_action( $hook, $callback['function'], $priority );
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * Is the function from WordPress, WP Ghost or a WP Ghost add-on
+	 *
+	 * @param mixed $function
+	 *
+	 * @return bool
+	 */
+	protected function isOwnNotice( $function ) {
+		try {
+			if ( is_string( $function ) && strpos( $function, '::' ) ) {
+				$function = explode( '::', $function );
+			}
+			if ( is_array( $function ) ) {
+				$reflection = new ReflectionMethod( $function[0], $function[1] );
+			} elseif ( is_object( $function ) && ! $function instanceof Closure ) {
+				$reflection = new ReflectionMethod( $function, '__invoke' );
+			} else {
+				$reflection = new ReflectionFunction( $function );
+			}
+		} catch ( Exception $e ) {
+			return false;
+		}
+
+		$file = wp_normalize_path( (string) $reflection->getFileName() );
+		foreach ( array( ABSPATH . 'wp-admin/', ABSPATH . WPINC . '/', _HMWP_ROOT_DIR_ . '/', dirname( _HMWP_ROOT_DIR_ ) . '/hide-my-wp' ) as $dir ) {
+			$real = realpath( $dir );
+			if ( 0 === strpos( $file, wp_normalize_path( $dir ) ) || ( $real && 0 === strpos( $file, trailingslashit( wp_normalize_path( $real ) ) ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 }

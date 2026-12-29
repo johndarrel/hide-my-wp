@@ -76,14 +76,25 @@ class HMWP_Controllers_Review {
 
 		// Own class: the settings pages hide the standard WordPress notices
 		?>
-		<div class="hmwp_review_box" style="margin:12px 20px 12px 2px;padding:14px 18px;background:#fff;color:#1d2327;border:1px solid #c3c4c7;border-left:4px solid #2271b1;clear:both">
-			<p style="margin:0 0 6px;font-size:15px;font-weight:600"><?php echo esc_html__( 'Has WP Ghost been useful on your site?', 'hide-my-wp' ); ?></p>
-			<p style="margin:0 0 10px;font-size:14px"><?php echo esc_html__( 'Your review on WordPress.org really matters. It helps other site owners find WP Ghost, so the plugin can grow and stay free. If you have a minute, please share your honest experience.', 'hide-my-wp' ); ?></p>
-			<p style="margin:0">
-				<a href="<?php echo esc_url( $url( 'write' ) ); ?>" target="_blank" rel="noopener" class="button button-primary" onclick="var b=this.closest('.hmwp_review_box');setTimeout(function(){b.remove();},100)"><?php echo esc_html__( 'Write a review', 'hide-my-wp' ); ?></a>
-				<a href="<?php echo esc_url( $url( 'later' ) ); ?>" class="button" style="margin-left:6px"><?php echo esc_html__( 'Maybe later', 'hide-my-wp' ); ?></a>
-				<a href="<?php echo esc_url( $url( 'done' ) ); ?>" style="margin-left:12px;line-height:30px"><?php echo esc_html__( "I've already reviewed it", 'hide-my-wp' ); ?></a>
-			</p>
+		<style>
+			.hmwp_review_box { display: flex; align-items: center; gap: 18px; margin: 5px 5px 8px 0; padding: 16px 20px; clear: both; font-size: 1rem; line-height: 1.5; background: var(--hmwp-color-background); color: var(--hmwp-color-text); border-left: 4px solid var(--hmwp-color-primary); }
+			.hmwp_review_box img { width: 52px; height: 52px; object-fit: cover; object-position: left center; flex: none; }
+			.hmwp_review_box .hmwp_review_text { color: var(--hmwp-color-text-muted); }
+			.hmwp_review_box .hmwp_review_title { font-size: 1.15rem; margin-bottom: 4px; }
+			.hmwp_review_box .hmwp_review_buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+			@media (max-width: 600px) { .hmwp_review_box img { display: none; } }
+		</style>
+		<div class="hmwp_review_box">
+			<img src="<?php echo esc_url( _HMWP_ASSETS_URL_ . 'img/logo.svg' ); ?>" alt=""/>
+			<div>
+				<div class="hmwp_review_title"><?php echo esc_html__( 'Has WP Ghost been useful on your site?', 'hide-my-wp' ); ?></div>
+				<div class="hmwp_review_text"><?php echo esc_html__( 'Your review on WordPress.org really matters. It helps other site owners find WP Ghost, so the plugin can grow and stay free. If you have a minute, please share your honest experience.', 'hide-my-wp' ); ?></div>
+				<div class="hmwp_review_buttons">
+					<a href="<?php echo esc_url( $url( 'write' ) ); ?>" target="_blank" rel="noopener" class="btn btn-success rounded-0 px-3" onclick="var b=this.closest('.hmwp_review_box');setTimeout(function(){b.remove();},100)"><?php echo esc_html__( 'Write a review', 'hide-my-wp' ); ?></a>
+					<a href="<?php echo esc_url( $url( 'later' ) ); ?>" class="btn btn-default rounded-0 px-3"><?php echo esc_html__( 'Maybe later', 'hide-my-wp' ); ?></a>
+					<a href="<?php echo esc_url( $url( 'done' ) ); ?>" class="btn btn-link px-2"><?php echo esc_html__( "I've already reviewed it", 'hide-my-wp' ); ?></a>
+				</div>
+			</div>
 		</div>
 		<?php
 	}

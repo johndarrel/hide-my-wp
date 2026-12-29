@@ -32,11 +32,12 @@ class HMWP_Models_Compatibility {
 	}
 
 	/**
-	 * Check some compatibility on page load
+	 * The plugins with their own compatibility class
+	 *
+	 * @return array
 	 */
-	public function checkCompatibility() {
-
-		$compatibilities = array(
+	protected function getPlugins() {
+		return array(
 			'really-simple-ssl/rlrsssl-really-simple-ssl.php'                               => 'HMWP_Models_Compatibility_ReallySimpleSsl',
 			'nitropack/main.php'                                                            => 'HMWP_Models_Compatibility_Nitropack',
 			'hummingbird-performance/wp-hummingbird.php'                                    => 'HMWP_Models_Compatibility_Hummingbird',
@@ -79,6 +80,55 @@ class HMWP_Models_Compatibility {
 			'softaculous/softaculous.php'                                                   => 'HMWP_Models_Compatibility_Softaculous',
 			'aapanel-wp-toolkit/aapanel-wp-toolkit.php'                                     => 'HMWP_Models_Compatibility_Aapanel',
 		);
+	}
+
+	/**
+	 * All the plugins WP Ghost has compatibility settings for
+	 *
+	 * @return array
+	 */
+	public function getSupportedPlugins() {
+		return array_merge( array_keys( $this->getPlugins() ), array(
+			'sucuri-scanner/sucuri.php',
+			'wps-hide-login/wps-hide-login.php',
+			'ppress/profilepress.php',
+			'smart-slider-3/smart-slider-3.php',
+			'nextend-smart-slider3-pro/nextend-smart-slider3-pro.php',
+			'fluent-crm/fluent-crm.php',
+			'fluent-smtp/fluent-smtp.php',
+			'tutor/tutor.php',
+			'theme-my-login/theme-my-login.php',
+			'cdn-enabler/cdn-enabler.php',
+			'comet-cache/comet-cache.php',
+			'hyper-cache/plugin.php',
+			'wp-super-cache/wp-cache.php',
+			'cache-enabler/cache-enabler.php',
+			'wp-maintenance-mode/wp-maintenance-mode.php',
+			'oxygen/functions.php',
+			'js_composer/js_composer.php',
+			'fusion-builder/fusion-builder.php',
+			'beaver-builder/fl-builder.php',
+			'beaver-builder-lite-version/fl-builder.php',
+			'google-sitemap-generator/sitemap.php',
+			'wordpress-seo/wp-seo.php',
+			'seo-by-rank-math/rank-math.php',
+			'wp-seopress/seopress.php',
+			'kadence-blocks/kadence-blocks.php',
+			'debloat/debloat.php',
+			'photo-gallery/photo-gallery.php',
+			'temporary-login-without-password/temporary-login-without-password.php',
+			'advanced-access-manager/aam.php',
+			'loginpress/loginpress.php',
+			'worker/init.php',
+		) );
+	}
+
+	/**
+	 * Check some compatibility on page load
+	 */
+	public function checkCompatibility() {
+
+		$compatibilities = $this->getPlugins();
 
 		try {
 

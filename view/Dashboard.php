@@ -18,7 +18,7 @@ if ( HMWP_Classes_Tools::getOption( 'hmwp_security_alert' ) ) {
 }
 
 // Calculate security score (0-100, higher is better)
-$hmwp_risk_percent   = ( count( $view->risktasks ) > 0 ) ? round( ( count( $view->riskreport ) * 100 ) / count( $view->risktasks ) ) : 0;
+list( $hmwp_risk_percent ) = HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_SecurityCheck' )->getRisk( $view->riskreport );
 $hmwp_security_score = 100 - $hmwp_risk_percent;
 
 ?>
@@ -148,12 +148,12 @@ $hmwp_security_score = 100 - $hmwp_risk_percent;
         </table>
     </div>
 
-    <?php if ( $hmwp_risk_percent > 0 ) { ?>
+    <?php if ( $hmwp_urgent = HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_SecurityCheck' )->getUrgentItems() ) { ?>
         <div style="padding: 40px 0 20px 0;">
             <div class="hmwp_actions_title"><?php echo esc_html__( 'Urgent Security Actions Required', 'hide-my-wp' ); ?></div>
             <ul class="hmwp_actions_list">
-                <?php foreach ( $view->riskreport as $function => $row ) { ?>
-                    <li class="hmwp_actions_item"><?php echo wp_kses_post( $row['solution'] ); ?></li>
+                <?php foreach ( $hmwp_urgent as $row ) { ?>
+                    <li class="hmwp_actions_item"><strong><?php echo esc_html( $row['title'] ); ?></strong><br/><?php echo wp_kses_post( $row['why'] ); ?><?php if ( ! empty( $row['link'] ) ) { ?> <a href="<?php echo esc_url( $row['link'] ); ?>"><?php echo esc_html( $row['button'] ); ?></a><?php } ?></li>
                 <?php } ?>
             </ul>
         </div>

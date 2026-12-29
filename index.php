@@ -6,7 +6,7 @@
   Plugin Name: WP Ghost Lite
   Plugin URI: https://wordpress.org/plugins/hide-my-wp/
   Description: Proactive WordPress Hack Prevention: Secure WP paths & login, firewall protection, brute force defense, 2FA, GEO security & bot blocking.
-  Version: 7.1.03
+  Version: 7.2.01
   Author: WP Ghost
   Company: MINBO QRE SRL
   Author URI: https://wpghost.com
@@ -24,10 +24,10 @@ defined( 'ABSPATH' ) || die( 'Cheating uh?' );
 if ( ! defined( 'HMW_VERSION' ) ) {
 
 	//Set current plugin version
-	define( 'HMWP_VERSION', '7.1.03' );
+	define( 'HMWP_VERSION', '7.2.01' );
 
 	// Oldest version offered in Rollback, raise it when a security fix ships
-	define( 'HMWP_STABLE_VERSION', '7.0.16' );
+	define( 'HMWP_STABLE_VERSION', '7.1.03' );
 
 	//Set the type of plugin
 	define( 'HMWP_CLASS_CTA', 'hmwp_pro' );
@@ -52,12 +52,35 @@ if ( ! defined( 'HMW_VERSION' ) ) {
 
 		// Import main classes
 		include_once _HMWP_CLASSES_DIR_ . 'ObjController.php';
+		if ( is_file( _HMWP_CLASSES_DIR_ . 'Repair.php' ) ) {
+			include_once _HMWP_CLASSES_DIR_ . 'Repair.php';
+			HMWP_Classes_Repair::watch();
+		}
 
 		if ( class_exists( 'HMWP_Classes_ObjController' ) ) {
 
 			// Load Exception, Error and Tools class
 			HMWP_Classes_ObjController::getClass( 'HMWP_Classes_Tools' );
 			HMWP_Classes_ObjController::getClass( 'HMWP_Classes_Error' );
+
+			// A plugin file is missing: show only the alert in admin, the paths keep working
+			if ( is_admin() && ! ( defined( 'HMWP_DISABLE' ) && HMWP_DISABLE ) && class_exists( 'HMWP_Classes_Repair', false ) && HMWP_Classes_Repair::isOn() ) {
+				HMWP_Classes_Repair::hooks();
+				if ( HMWP_Classes_Repair::isOff() ) {
+					return;
+				}
+				HMWP_Classes_ObjController::getClass( 'HMWP_Classes_FrontController' );
+				if ( $hmwp_firewall = HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Firewall' ) ) {
+					$hmwp_firewall->init();
+				}
+
+				return;
+			}
+
+			// The website stopped because of a missing file: it goes on without WP Ghost until the file is back
+			if ( class_exists( 'HMWP_Classes_Repair', false ) && HMWP_Classes_Repair::isOff() ) {
+				return;
+			}
 
 			// Load Front Controller
 			HMWP_Classes_ObjController::getClass( 'HMWP_Classes_FrontController' );
@@ -208,8 +231,12 @@ if ( ! defined( 'HMW_VERSION' ) ) {
 
 		}
 
-	} catch ( Exception $e ) {
-
+	} catch ( Throwable $e ) {
+		// The website goes on without the part that failed
+		error_log( 'WP Ghost: ' . $e->getMessage() . ' in ' . basename( $e->getFile() ) . ':' . $e->getLine() ); //phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		if ( class_exists( 'HMWP_Classes_Repair', false ) ) {
+			HMWP_Classes_Repair::stopped();
+		}
 	}
 
 }

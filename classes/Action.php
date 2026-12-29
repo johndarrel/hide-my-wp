@@ -130,7 +130,8 @@ class HMWP_Classes_Action extends HMWP_Classes_FrontController {
 				"name"    => "HMWP_Controllers_Malwarescan",
 				"actions" => array(
 					"action" => array(
-						"hmwp_malwarescan_install"
+						"hmwp_malwarescan_install",
+						"hmwp_malwarescan_start"
 					)
 				),
 			),

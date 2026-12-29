@@ -609,6 +609,11 @@ class HMWP_Controllers_Rewrite extends HMWP_Classes_FrontController {
 			}
 		}
 
+		// A plugin file is missing: the menu would need it
+		if ( class_exists( 'HMWP_Classes_Repair', false ) && HMWP_Classes_Repair::isOn() ) {
+			return;
+		}
+
 		// Show the menu for admins only
 		HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Menu' )->hookInit();
 
