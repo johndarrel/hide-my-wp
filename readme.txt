@@ -1,4 +1,4 @@
-﻿=== Hide My WP Ghost - Security & Firewall ===
+﻿=== Hide My WP Ghost - Security & Firewall, Hide Login, 2FA ===
 Contributors: johndarrel
 Tags: security,firewall,brute force,login,hide my wp
 Requires at least: 5.8
