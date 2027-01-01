@@ -44,9 +44,19 @@ class HMWP_Models_Bruteforce_Shortcode {
 		// Get the active Brute Force name
 		$name = $bruteForceModel->getName();
 
+		// Fields to copy into the login form when the shortcode stands outside it (V3 binds to the form by itself)
+		$copy = array(
+			'Math'      => array( 'brute_num', 'brute_ck' ),
+			'Turnstile' => array( 'cf-turnstile-response' ),
+			'GoogleV2'  => array( 'g-recaptcha-response' ),
+		);
+		if ( HMWP_Classes_Tools::getOption( 'brute_google_checkbox' ) ) {
+			$copy['Google'] = array( 'g-recaptcha-response' );
+		}
+
 		// If extra script is needed for the shortcode
 		$script = '';
-		if ( $name == 'Math' ) {
+		if ( isset( $copy[ $name ] ) ) {
 			$script = '<script>
 					(function () {
 					  function upsertHidden(form, name, value) {
@@ -70,15 +80,15 @@ class HMWP_Models_Bruteforce_Shortcode {
 					  function reCaptchaSubmit(e) {
 					    var form = e.target;
 					
-					    // Prefer fields inside the form; fallback if your fields are outside the form
-					    var bruteNumEl = form.querySelector(\'[name="brute_num"]\') || document.querySelector(\'[name="brute_num"]\');
-					    var bruteCkEl  = form.querySelector(\'[name="brute_ck"]\')  || document.querySelector(\'[name="brute_ck"]\');
+					    // A search form needs no captcha
+					    if (!form || !form.querySelector || form.querySelector(\'[name="s"]\')) return;
 					
-					    if (bruteNumEl && bruteCkEl) {
-					      upsertHidden(form, "brute_num", bruteNumEl.value);
-					      upsertHidden(form, "brute_ck", bruteCkEl.value);
-					    }
-					
+					    // Fields inside the form are sent by the form itself
+					    ' . wp_json_encode( $copy[ $name ] ) . '.forEach(function (name) {
+					      if (form.querySelector(\'[name="\' + name + \'"]:not([data-hmwp="1"])\')) return;
+					      var field = document.querySelector(\'[name="\' + name + \'"]:not([data-hmwp="1"])\');
+					      if (field) upsertHidden(form, name, field.value);
+					    });
 					  }
 					
 					  // Capture phase so we run before most libraries’ submit handlers
@@ -91,8 +101,12 @@ class HMWP_Models_Bruteforce_Shortcode {
 		// Get the active Brute Force class
 		$bruteforce = $bruteForceModel->getInstance();
 
-		// Return the active brute force
-		return $bruteforce->head() . $bruteforce->form() . $script;
+		// The captcha prints itself: catch it, so it shows where the shortcode stands
+		ob_start();
+		$bruteforce->head();
+		$bruteforce->form();
+
+		return ob_get_clean() . $script;
 
 	}
 

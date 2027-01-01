@@ -372,6 +372,11 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Update - The Threats Log records attacks from the first visit on new sites
 * Update - Compatibility with WooCommerce on the two-factor login page
 * Update - Compatibility with JCH Optimize 7
+* Update - Captcha shortcode works with Cloudflare Turnstile and Google reCAPTCHA V2
+* Update - Temporary Login pages fit phone screens
+* Update - Firewall check for missing PHP files also reads encoded names
+* Update - Custom paths also apply to the WordPress speculation rules
+* Update - wp-config.php is in the default list of Hide Common Files
 * Update - Security Check shows which repairs are in Premium
 
 = 7.1.03 (25 Dec 2026) =

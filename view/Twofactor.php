@@ -80,7 +80,7 @@ if ( ! isset( $view ) ) {
                                 <div class="hmwp_2fa_forced col-sm-12 row py-3 mx-1 my-3">
                                     <div class="col-sm-4 p-1 pl-5">
                                         <div class="font-weight-bold"><?php echo esc_html__( 'Apply to Roles', 'hide-my-wp' ); ?>:</div>
-                                        <div class="small text-black-50"><?php echo esc_html__( "Leave empty to require 2FA for staff roles only: administrators, editors, authors and shop managers.", 'hide-my-wp' ); ?></div>
+                                        <div class="small text-black-50"><?php echo esc_html__( 'Leave empty for staff roles only: administrators, editors, authors, contributors and shop managers.', 'hide-my-wp' ); ?></div>
                                     </div>
                                     <div class="col-sm-8 p-0 input-group">
                                         <select multiple name="hmwp_2fa_forced_roles[]" class="selectpicker form-control mb-1">

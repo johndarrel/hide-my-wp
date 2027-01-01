@@ -2912,6 +2912,12 @@ class HMWP_Models_Rewrite {
 				//fix the relative links before
 				if ( HMWP_Classes_Tools::getOption( 'hmwp_fix_relative' ) ) {
 					$content = $this->fixRelativeLinks( $content );
+				} elseif ( stripos( $content, 'speculationrules' ) !== false ) {
+					// WordPress lists the theme and plugin folders here as relative paths // 12.2026
+					$rules = preg_replace_callback( '#<script\b[^>]*\btype=["\']?speculationrules["\']?[^>]*>[\s\S]*?</script\s*>#i', function ( $m ) {
+						return $this->fixRelativeLinks( $m[0] );
+					}, $content );
+					$content = is_string( $rules ) ? $rules : $content;
 				}
 
 				//Find & Replace the tags and headers

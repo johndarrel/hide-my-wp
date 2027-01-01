@@ -211,7 +211,12 @@ class HMWP_Models_Firewall_Threats {
 	protected function matchProhibitedUrl( $path ) {
 
 		$path  = (string) $path;
-		$lower = strtolower( $path );
+
+		// payments%2ephp is the same address as payments.php: read coded letters, digits and dots // 12.2026
+		$plain = preg_replace_callback( '/%(?:2[de]|3[0-9]|[46][1-9a-f]|5[0-9af]|7[0-9ae])/i', function ( $m ) {
+			return rawurldecode( $m[0] );
+		}, $path );
+		$lower = strtolower( is_string( $plain ) ? $plain : $path );
 
 		// 1) Hard targets / sensitive paths
 		$prohibitedNeedles = array(

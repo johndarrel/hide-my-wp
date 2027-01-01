@@ -11,6 +11,8 @@ if ( ! empty( $users ) ) {
     $pagination = HMWP_Classes_Tools::getPagination( $users );
     ?>
 
+    <?php // Scrolls sideways on phones instead of widening the page ?>
+    <div class="table-responsive">
     <table class="table table-striped">
         <tr>
             <th><?php echo esc_html__( 'User', 'hide-my-wp' ); ?></th>
@@ -141,11 +143,14 @@ if ( ! empty( $users ) ) {
 
         <?php endforeach; ?>
     </table>
+    </div>
 
     <?php echo $pagination; //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
 <?php } else { ?>
 
+    <?php // Scrolls sideways on phones instead of widening the page ?>
+    <div class="table-responsive">
     <table class="table table-striped">
         <tr>
             <th><?php echo esc_html__( 'User', 'hide-my-wp' ); ?></th>
@@ -163,5 +168,6 @@ if ( ! empty( $users ) ) {
             </td>
         </tr>
     </table>
+    </div>
 
 <?php } ?>

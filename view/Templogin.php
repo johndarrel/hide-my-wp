@@ -153,9 +153,9 @@ global $wp_roles;
 				<?php do_action( 'hmwp_temporary_login_form_end' ) ?>
 
                  <div class="col-sm-12 m-0 p-2 card-footer save-button text-center">
-                    <button type="submit" class="btn rounded-0 btn-success px-5 mr-3 save"><?php echo esc_html__( 'Save', 'hide-my-wp' ); ?></button>
+                    <button type="submit" class="btn rounded-0 btn-success px-5 mr-3 my-1 save"><?php echo esc_html__( 'Save', 'hide-my-wp' ); ?></button>
 					<?php if ( HMWP_Classes_Tools::getOption( 'hmwp_templogin' ) ) { ?>
-                        <button type="button" class="btn rounded-0 btn-success px-5 mr-5" onclick="jQuery('#hmwp_templogin_modal_new').modal('show');"><?php echo esc_html__( 'Add New Temporary Login', 'hide-my-wp' ); ?></button>
+                        <button type="button" class="btn rounded-0 btn-success px-5 mr-5 my-1" onclick="jQuery('#hmwp_templogin_modal_new').modal('show');"><?php echo esc_html__( 'Add New Temporary Login', 'hide-my-wp' ); ?></button>
 					<?php } ?>
                 </div>
             </form>

@@ -434,6 +434,7 @@ class HMWP_Classes_Tools {
 			'hmwp_hide_oldpaths_themes'      => 0,
 			'hmwp_hide_oldpaths_types'       => array( 'php', 'txt', 'html', 'lock' ),
 			'hmwp_hide_commonfiles_files'    => array(
+				'wp-config.php',
 				'wp-config-sample.php',
 				'readme.html',
 				'readme.txt',

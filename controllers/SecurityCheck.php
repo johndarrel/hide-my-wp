@@ -242,6 +242,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 		$percent  = $tasks ? (int) round( count( $riskreport ) * 100 / $tasks ) : 0;
 		$known    = 0;
 		$critical = isset( $riskreport['checkMalwareScan']['state'] ) && 'malicious' === $riskreport['checkMalwareScan']['state'] ? 1 : 0;
+		$critical += isset( $riskreport['checkPHP2Shell'] ) ? 1 : 0;
 
 		if ( $critical ) {
 			$percent = max( 30, $percent );
@@ -1800,11 +1801,11 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 			} else {
 				$state = $old ? 'old' : 'clean';
 				// Say the same as the Malware Scan page, also when files were read only in part
-				if ( 'clean' === $state ) {
+				if ( in_array( $state, array( 'clean', 'malicious', 'suspicious' ), true ) ) {
 					$scan = HMWPMS_Classes_ObjController::getClass( 'HMWPMS_Controllers_Scan' );
 					$head = is_object( $scan ) && method_exists( $scan, 'getHeadline' ) ? $scan->getHeadline( false ) : array();
 					if ( isset( $head[1] ) ) {
-						$state = 'warn' === $head[0] ? 'partly' : 'clean';
+						$state = 'clean' === $state && 'warn' === $head[0] ? 'partly' : $state;
 						$title = $head[1];
 					}
 				}
@@ -1837,13 +1838,13 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				break;
 			case 'malicious':
 				/* translators: 1: Number of files or records. */
-				$value = esc_html( sprintf( _n( '%1$d malicious item found', '%1$d malicious items found', $counts[3], 'hide-my-wp' ), $counts[3] ) );
+				$value = $title ? esc_html( $title ) : esc_html( sprintf( _n( '%1$d malicious item found', '%1$d malicious items found', $counts[3], 'hide-my-wp' ), $counts[3] ) );
 				/* translators: 1: Link to the Malware Scan page. */
 				$solution = sprintf( esc_html__( 'Open %1$s and clean the infected files.', 'hide-my-wp' ), $link );
 				break;
 			case 'suspicious':
 				/* translators: 1: Number of files or records. */
-				$value = esc_html( sprintf( _n( '%1$d suspicious item to check', '%1$d suspicious items to check', $counts[2], 'hide-my-wp' ), $counts[2] ) );
+				$value = $title ? esc_html( $title ) : esc_html( sprintf( _n( '%1$d suspicious item to check', '%1$d suspicious items to check', $counts[2], 'hide-my-wp' ), $counts[2] ) );
 				/* translators: 1: Link to the Malware Scan page. */
 				$solution = sprintf( esc_html__( 'Open %1$s and look at each item. Clean it, or ignore it if you know the file.', 'hide-my-wp' ), $link );
 				break;
