@@ -118,6 +118,7 @@ class HMWP_Classes_Tools {
 			//--
 			'api_token'                      => false,
 			'hmwp_token'                     => false,
+			'hmwp_account'                   => '', //masked email of the connected account
 			'hmwp_connect_banner'            => 0,
 			// Name of the hosting company that installed the plugin, set by: wp hmwp host on
 			'hmwp_host'                      => '',
@@ -1754,6 +1755,61 @@ class HMWP_Classes_Tools {
 
 		return self::cleanResponce( wp_remote_retrieve_body( $response ) ); //clear and get the body
 
+	}
+
+	/**
+	 * Verify a signed reply from the account server with the baked-in public key.
+	 *
+	 * Stops a fake "valid" server (a DNS or hosts redirect of account.wpghost.com)
+	 * from answering for the real one. Non-breaking during rollout: with no key
+	 * set it is a no-op, and an unsigned reply only fails when signing is required.
+	 *
+	 * @param  string  $body       The raw response body that was signed.
+	 * @param  string  $signature  The base64 signature from the response header.
+	 *
+	 * @return bool True if the reply may be trusted.
+	 */
+	public static function verifyApiSignature( $body, $signature ) {
+		// No key yet: signatures are not enforced (transition).
+		if ( ! defined( 'HMWP_API_PUBLIC_KEY' ) || HMWP_API_PUBLIC_KEY === '' ) {
+			return true;
+		}
+
+		$required = ( defined( 'HMWP_REQUIRE_SIGNED_API' ) && HMWP_REQUIRE_SIGNED_API );
+
+		// No signature on the reply: block only when signing is required.
+		if ( ! is_string( $signature ) || $signature === '' ) {
+			return ! $required;
+		}
+
+		$sig = base64_decode( $signature, true );
+		if ( $sig === false ) {
+			return false;
+		}
+
+		// Ed25519 (libsodium, PHP 7.2+). On PHP 7.0/7.1 without sodium_compat we
+		// cannot verify, so defer to the rollout rule instead of locking sites out.
+		if ( ! function_exists( 'sodium_crypto_sign_verify_detached' ) ) {
+			return ! $required;
+		}
+
+		// A wrong-length signature makes sodium throw, so reject it as unverifiable
+		// rather than fatal on a malformed or hostile X-WPG-Signature header.
+		if ( strlen( $sig ) !== SODIUM_CRYPTO_SIGN_BYTES ) {
+			return false;
+		}
+
+		// One or more base64 public keys, comma separated, so a key rotation can
+		// ship the new key next to the old one. The server signs the raw body.
+		foreach ( explode( ',', HMWP_API_PUBLIC_KEY ) as $pub ) {
+			$key = base64_decode( trim( $pub ), true );
+			if ( $key !== false && strlen( $key ) === 32
+			     && sodium_crypto_sign_verify_detached( $sig, (string) $body, $key ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

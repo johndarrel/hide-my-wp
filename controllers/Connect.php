@@ -108,12 +108,24 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 	}
 
 	/**
-	 * Show the activation page only when the user asks for it (banner, sidebar or Lite Mode notice)
+	 * Show the activation page only when the user asks for it and the account server has no sign-in.
+	 * Otherwise the connect window opens on the same page.
 	 *
 	 * @return bool
 	 */
 	public static function showActivation() {
-		return ! HMWP_Classes_Tools::getOption( 'api_token' ) && HMWP_Classes_Tools::getValue( 'hmwp_connect' );
+		return ! HMWP_Classes_Tools::getOption( 'api_token' ) && HMWP_Classes_Tools::getValue( 'hmwp_connect' )
+		       && ! HMWP_Classes_ObjController::getClass( 'HMWP_Models_Link' )->isReady();
+	}
+
+	/**
+	 * New installs see the connect window until they connect or close it.
+	 * Not on websites prepared by a hosting company, they have the banner.
+	 *
+	 * @return bool
+	 */
+	public static function showWindow() {
+		return (int) HMWP_Classes_Tools::getOption( 'hmwp_connect_banner' ) === 1 && ! HMWP_Classes_Tools::getOption( 'api_token' ) && ! HMWP_Classes_Tools::getHostName();
 	}
 
 	/**
@@ -122,6 +134,13 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 	 * @return void
 	 */
 	public static function activationBanner() {
+		// The window behind every Activate Now button
+		if ( ! HMWP_Classes_Tools::getOption( 'api_token' ) && HMWP_Classes_Tools::getOption( 'hmwp_plugin_account_show' ) ) {
+			add_action( 'admin_footer', function () {
+				HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Connect' )->show( 'blocks/ConnectModal' );
+			} );
+		}
+
 		// Lite Mode or a new login path was saved without the backup: ask once, right after the save
 		if ( ! HMWP_Classes_Tools::getOption( 'api_token' ) && get_transient( 'hmwp_backup_notice_' . get_current_user_id() ) ) {
 			delete_transient( 'hmwp_backup_notice_' . get_current_user_id() );
@@ -139,10 +158,10 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 			// Say that the protection is on only while it is
 			$text = ( HMWP_Classes_Tools::getOption( 'hmwp_sqlinjection' ) && HMWP_Classes_Tools::getOption( 'hmwp_bruteforce' ) ) ?
 				/* translators: 1: Hosting company name. */
-				__( '%1$s installed WP Ghost on your website. The firewall and the login limit are on. Add your email for free, and a custom login path you choose later is backed up for you.', 'hide-my-wp' ) :
+				__( '%1$s installed WP Ghost on your website. The firewall and the login limit are on. Connect your free account, and a custom login path you choose later is backed up for you.', 'hide-my-wp' ) :
 				/* translators: 1: Hosting company name. */
-				__( '%1$s installed WP Ghost on your website. Add your email for free, and a custom login path you choose later is backed up for you.', 'hide-my-wp' );
-			HMWP_Classes_Error::setNotification( self::activationMessage( esc_html( sprintf( $text, $host ) ), esc_html__( 'Add My Email', 'hide-my-wp' ) ), 'notice', true );
+				__( '%1$s installed WP Ghost on your website. Connect your free account, and a custom login path you choose later is backed up for you.', 'hide-my-wp' );
+			HMWP_Classes_Error::setNotification( self::activationMessage( esc_html( sprintf( $text, $host ) ), esc_html__( 'Connect Account', 'hide-my-wp' ) ), 'notice', true );
 
 			return;
 		}
@@ -161,7 +180,7 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 	 */
 	public static function activationMessage( $text = '', $button = '' ) {
 		return ( $text ? $text : esc_html__( 'Your custom login path is not backed up yet. If you forget it, you may lose access to your dashboard.', 'hide-my-wp' ) ) .
-		       ' <a href="' . esc_url( add_query_arg( 'hmwp_connect', 1, HMWP_Classes_Tools::getSettingsUrl() ) ) . '" class="btn btn-success btn-sm rounded-0 ml-3">' . ( $button ? $button : esc_html__( 'Activate Now', 'hide-my-wp' ) ) . '</a>';
+		       ' <a href="' . esc_url( add_query_arg( 'hmwp_connect', 1, HMWP_Classes_Tools::getSettingsUrl() ) ) . '" class="btn btn-success btn-sm rounded-0 ml-3 hmwp_connect_open">' . ( $button ? $button : esc_html__( 'Activate Now', 'hide-my-wp' ) ) . '</a>';
 	}
 
 	/**
@@ -191,6 +210,21 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 				}
 				break;
 
+			case 'hmwp_link':
+				// Sign in on the account website and come back connected
+				nocache_headers();
+				if ( ! HMWP_Classes_ObjController::getClass( 'HMWP_Models_Link' )->isReady() ) {
+					wp_safe_redirect( add_query_arg( 'hmwp_connect', 1, HMWP_Classes_Tools::getSettingsUrl() ) );
+					exit();
+				}
+				wp_redirect( HMWP_Classes_ObjController::getClass( 'HMWP_Models_Link' )->getStartUrl( sanitize_email( HMWP_Classes_Tools::getValue( 'hmwp_email', '' ) ), (bool) HMWP_Classes_Tools::getValue( 'hmwp_popup' ) ) ); //phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect
+				exit();
+
+			case 'hmwp_disconnect':
+				HMWP_Classes_ObjController::getClass( 'HMWP_Models_Link' )->disconnect();
+				wp_safe_redirect( HMWP_Classes_Tools::getSettingsUrl() );
+				exit();
+
 			case 'hmwp_reconnect':
 
 				// Open the activation page; the settings keep working with the local token
@@ -208,6 +242,11 @@ class HMWP_Controllers_Connect extends HMWP_Classes_FrontController {
 
 				HMWP_Classes_Tools::saveOptions( 'hmwp_token', md5( home_url() ) );
 				HMWP_Classes_Tools::saveOptions( 'error', false );
+
+				// The banner stays, the window doesn't open by itself again
+				if ( HMWP_Classes_Tools::getOption( 'hmwp_connect_banner' ) ) {
+					HMWP_Classes_Tools::saveOptions( 'hmwp_connect_banner', 2 );
+				}
 
 				// Save the working options into backup
 				HMWP_Classes_Tools::saveOptionsBackup();

@@ -220,7 +220,7 @@ Read <a href="https://dev.to/cifi/10-best-free-wordpress-security-plugins-for-20
 3. Click **Install Now**, then click **Activate**.
 4. Open the **WP Ghost menu** in the left sidebar. Paths stay at the WordPress defaults until you pick a preset.
 5. Save the recovery file containing your **Safe URL** before changing login paths.
-6. Select a preset on the **Level of Security** screen. When you switch to Lite Mode, add your email and click **Back up & Continue** to activate the free account and back up your custom login path.
+6. Select a preset on the **Level of Security** screen. After you save Lite Mode, click **Activate Now** and connect your free account with Google, GitHub or your email. Your custom login path is then backed up in your account.
 7. Run Frontend Check or **Ghost Doctor** to confirm your paths load.
 
 = Manual installation =
@@ -384,6 +384,8 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Update - Failed XML-RPC logins count once towards the login limit
 * Update - wp-config.php is in the default list of Hide Common Files
 * Update - Security Check shows which repairs are in Premium
+* New - Connect your free account with Google, GitHub or your email
+* New - Disconnect or change your account from Backup/Restore
 
 = 7.1.03 (25 Dec 2026) =
 * Update - Security update for the two-factor login step

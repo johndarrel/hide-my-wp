@@ -60,3 +60,6 @@ define( 'HMWP_CRON', 'hmwp_cron_process' );
 define( 'HMWP_CRON_ONCE', 'hmwp_cron_process_once' );
 // User capability
 define( 'HMWP_CAPABILITY', 'hmwp_manage_settings' );
+
+// Public key of the account server: its answers are signed
+defined( 'HMWP_API_PUBLIC_KEY' ) || define( 'HMWP_API_PUBLIC_KEY', 'rP6DBThBwwbEnvxptHTv6yIIea3avxHq7LiCAgSq3cQ=' );

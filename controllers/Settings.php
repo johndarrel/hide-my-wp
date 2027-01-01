@@ -206,6 +206,7 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 		// Activation is a banner now; the full page opens only when asked
 		HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Connect' );
 		HMWP_Controllers_Connect::ensureLocalToken();
+		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Link' )->showResult();
 		if ( HMWP_Controllers_Connect::showActivation() ) {
 			$this->show( 'Connect' );
 
@@ -888,6 +889,7 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 				$tmp_options = array(
 					'hmwp_token',
 					'api_token',
+					'hmwp_account',
 					'hmwp_plugin_name',
 					'hmwp_plugin_menu',
 					'hmwp_plugin_logo',
@@ -1024,6 +1026,7 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 
 				$hmwp_token = HMWP_Classes_Tools::getOption( 'hmwp_token' );
 				$api_token  = HMWP_Classes_Tools::getOption( 'api_token' );
+				$account    = HMWP_Classes_Tools::getOption( 'hmwp_account' );
 
 				//Get the default values
 				$options = array_merge( HMWP_Classes_Tools::$init, HMWP_Classes_Tools::$default, HMWP_Classes_Tools::getNewInstallOptions() );
@@ -1034,6 +1037,7 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 					HMWP_Classes_Tools::saveOptions( $key, $value );
 					HMWP_Classes_Tools::saveOptions( 'hmwp_token', $hmwp_token );
 					HMWP_Classes_Tools::saveOptions( 'api_token', $api_token );
+					HMWP_Classes_Tools::saveOptions( 'hmwp_account', $account );
 				}
 
 				//remove the custom rules
@@ -1448,7 +1452,7 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 	 */
 	public function restoreOptions( $options ) {
 		// The account and white label values stay as this site has them
-		$keep = array( 'hmwp_token', 'api_token', 'hmwp_host', 'hmwp_plugin_name', 'hmwp_plugin_menu', 'hmwp_plugin_logo', 'hmwp_plugin_website', 'hmwp_plugin_account_show' );
+		$keep = array( 'hmwp_token', 'api_token', 'hmwp_account', 'hmwp_host', 'hmwp_plugin_name', 'hmwp_plugin_menu', 'hmwp_plugin_logo', 'hmwp_plugin_website', 'hmwp_plugin_account_show' );
 
 		// One captcha at a time: a backup that names one switches off those it doesn't know
 		$captchas = array( 'brute_use_math', 'brute_use_turnstile', 'brute_use_google', 'brute_use_captcha', 'brute_use_captcha_v3' );

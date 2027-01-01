@@ -226,6 +226,8 @@ class HMWP_Classes_Action extends HMWP_Classes_FrontController {
 						"hmwp_connect",
 						"hmwp_reconnect",
 						"hmwp_dont_connect",
+						"hmwp_link",
+						"hmwp_disconnect",
 					)
 				),
 			),

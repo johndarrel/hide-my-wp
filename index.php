@@ -115,6 +115,14 @@ if ( ! defined( 'HMW_VERSION' ) ) {
 				return;
 			}
 
+			// The owner comes back from the account website
+			if ( isset( $_GET['hmwp_link'], $_GET['state'] ) ) { //phpcs:ignore
+				add_action( 'init', array( HMWP_Classes_ObjController::getClass( 'HMWP_Models_Link' ), 'goBack' ), 1 );
+			}
+			if ( is_admin() && isset( $_GET['state'] ) && ( isset( $_GET['hmwp_code'] ) || isset( $_GET['hmwp_error'] ) ) ) { //phpcs:ignore
+				add_action( 'admin_init', array( HMWP_Classes_ObjController::getClass( 'HMWP_Models_Link' ), 'finishWindow' ), 1 );
+			}
+
 			// Don't load brute force, firewall and events on cron jobs
 			if ( ! HMWP_Classes_Tools::isCron() ) {
 

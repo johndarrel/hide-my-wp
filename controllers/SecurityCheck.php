@@ -91,6 +91,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 		// Activation is a banner now; the full page opens only when asked
 		HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_Connect' );
 		HMWP_Controllers_Connect::ensureLocalToken();
+		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Link' )->showResult();
 		if ( HMWP_Controllers_Connect::showActivation() ) {
 			$this->show( 'Connect' );
 

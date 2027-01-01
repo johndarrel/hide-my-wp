@@ -96,6 +96,23 @@ if ( ! isset( $view ) ) {
                     </div>
                 </div>
             </div>
+
+            <?php if ( HMWP_Classes_Tools::getOption( 'api_token' ) && HMWP_Classes_Tools::getOption( 'hmwp_plugin_account_show' ) ) { ?>
+                <div class="card col-sm-12 p-0 m-0 mt-3" id="hmwp_account">
+                    <h3 class="card-title hmwp_header p-2 m-0"><?php echo esc_html__( 'WP Ghost Account', 'hide-my-wp' ); ?></h3>
+                    <div class="card-body">
+                        <p class="text-black-50 mb-2">
+                            <?php echo HMWP_Classes_Tools::getOption( 'hmwp_account' ) ? esc_html( sprintf( /* translators: %s: Masked email address. */ __( 'This website is connected to the account %s.', 'hide-my-wp' ), HMWP_Classes_Tools::getOption( 'hmwp_account' ) ) ) : esc_html__( 'This website is connected to your WP Ghost account.', 'hide-my-wp' ); ?>
+                            <?php echo esc_html__( 'Disconnect it if you want to use another account. Your settings, paths and protection stay as they are.', 'hide-my-wp' ); ?>
+                        </p>
+                        <form method="POST">
+                            <?php wp_nonce_field( 'hmwp_disconnect', 'hmwp_nonce' ); ?>
+                            <input type="hidden" name="action" value="hmwp_disconnect"/>
+                            <input type="submit" class="btn rounded-0 btn-default" data-hmwp-confirm="<?php echo esc_attr__( 'Your custom login path is no longer backed up after you disconnect. Disconnect this website?', 'hide-my-wp' ); ?>" data-hmwp-title="<?php echo esc_attr__( 'Disconnect the account', 'hide-my-wp' ); ?>" value="<?php echo esc_attr__( 'Disconnect', 'hide-my-wp' ); ?>"/>
+                        </form>
+                    </div>
+                </div>
+            <?php } ?>
         </div>
 
         <div class="hmwp_col hmwp_col_side px-2 py-0 mr-2">
