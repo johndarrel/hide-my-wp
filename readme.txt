@@ -386,6 +386,7 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Update - Security Check shows which repairs are in Premium
 * New - Connect your free account with Google, GitHub or your email
 * New - Disconnect or change your account from Backup/Restore
+* Update - Security update: the firewall checks forms and addresses for more attack types
 
 = 7.1.03 (25 Dec 2026) =
 * Update - Security update for the two-factor login step

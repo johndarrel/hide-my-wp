@@ -99,7 +99,9 @@ if ( ! isset( $view ) ) {
 
             <?php if ( HMWP_Classes_Tools::getOption( 'api_token' ) && HMWP_Classes_Tools::getOption( 'hmwp_plugin_account_show' ) ) { ?>
                 <div class="card col-sm-12 p-0 m-0 mt-3" id="hmwp_account">
-                    <h3 class="card-title hmwp_header p-2 m-0"><?php echo esc_html__( 'WP Ghost Account', 'hide-my-wp' ); ?></h3>
+                    <h3 class="card-title hmwp_header p-2 m-0"><?php echo esc_html__( 'WP Ghost Account', 'hide-my-wp' ); ?>
+                        <a href="<?php echo esc_url( HMWP_Classes_Tools::getOption( 'hmwp_plugin_website' ) . '/kb/connect-wp-ghost-account/#ghost-disconnect' ); ?>" target="_blank" class="d-inline-block float-right mr-2"><i class="dashicons dashicons-editor-help"></i></a>
+                    </h3>
                     <div class="card-body">
                         <p class="text-black-50 mb-2">
                             <?php echo HMWP_Classes_Tools::getOption( 'hmwp_account' ) ? esc_html( sprintf( /* translators: %s: Masked email address. */ __( 'This website is connected to the account %s.', 'hide-my-wp' ), HMWP_Classes_Tools::getOption( 'hmwp_account' ) ) ) : esc_html__( 'This website is connected to your WP Ghost account.', 'hide-my-wp' ); ?>
