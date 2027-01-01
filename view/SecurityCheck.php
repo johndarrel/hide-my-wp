@@ -372,7 +372,7 @@ if ( file_exists( _HMWP_MODEL_DIR_ . 'Ghostdoctor.php' ) ) {
 													if ( 'pro' === $item['javascript'] ) { ?>
                                                         <button type="button" class="btn btn-warning rounded-0 px-3" onclick="jQuery('#hmwp_ghost_mode_modal').modal('show')"><?php echo esc_html__( 'PRO', 'hide-my-wp' ); ?></button>
 													<?php } else { ?>
-                                                        <button type="button" class="btn <?php echo ( 'suggested' === $key ? 'btn-default' : 'btn-success' ); ?> rounded-0 px-3" onclick="<?php echo esc_attr( $item['javascript'] ); ?>"><?php echo ! empty( $item['button'] ) ? esc_html( $item['button'] ) : esc_html__( 'Fix it', 'hide-my-wp' ); ?></button>
+                                                        <button type="button" class="btn <?php echo ( 'suggested' === $key ? 'btn-default' : 'btn-success' ); ?> rounded-0 px-3 hmwp_fixtask" data-task="<?php echo esc_attr( $item['id'] ); ?>" onclick="<?php echo esc_attr( $item['javascript'] ); ?>"><?php echo ! empty( $item['button'] ) ? esc_html( $item['button'] ) : esc_html__( 'Fix it', 'hide-my-wp' ); ?></button>
 													<?php } ?>
 												<?php } ?>
                                             </td>
@@ -633,11 +633,11 @@ if ( file_exists( _HMWP_MODEL_DIR_ . 'Ghostdoctor.php' ) ) {
 												<?php if ( 'pro' === $row['javascript'] ) { ?>
                                                 <button type="button" class="btn btn-warning mx-0 my-1 rounded-0 float-right m-1" onclick="jQuery('#hmwp_ghost_mode_modal').modal('show')"><?php echo esc_html__( 'PRO', 'hide-my-wp' ); ?></button>
 												<?php } else { ?>
-                                                <button type="button" id="fix<?php echo esc_attr( $index ); ?>" class="btn btn-success mx-0 my-1 rounded-0 float-right  m-1" onclick="<?php echo esc_attr( $row['javascript'] ); ?>"><?php echo esc_html__( 'Fix it', 'hide-my-wp' ); ?></button>
+                                                <button type="button" id="fix<?php echo esc_attr( $index ); ?>" data-task="<?php echo esc_attr( $index ); ?>" class="hmwp_fixtask btn btn-success mx-0 my-1 rounded-0 float-right  m-1" onclick="<?php echo esc_attr( $row['javascript'] ); ?>"><?php echo esc_html__( 'Fix it', 'hide-my-wp' ); ?></button>
 												<?php } ?><?php
 											} elseif ( $row['valid'] && isset( $row['javascript_undo'] ) && $row['javascript_undo'] <> '' ) {
 												?>
-                                                <button type="button" class="btn btn-link mx-0 my-1 rounded-0 float-right  m-1" onclick="<?php echo esc_attr( $row['javascript_undo'] ); ?>"><?php echo esc_html__( 'Undo', 'hide-my-wp' ); ?></button> <?php
+                                                <button type="button" data-task="<?php echo esc_attr( $index ); ?>" data-undo="1" class="hmwp_fixtask btn btn-link mx-0 my-1 rounded-0 float-right  m-1" onclick="<?php echo esc_attr( $row['javascript_undo'] ); ?>"><?php echo esc_html__( 'Undo', 'hide-my-wp' ); ?></button> <?php
 											} elseif ( $row['valid'] && isset( $row['javascript_custom'] ) && isset( $row['javascript_button'] ) && $row['javascript_custom'] <> '' ) {
 												?>
                                                 <button type="button" class="btn btn-link mx-0 my-1 rounded-0 float-right  m-1" onclick="<?php echo esc_attr( $row['javascript_custom'] ); ?>"><?php echo wp_kses_post( $row['javascript_button'] ); ?></button> <?php
@@ -759,6 +759,46 @@ if ( file_exists( _HMWP_MODEL_DIR_ . 'Ghostdoctor.php' ) ) {
 	<?php wp_nonce_field( 'hmwp_fixprefix', 'hmwp_nonce' ); ?>
     <input type="hidden" name="action" value="hmwp_fixprefix"/>
 </form>
+
+<form id="hmwp_fixcheck_form" method="POST" class="d-none">
+	<?php wp_nonce_field( 'hmwp_fixcheck', 'hmwp_nonce' ); ?>
+    <input type="hidden" name="action" value="hmwp_fixcheck"/>
+</form>
+<script>
+    // After a repair the task is checked again. Solved: the page shows the new list and score. Not solved: the row says so.
+    jQuery(function ($) {
+        var $button = null;
+        document.addEventListener('click', function (e) {
+            var $clicked = $(e.target).closest('.hmwp_fixtask');
+            if ($clicked.length) {
+                $button = $clicked;
+            }
+        }, true);
+        $(document).ajaxSuccess(function (e, xhr, settings) {
+            var answer = xhr.responseJSON, $form = $('#hmwp_fixcheck_form');
+            if (!$button || typeof settings.data !== 'string' || !/(^|&)action=hmwp_fix(settings|config|prefix|permissions)(&|$)/.test(settings.data) || !answer || !answer.success || String(answer.data).indexOf('<script') !== -1) {
+                return;
+            }
+            var $last = $button, task = String($last.data('task')).replace(/^task:/, '').split(':')[0];
+            $button = null;
+            $last.show().prop('disabled', true).hmwp_loading(true);
+            $.post(ajaxurl, {action: 'hmwp_fixcheck', name: task, hmwp_nonce: $form.find('input[name=hmwp_nonce]').val(), _wp_http_referer: $form.find('input[name=_wp_http_referer]').val()}).done(function (result) {
+                if (result && result.success && (result.data.solved || $last.data('undo'))) {
+                    window.location.reload();
+                    return;
+                }
+                $last.hmwp_loading(false);
+                $last.prop('disabled', false);
+                if (result && result.success) {
+                    $last.closest('tr').find('.hmwp_notsolved').remove();
+                    $last.closest('tr').children('td').first().append($('<div class="hmwp_notsolved small mt-2" role="status"></div>').text(result.data.text));
+                }
+            }).fail(function () {
+                window.location.reload();
+            });
+        });
+    });
+</script>
 
 <form id="hmwp_fixconfig_form" method="POST" class="d-none">
 	<?php wp_nonce_field( 'hmwp_fixconfig', 'hmwp_nonce' ); ?>

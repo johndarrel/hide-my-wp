@@ -41,9 +41,9 @@ class HMWP_Models_Prefix {
 	public function generateValidateNewPrefix() {
 		global $wpdb;
 
-		// Generate a string with 5 chars
-		$prefix = $this->generateRandomString( 5 );
-		$prefix .= '_';
+		// 5 chars, the first one a letter: the database reads names like 6e6a1_options as a number
+		$letters = 'abcdefghijklmnopqrstuvwxyz';
+		$prefix  = $letters[ wp_rand( 0, 25 ) ] . $this->generateRandomString( 4 ) . '_';
 
 		if ( $wpdb->get_results( $wpdb->prepare( 'SHOW TABLES LIKE %s;', $wpdb->esc_like( $prefix ) . '%' ), ARRAY_N ) ) { //phpcs:ignore
 			$prefix = $this->generateValidateNewPrefix();
@@ -86,7 +86,7 @@ class HMWP_Models_Prefix {
 		$old = $wpdb->base_prefix;
 		$new = $this->prefix;
 
-		if ( ! is_string( $new ) || ! preg_match( '/^[A-Za-z0-9_]+$/', $new ) || $old === '' || $new === $old ) {
+		if ( ! is_string( $new ) || ! preg_match( '/^[A-Za-z_][A-Za-z0-9_]*$/', $new ) || $old === '' || $new === $old ) {
 			return $this->stop( '' );
 		}
 
@@ -116,7 +116,8 @@ class HMWP_Models_Prefix {
 			return $this->stop( __( 'Could not fix it. You need to change it manually.', 'hide-my-wp' ) );
 		}
 
-		$done = ( $this->renameKeys( $old, $new, $new, $others ) && $config->save() );
+		// Read the new tables the way WordPress writes its queries, before wp-config.php points to them
+		$done = ( $this->renameKeys( $old, $new, $new, $others ) && (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . $new . 'options' ) > 0 && $config->save() ); //phpcs:ignore
 
 		if ( ! $done ) {
 			// Back to the old names

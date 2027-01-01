@@ -143,6 +143,7 @@ class HMWP_Classes_Action extends HMWP_Classes_FrontController {
 						"hmwp_frontendcheck",
 						"hmwp_fixsettings",
 						"hmwp_fixconfig",
+						"hmwp_fixcheck",
 						"hmwp_fixprefix",
 						"hmwp_fixpermissions",
 						"hmwp_fixsalts",

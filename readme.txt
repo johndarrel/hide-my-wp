@@ -379,6 +379,9 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Update - Hide Theme Names also covers the theme name in the body classes
 * Update - Security Check repairs work on more server and database setups
 * Update - File permission repairs keep stricter settings of private files
+* Update - Security Check shows the new result and score right after each repair
+* Update - Crawlers you block can still read robots.txt and its Disallow rules
+* Update - Failed XML-RPC logins count once towards the login limit
 * Update - wp-config.php is in the default list of Hide Common Files
 * Update - Security Check shows which repairs are in Premium
 

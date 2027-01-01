@@ -18,9 +18,12 @@ class HMWP_Controllers_Cron {
 		add_action( HMWP_CRON, array( $this, 'processCron' ) );
 
 		// A new version can bring new styles: look at them again
-		add_action( 'upgrader_process_complete', function () {
+		$again = function () {
 			HMWP_Classes_ObjController::getClass( 'HMWP_Models_Themeclass' )->reset();
-		} );
+		};
+		add_action( 'upgrader_process_complete', $again );
+		// The owner changed the CSS in the Customizer
+		add_action( 'customize_save_after', $again );
 	}
 
 	/**

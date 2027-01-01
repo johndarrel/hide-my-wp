@@ -1723,6 +1723,18 @@ class HMWP_Models_Firewall_Rules {
 
 
 	/**
+	 * Check if the request only reads robots.txt: no fields, no body
+	 *
+	 * @return bool
+	 */
+	public function isRobotsFile() {
+		$uri    = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : ''; //phpcs:ignore
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? (string) $_SERVER['REQUEST_METHOD'] : ''; //phpcs:ignore
+
+		return ( $uri === '/robots.txt' && in_array( $method, array( 'GET', 'HEAD' ), true ) && empty( $_SERVER['CONTENT_LENGTH'] ) && empty( $_SERVER['HTTP_TRANSFER_ENCODING'] ) );
+	}
+
+	/**
 	 * Returns first match with code/pattern.
 	 *
 	 * @param string $value
@@ -1771,8 +1783,8 @@ class HMWP_Models_Firewall_Rules {
 
 	public function detectBanlist( ) {
 
-		// If user_agent blocking is activated
-		if ( $banlist = HMWP_Classes_Tools::getOption( 'banlist_user_agent' ) ) {
+		// If user_agent blocking is activated. robots.txt stays readable: it holds the Disallow lines for these crawlers // 01.2027
+		if ( ! $this->isRobotsFile() && $banlist = HMWP_Classes_Tools::getOption( 'banlist_user_agent' ) ) {
 
 			if ( ! is_array( $banlist ) ) {
 				$banlist = json_decode( $banlist, true );

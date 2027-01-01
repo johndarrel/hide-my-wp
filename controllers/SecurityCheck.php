@@ -341,6 +341,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				'warning'  => false,
 				'message'  => esc_html__( "The display_errors PHP directive is enabled. PHP errors displayed on the frontend can reveal file paths, function names, and database details — all of which help attackers map your site. Errors should be logged server-side, never shown to visitors.", 'hide-my-wp' ),
 				'solution' => wp_kses_post( __( "Add the following to wp-config.php: <code>ini_set('display_errors', 0);</code>", 'hide-my-wp' ) ),
+				'javascript' => 'pro',
 			),
 			'checkSSL'              => array(
 				'name'     => esc_html__( 'Backend under SSL', 'hide-my-wp' ),
@@ -350,6 +351,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				'message'  => wp_kses_post( __( "Your admin dashboard is not served over HTTPS. Without SSL/TLS encryption, login credentials and session data are transmitted in plain text, making them vulnerable to interception. <br /><br />An SSL certificate is essential for securing all admin communications.", 'hide-my-wp' ) ),
 				/* translators: 1: Opening <strong> tag before "Settings", 2: Closing </strong> tag after "General", 3: Opening anchor tag to HTTPS guide article, 4: Closing anchor tag. */
 				'solution' => wp_kses_post( sprintf( __( 'Go to %1$s > %2$s and make sure <strong>WordPress Address</strong> starts with <strong>https://</strong>. %3$sRead the guide%4$s', 'hide-my-wp' ), '<strong>' . esc_html__( 'Settings' ), esc_html__( 'General' ) . '</strong>', '<a href="' . esc_url( HMWP_Classes_Tools::getOption( 'hmwp_plugin_website' ) . '/kb/move-wordpress-from-http-to-https/' )  . '" target="_blank">', '</a>' ) ), //phpcs:ignore
+				'javascript' => 'pro',
 			),
 			'checkAdminUsers'       => array(
 				'name'       => esc_html__( "User 'admin' or 'administrator' as Administrator", 'hide-my-wp' ),
@@ -368,7 +370,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				'message'  => wp_kses_post( __( "Public user registration is enabled. Unless your site requires it (e-commerce, memberships, or guest posting), open registration invites spam accounts, fake content, and potential exploitation of authenticated-user vulnerabilities. <br /><br />If registration is needed, protect the form with Brute Force protection.", 'hide-my-wp' ) ),
 				/* translators: 1: Opening <a> tag to Custom Register URL settings, 2: Plugin menu name, 3: Closing </a> tag, 4: Opening <a> tag to Brute Force settings, 5: Plugin menu name, 6: Closing </a> tag, 7: Opening <strong> tag with Settings label, 8: General label, 9: Anyone can register label with closing </strong> tag. */
 				'solution' => wp_kses_post( sprintf( __( 'Change the signup path from %1$s%2$s > Change Paths > Custom Register URL %3$s then activate Brute Force on Sign up from %4$s%5$s > Brute Force > Settings %6$s or uncheck the option %7$s > %8$s > %9$s', 'hide-my-wp' ), '<a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_permalinks&tab=newlogin' ) ) . '" >', esc_html( HMWP_Classes_Tools::getOption( 'hmwp_plugin_menu' ) ), '</a>', '<a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_brute&tab=brute' ) ) . '" >', esc_html( HMWP_Classes_Tools::getOption( 'hmwp_plugin_menu' ) ), '</a>', '<strong>' . esc_html__( 'Settings', 'hide-my-wp' ), esc_html__( 'General', 'hide-my-wp' ), esc_html__( 'Anyone can register', 'hide-my-wp' ) . '</strong>' ) ),
-				'javascript' => (HMWP_Classes_Tools::getDefault( 'hmwp_register_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_register_url' ) ? "jQuery(this).hmwp_fixSettings('hmwp_bruteforce,hmwp_bruteforce_register','1,1');" : "" ),
+				'javascript' => (HMWP_Classes_Tools::getDefault( 'hmwp_register_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_register_url' ) ? "jQuery(this).hmwp_fixSettings('hmwp_bruteforce,hmwp_bruteforce_register','1,1');" : 'pro' ),
 			),
 			'checkPluginsUpdates'   => array(
 				'name'     => esc_html__( "Outdated Plugins", 'hide-my-wp' ),
@@ -570,6 +572,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				'warning'  => false,
 				'message'  => esc_html__( "Your server is broadcasting its PHP version in HTTP response headers. This information helps attackers identify which PHP vulnerabilities may apply to your server.", 'hide-my-wp' ),
 				'solution' => wp_kses_post( __( "Set <code>expose_php = off</code> in php.ini, or contact your hosting provider to disable it.", 'hide-my-wp' ) ),
+				'javascript' => 'pro',
 			),
 			'checkSecurityHeaders'  => array(
 				'name'     => esc_html__( "Security Headers are not delivered", 'hide-my-wp' ),
@@ -578,6 +581,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				'warning'  => false,
 				'message'  => esc_html__( "Security Headers are switched on, but your home page response doesn't include them. Browsers only apply these headers when the server sends them.", 'hide-my-wp' ),
 				'solution' => wp_kses_post( __( "On Apache, ask your hosting provider to enable <code>mod_headers</code>. If a proxy or CDN sits in front of the site, check that it passes these headers. Then start the scan again.", 'hide-my-wp' ) ),
+				'javascript' => 'pro',
 			),
 			'checkPHPSafe'          => array(
 				'name'     => esc_html__( "PHP safe_mode is on", 'hide-my-wp' ),
@@ -630,7 +634,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				'value'      => false,
 				'valid'      => false,
 				'warning'    => false,
-				'message'    => __( "XML-RPC is currently accessible. This protocol sends credentials in plain text with every request and supports system.multicall, which allows attackers to test thousands of passwords in a single HTTP request. Unless you specifically need XML-RPC for remote publishing or the Jetpack plugin, it should be disabled.", 'hide-my-wp' ),
+				'message'    => __( "XML-RPC is open on your website. Bots try passwords through xmlrpc.php, and some login limits only watch the login page. If you don't use the WordPress mobile app, Jetpack or remote publishing, turn it off.", 'hide-my-wp' ),
 				/* translators: 1: Opening <a> tag to API settings URL, 2: Plugin menu name, 3: Closing </a> tag. */
 				'solution'   => wp_kses_post( sprintf( __( 'Disable XML-RPC from %1$s%2$s > Change Paths > Disable XML-RPC access%3$s', 'hide-my-wp' ), '<a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_permalinks&tab=api' ) ) . '" >', esc_html( HMWP_Classes_Tools::getOption( 'hmwp_plugin_menu' ) ), '</a>' ) ),
 				'javascript' => "jQuery(this).hmwp_fixSettings('hmwp_disable_xmlrpc',1);",
@@ -673,6 +677,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				'message'  => __( "Your site is still using the default WordPress tagline \"Just another WordPress site\". This is a well-known WordPress fingerprint that makes it easy for bots and scanners to confirm your CMS. It also appears unprofessional to visitors.", 'hide-my-wp' ),
 				/* translators: 1: Opening <strong> tag and Settings label, 2: General label, 3: Tagline label with closing </strong> tag. */
 				'solution' => wp_kses_post( sprintf( __( 'Update your tagline in %1$s > %2$s > %3$s', 'hide-my-wp' ), '<strong>' . esc_html__( 'Settings' ), esc_html__( 'General' ), esc_html__( 'Tagline' ) . '</strong>' ) ), //phpcs:ignore
+				'javascript' => 'pro',
 			),
 			'checkMalwareScan'     => array(
 				'name'     => esc_html__( 'Malware Scan', 'hide-my-wp' ),
@@ -722,6 +727,45 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 
 		update_option( HMWP_SECURITY_CHECK, $this->report );
 		update_option( HMWP_SECURITY_CHECK_TIME, array( 'timestamp' => current_time( 'timestamp', 1 ) ) );
+	}
+
+	/**
+	 * Check one task again after its repair, with the tasks that have the same repair, and keep the result with the last scan
+	 *
+	 * @param string $name
+	 * @param array $done Tasks the running page can't see as solved yet, the new keys work from the next page on
+	 *
+	 * @return bool The task is solved
+	 * @throws Exception
+	 */
+	public function recheckTask( $name, $done = array() ) {
+		$tasks = $this->getTasks();
+		if ( ! is_string( $name ) || ! isset( $tasks[ $name ] ) ) {
+			return false;
+		}
+
+		$report = get_option( HMWP_SECURITY_CHECK );
+		if ( ! is_array( $report ) ) {
+			$report = array();
+		}
+
+		$repair = isset( $tasks[ $name ]['javascript'] ) ? $tasks[ $name ]['javascript'] : '';
+		foreach ( $tasks as $function => $task ) {
+			if ( $function !== $name && ! in_array( $function, $done, true ) && ( $repair === '' || ! isset( $task['javascript'] ) || $task['javascript'] !== $repair ) ) {
+				continue;
+			}
+			$result = @call_user_func( array( $this, $function ) ); //phpcs:ignore
+			if ( is_array( $result ) ) {
+				if ( in_array( $function, $done, true ) ) {
+					$result['valid'] = true;
+					$result['value'] = esc_html__( 'Yes', 'hide-my-wp' );
+				}
+				$report[ $function ] = $result;
+			}
+		}
+		update_option( HMWP_SECURITY_CHECK, $report );
+
+		return ! empty( $report[ $name ]['valid'] );
 	}
 
 	/**
@@ -1458,6 +1502,19 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				}
 
 				break;
+			case 'hmwp_fixcheck':
+				// Ask for the page again, not for a saved copy
+				HMWP_Classes_Tools::emptyCache();
+
+				$solved = $this->recheckTask( HMWP_Classes_Tools::getValue( 'name' ) );
+
+				if ( HMWP_Classes_Tools::isAjax() ) {
+					wp_send_json_success( array(
+						'solved' => $solved,
+						'text'   => esc_html__( 'Saved, but the check still finds it. It can come from another plugin, the theme, the server or a cache.', 'hide-my-wp' )
+					) );
+				}
+				break;
 			case 'hmwp_fixconfig':
 
 				$name  = HMWP_Classes_Tools::getValue( 'name' );
@@ -1501,8 +1558,6 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 					$prefixModel->setPrefix( $prefixModel->generateValidateNewPrefix() );
 				}
 
-				//Force the recheck security notification
-				delete_option( HMWP_SECURITY_CHECK );
 				remove_all_actions( 'shutdown' );
 
 				//run the process to change the prefix
@@ -1569,8 +1624,8 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				if ( $saltsModel->generateSalts() ) {
 					update_option( HMWP_SALT_CHANGED, array( 'timestamp' => current_time( 'timestamp', 1 ) ) );
 
-					//Force the recheck security notification
-					delete_option( HMWP_SECURITY_CHECK );
+					// The new keys are read from the next page on
+					$this->recheckTask( 'checkSaltKeys', array( 'checkSaltKeys', 'checkSaltKeysAge' ) );
 
 					if ( HMWP_Classes_Tools::isAjax() ) {
 						wp_send_json_success( esc_html__( 'Saved! You can run the test again.', 'hide-my-wp' ) . '<script>location.href = "' . site_url() . '/' . HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) . '?redirect_to=' . urlencode( site_url( 'wp-admin/admin.php?page=hmwp_securitycheck' ) ) . '"</script>' );
@@ -1639,6 +1694,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 
 				// Force the recheck security notification
 				HMWP_Classes_ObjController::getClass( 'HMWP_Controllers_SecurityCheck' )->resetSecurityCheck();
+				$this->recheckTask( 'checkAdminUsers' );
 
 				if ( HMWP_Classes_Tools::isAjax() ) {
 					wp_send_json_success( esc_html__( 'Saved! You can run the test again.', 'hide-my-wp' ) . '<script>location.href = "' . site_url() . '/' . HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) . '?redirect_to=' . urlencode( site_url( 'wp-admin/admin.php?page=hmwp_securitycheck' ) ) . '"</script>' );
@@ -2934,10 +2990,17 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 			$visible = ( strpos( $this->html, content_url() ) !== false );
 		}
 
-		return array(
+		$result = array(
 			'value' => ( $visible ? esc_html__( 'Yes', 'hide-my-wp' ) : esc_html__( 'No', 'hide-my-wp' ) ),
 			'valid' => ( ! $visible ),
 		);
+
+		// The path is changed already: say where the rest comes from instead of asking for the same change again
+		if ( $visible && HMWP_Classes_Tools::getDefault( 'hmwp_wp-content_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_wp-content_url' ) ) {
+			$result['solution'] = esc_html__( 'Your paths are changed, but another plugin, the theme or a cache still adds the old path to the page. Clear the cache and scan again. If it stays, contact us and we will look at it.', 'hide-my-wp' );
+		}
+
+		return $result;
 
 	}
 
@@ -3013,7 +3076,7 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 			}
 		}
 
-		if ( HMWP_Classes_Tools::getDefault( 'hmwp_login_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) && HMWP_Classes_Tools::getOption( 'hmwp_hide_login' ) ) {
+		if ( HMWP_Classes_Tools::getDefault( 'hmwp_login_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) && ( HMWP_Classes_Tools::getOption( 'hmwp_hide_login' ) || HMWP_Classes_Tools::getOption( 'hmwp_hide_wplogin' ) ) ) {
 			$visible = false;
 		}
 

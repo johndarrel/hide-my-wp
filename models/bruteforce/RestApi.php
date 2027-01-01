@@ -24,7 +24,12 @@ class HMWP_Models_Bruteforce_RestApi {
 		// form brute force listens to. Without this an attacker can brute
 		// force credentials through Authorization: Basic on any /wp-json/
 		// endpoint, bypassing the login-page protection entirely.
-		add_action( 'application_password_failed_authentication', array( $bruteforce, 'failed' ), 99 );
+		add_action( 'application_password_failed_authentication', function () use ( $bruteforce ) {
+			// XML-RPC also reports the same login through 'wp_login_failed': count it once
+			if ( ! ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) ) {
+				$bruteforce->failed();
+			}
+		}, 99 );
 
 	}
 
