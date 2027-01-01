@@ -791,7 +791,7 @@ if ( file_exists( _HMWP_MODEL_DIR_ . 'Ghostdoctor.php' ) ) {
                     <ol class="my-2" style="list-style: disc">
                         <li class="small text-black-50 m-0"><?php echo esc_html__( 'Directories', 'hide-my-wp' ); ?>: <?php echo esc_attr( sprintf( '%o', HMW_DIR_PERMISSION ) ); ?></li>
                         <li class="small text-black-50 m-0"><?php echo esc_html__( 'Files', 'hide-my-wp' ); ?>: <?php echo esc_attr( sprintf( '%o', HMW_FILE_PERMISSION ) ); ?></li>
-                        <li class="small text-black-50 m-0"><?php echo esc_html__( 'Config', 'hide-my-wp' ); ?>: <?php echo esc_attr( sprintf( '%o', HMW_CONFIG_PERMISSION ) ); ?></li>
+                        <li class="small text-black-50 m-0"><?php echo esc_html__( 'Config', 'hide-my-wp' ); ?>: <?php echo esc_html( HMW_CONFIG_PERMISSION === 0444 ? '440 / 400' : sprintf( '%o', HMW_CONFIG_PERMISSION ) ); ?></li>
                     </ol>
                 </div>
 

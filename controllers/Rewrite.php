@@ -403,6 +403,11 @@ class HMWP_Controllers_Rewrite extends HMWP_Classes_FrontController {
 			// Remove PHP version, Server info, Server Signature from header.
 			add_action( 'template_redirect', array( $this->model, 'hideHeaders' ), PHP_INT_MAX );
 
+			// Hide the theme name in the body classes
+			if ( HMWP_Classes_Tools::getOption( 'hmwp_hide_themes' ) ) {
+				add_filter( 'body_class', array( HMWP_Classes_ObjController::getClass( 'HMWP_Models_Themeclass' ), 'hideClasses' ), PHP_INT_MAX );
+			}
+
 			// Hide the WordPress Generator tag
 			if ( HMWP_Classes_Tools::getOption( 'hmwp_hide_generator' ) ) {
 				remove_action( 'wp_head', 'wp_generator' );

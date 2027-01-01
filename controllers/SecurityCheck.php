@@ -1444,11 +1444,13 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 						}
 					}
 
-					if ( HMWP_Classes_Tools::isAjax() ) {
-						wp_send_json_success( $message );
-					}
+					if ( $message !== '' ) {
+						if ( HMWP_Classes_Tools::isAjax() ) {
+							wp_send_json_success( $message );
+						}
 
-					break;
+						break;
+					}
 				}
 
 				if ( HMWP_Classes_Tools::isAjax() ) {
@@ -1473,35 +1475,13 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 					break;
 				}
 
-				if ( $name && isset( $value ) ) {
-					if ( $config_file = HMWP_Classes_Tools::getConfigFile() ) {
-
-						/** @var HMWP_Models_Rules $rulesModel */
-						$rulesModel = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' );
-
-						$wp_filesystem = HMWP_Classes_ObjController::initFilesystem();
-						if ( ! $rulesModel->isConfigWritable( $config_file ) ) {
-							$current_permission = $wp_filesystem->getchmod( $config_file );
-							$wp_filesystem->chmod( $config_file, 0644 );
-						}
-
-						if ( $rulesModel->isConfigWritable( $config_file ) ) {
-							$find    = "define\s?\(\s?'$name'";
-							$replace = "define('$name',$value);" . PHP_EOL;
-							if ( $rulesModel->findReplace( $find, $replace, $config_file ) ) {
-
-								if ( isset( $current_permission ) ) {
-									$wp_filesystem->chmod( $config_file, octdec( $current_permission ) );
-								}
-
-								if ( HMWP_Classes_Tools::isAjax() ) {
-									wp_send_json_success( esc_html__( 'Saved! You can run the test again.', 'hide-my-wp' ) );
-								}
-								break;
-							}
-						}
-
+				/** @var HMWP_Models_Configfile $config */
+				$config = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Configfile' );
+				if ( $config->load() && $config->setConstant( $name, $value ) && $config->save() ) {
+					if ( HMWP_Classes_Tools::isAjax() ) {
+						wp_send_json_success( esc_html__( 'Saved! You can run the test again.', 'hide-my-wp' ) );
 					}
+					break;
 				}
 				//refresh the security scan
 				$this->doSecurityCheck();
@@ -1585,19 +1565,17 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 
 				/** @var HMWP_Models_Salts $saltsModel */ $saltsModel = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Salts' );
 
-				//run the process to change the prefix
-				if ( $saltsModel->validateSalts() ) {
-					if ( $saltsModel->generateSalts() ) {
-						update_option( HMWP_SALT_CHANGED, array( 'timestamp' => current_time( 'timestamp', 1 ) ) );
+				//write the new keys
+				if ( $saltsModel->generateSalts() ) {
+					update_option( HMWP_SALT_CHANGED, array( 'timestamp' => current_time( 'timestamp', 1 ) ) );
 
-						//Force the recheck security notification
-						delete_option( HMWP_SECURITY_CHECK );
+					//Force the recheck security notification
+					delete_option( HMWP_SECURITY_CHECK );
 
-						if ( HMWP_Classes_Tools::isAjax() ) {
-							wp_send_json_success( esc_html__( 'Saved! You can run the test again.', 'hide-my-wp' ) . '<script>location.href = "' . site_url() . '/' . HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) . '?redirect_to=' . urlencode( site_url( 'wp-admin/admin.php?page=hmwp_securitycheck' ) ) . '"</script>' );
-						}
-						break;
+					if ( HMWP_Classes_Tools::isAjax() ) {
+						wp_send_json_success( esc_html__( 'Saved! You can run the test again.', 'hide-my-wp' ) . '<script>location.href = "' . site_url() . '/' . HMWP_Classes_Tools::getOption( 'hmwp_login_url' ) . '?redirect_to=' . urlencode( site_url( 'wp-admin/admin.php?page=hmwp_securitycheck' ) ) . '"</script>' );
 					}
+					break;
 				}
 
 				if ( HMWP_Classes_Tools::isAjax() ) {
@@ -1606,7 +1584,8 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 				break;
 			case 'hmwp_fixadmin':
 				global $wpdb;
-				$username = HMWP_Classes_Tools::getValue( 'name' );
+				// The name exactly as it was typed: a cleaned one would be a name the owner does not know
+				$username = ( isset( $_POST['name'] ) && is_string( $_POST['name'] ) ) ? trim( wp_unslash( $_POST['name'] ) ) : ''; //phpcs:ignore
 
 				if ( ! validate_username( $username ) ) {
 					if ( HMWP_Classes_Tools::isAjax() ) {
@@ -1629,16 +1608,33 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 					$admin = 'administrator';
 				}
 
-				if ( $admin ) {
-					// Query main user table
-					$wpdb->query( $wpdb->prepare( "UPDATE `{$wpdb->users}` SET user_login = %s WHERE user_login = %s", $username, $admin ) ); //phpcs:ignore
-
-					// Process sitemeta if we're in a multi-site situation
-					if ( HMWP_Classes_Tools::isMultisites() ) {
-						$old_admins = $wpdb->get_var( "SELECT meta_value FROM `" . $wpdb->sitemeta . "` WHERE meta_key = 'site_admins'" ); //phpcs:ignore
-						$new_admins = str_replace( strlen( $admin ) . ':"' . $admin . '"', strlen( $username ) . ':"' . $username . '"', $old_admins );
-						$wpdb->query( $wpdb->prepare( "UPDATE `{$wpdb->sitemeta}` SET meta_value = %s WHERE meta_key = 'site_admins'", $new_admins ) ); //phpcs:ignore
+				$done = false;
+				if ( $admin && $user = get_user_by( 'login', $admin ) ) {
+					// WordPress keeps 60 letters of a name, and a site can forbid some names
+					$illegal = array_map( 'strtolower', (array) apply_filters( 'illegal_user_logins', array() ) );
+					if ( strlen( $username ) <= 60 && ! in_array( strtolower( $username ), $illegal, true ) ) {
+						$done = (bool) $wpdb->update( $wpdb->users, array( 'user_login' => $username ), array( 'ID' => $user->ID ) ); //phpcs:ignore
 					}
+
+					if ( $done ) {
+						clean_user_cache( $user );
+
+						// The list of network administrators holds the names
+						if ( HMWP_Classes_Tools::isMultisites() ) {
+							$admins = (array) get_site_option( 'site_admins', array() );
+							if ( in_array( $admin, $admins, true ) ) {
+								$admins[ array_search( $admin, $admins, true ) ] = $username;
+								update_site_option( 'site_admins', $admins );
+							}
+						}
+					}
+				}
+
+				if ( ! $done ) {
+					if ( HMWP_Classes_Tools::isAjax() ) {
+						wp_send_json_error( esc_html__( 'Could not fix it. You need to change it manually.', 'hide-my-wp' ) );
+					}
+					break;
 				}
 
 				// Force the recheck security notification

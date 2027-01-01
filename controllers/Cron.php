@@ -16,6 +16,11 @@ class HMWP_Controllers_Cron {
 		add_action( HMWP_CRON_ONCE, array( $this, 'processCronOnce' ) );
 
 		add_action( HMWP_CRON, array( $this, 'processCron' ) );
+
+		// A new version can bring new styles: look at them again
+		add_action( 'upgrader_process_complete', function () {
+			HMWP_Classes_ObjController::getClass( 'HMWP_Models_Themeclass' )->reset();
+		} );
 	}
 
 	/**
@@ -74,6 +79,9 @@ class HMWP_Controllers_Cron {
 
 		// Tell the owner when something else removed or changed the WP Ghost rules
 		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Ruleswatch' )->check();
+
+		// See if the styles of the site need the theme name in the body classes
+		HMWP_Classes_ObjController::getClass( 'HMWP_Models_Themeclass' )->check();
 	}
 
 	/**

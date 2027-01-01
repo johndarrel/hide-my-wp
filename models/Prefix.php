@@ -45,7 +45,7 @@ class HMWP_Models_Prefix {
 		$prefix = $this->generateRandomString( 5 );
 		$prefix .= '_';
 
-		if ( $wpdb->get_results( $wpdb->prepare( 'SHOW TABLES LIKE %s;', $prefix . '%' ), ARRAY_N ) ) { //phpcs:ignore
+		if ( $wpdb->get_results( $wpdb->prepare( 'SHOW TABLES LIKE %s;', $wpdb->esc_like( $prefix ) . '%' ), ARRAY_N ) ) { //phpcs:ignore
 			$prefix = $this->generateValidateNewPrefix();
 		}
 
@@ -75,185 +75,260 @@ class HMWP_Models_Prefix {
 	}
 
 	/**
-	 * Run the change prefix process
+	 * Run the change prefix process.
+	 * The tables are renamed in one step, then the saved names, then wp-config.php. When a step fails, the steps before it are undone.
 	 *
 	 * @return bool
 	 */
 	public function changePrefix() {
+		global $wpdb;
 
-		try {
+		$old = $wpdb->base_prefix;
+		$new = $this->prefix;
 
-			if ( $this->prefix ) {
-
-				//Change prefix in the config file
-				if ( ! $this->changePrefixInConfig() ) {
-					HMWP_Classes_Error::setNotification( __( 'Unable to update the <code>wp-config.php</code> file in order to update the Database Prefix.', 'hide-my-wp' ), 'error', false );
-
-					return false;
-				}
-
-				//Change the prefix of all tables
-				$this->changePrefixInDatabase();
-				//Change prefix in Options table
-				$this->changePrefixOptionsDatabase();
-				//Change prefix in User table
-				$this->changePrefixUserDatabase();
-
-				return true;
-			}
-
-		} catch ( Exception $e ) {
+		if ( ! is_string( $new ) || ! preg_match( '/^[A-Za-z0-9_]+$/', $new ) || $old === '' || $new === $old ) {
+			return $this->stop( '' );
 		}
 
-		return false;
+		// A large site needs time, and a closed browser window must not stop it halfway
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 600 ); //phpcs:ignore
+		}
+		ignore_user_abort( true );
+
+		/** @var HMWP_Models_Configfile $config */
+		$config = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Configfile' );
+		if ( ! $config->load() || ! $config->setPrefix( $old, $new ) || ! $config->canSave() ) {
+			return $this->stop( __( 'Unable to update the <code>wp-config.php</code> file in order to update the Database Prefix.', 'hide-my-wp' ) );
+		}
+
+		$others = $this->getOtherSites( $old );
+		$tables = $this->getTables( $old, $others );
+		if ( ! $tables || ! $this->canRename( $tables, $old, $new ) ) {
+			return $this->stop( __( 'Could not fix it. You need to change it manually.', 'hide-my-wp' ) );
+		}
+
+		$errors = $wpdb->suppress_errors( true );
+
+		if ( ! $this->renameTables( $tables, $old, $new ) ) {
+			$wpdb->suppress_errors( $errors );
+
+			return $this->stop( __( 'Could not fix it. You need to change it manually.', 'hide-my-wp' ) );
+		}
+
+		$done = ( $this->renameKeys( $old, $new, $new, $others ) && $config->save() );
+
+		if ( ! $done ) {
+			// Back to the old names
+			$this->renameKeys( $new, $old, $new, array() );
+			$this->renameTables( $tables, $new, $old, true );
+		}
+
+		$wpdb->suppress_errors( $errors );
+		wp_cache_flush();
+
+		return $done ? true : $this->stop( __( 'Could not fix it. You need to change it manually.', 'hide-my-wp' ) );
 	}
 
 	/**
-	 * Process Database Prefix change in the wp-config file
+	 * Keep the message and report that nothing was changed
+	 *
+	 * @param string $message
 	 *
 	 * @return bool
-	 * @throws Exception
-	 * @since 7.3
-	 *
 	 */
-	protected function changePrefixInConfig() {
-
-		if ( $config_file = HMWP_Classes_Tools::getConfigFile() ) {
-
-			$find    = '(\$table_prefix\s*=\s*)([\'"]).+?\\2(\s*;)';
-			$replace = "\$table_prefix = '" . $this->prefix . "';" . PHP_EOL;
-
-			//change the
-			/** @var HMWP_Models_Rules $rulesModel */
-			$rulesModel = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' );
-
-			try {
-				$wp_filesystem = HMWP_Classes_ObjController::initFilesystem();
-
-				if ( ! $rulesModel->isConfigWritable( $config_file ) ) {
-					$current_permission = $wp_filesystem->getchmod( $config_file );
-					$wp_filesystem->chmod( $config_file, 0644 );
-				}
-
-				if ( $rulesModel->isConfigWritable( $config_file ) && $rulesModel->find( $find, $config_file ) ) {
-					$return = $rulesModel->findReplace( $find, $replace, $config_file );
-
-					if ( isset( $current_permission ) ) {
-						$wp_filesystem->chmod( $config_file, octdec( $current_permission ) );
-					}
-
-					return $return;
-				}
-
-			} catch ( Exception $e ) {
-			}
-
+	protected function stop( $message ) {
+		if ( $message !== '' ) {
+			HMWP_Classes_Error::setNotification( $message, 'error', false );
 		}
 
 		return false;
-
 	}
 
 	/**
-	 * Process Database Prefix change in database
+	 * Tables whose name starts with this text
 	 *
-	 * @return void
-	 * @throws Exception
-	 * @since 7.3
+	 * @param string $prefix
 	 *
+	 * @return array name => type
 	 */
-	protected function changePrefixInDatabase() {
+	protected function listTables( $prefix ) {
 		global $wpdb;
 
-		// Get all tables from DB
-		$tables = $wpdb->get_results( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->base_prefix . '%' ), ARRAY_N ); //phpcs:ignore
-
-		// Rename tables
-		foreach ( $tables as $table ) {
-
-			$table = substr( $table[0], strlen( $wpdb->base_prefix ), strlen( $table[0] ) );
-
-			if ( $wpdb->query( 'RENAME TABLE `' . $wpdb->base_prefix . $table . '` TO `' . $this->prefix . $table . '`;' ) === false ) { //phpcs:ignore
-				/* translators: 1: Database table name. */
-				HMWP_Classes_Error::setNotification( sprintf( __( 'Could not rename table %1$s. You may have to rename the table manually.', 'hide-my-wp' ), $wpdb->base_prefix . $table ), 'error', false );
+		$list = array();
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SHOW FULL TABLES LIKE %s', $wpdb->esc_like( $prefix ) . '%' ), ARRAY_N ) as $row ) { //phpcs:ignore
+			if ( isset( $row[1] ) && strpos( $row[0], $prefix ) === 0 ) {
+				$list[ $row[0] ] = $row[1];
 			}
 		}
 
-		// If WP Multisite, rename all blogs
-		if ( HMWP_Classes_Tools::isMultisites() ) {
-			$blogs = $wpdb->get_col( $wpdb->prepare( "SELECT blog_id FROM `" . esc_sql( $this->prefix ) . "blogs` WHERE public = %d AND archived = %d AND mature = %d AND spam = %d ORDER BY blog_id DESC", 1, 0, 0, 0 ) ); //phpcs:ignore
+		return $list;
+	}
 
-			// Make sure there are other blogs to update
-			if ( is_array( $blogs ) ) {
-				// Update each blog's user_roles option
-				foreach ( $blogs as $blog ) {
-					//phpcs:ignore
-					$wpdb->query(
-						$wpdb->prepare(
-							'UPDATE `' . esc_sql( $this->prefix . $blog ) . '_options` SET option_name = %s WHERE option_name = %s LIMIT 1;',
-							$this->prefix . $blog . '_user_roles',
-							$wpdb->base_prefix . $blog . '_user_roles'
-						)
-					);
+	/**
+	 * Prefixes of other WordPress sites in the same database that start with our prefix: wp_ and wp_shop_
+	 *
+	 * @param string $old
+	 *
+	 * @return array
+	 */
+	protected function getOtherSites( $old ) {
+		$tables = $this->listTables( $old );
+		$others = array();
+		foreach ( array_keys( $tables ) as $table ) {
+			if ( substr( $table, - 7 ) !== 'options' ) {
+				continue;
+			}
+			$prefix = substr( $table, 0, - 7 );
+			if ( $prefix === $old || ! isset( $tables[ $prefix . 'posts' ], $tables[ $prefix . 'postmeta' ] ) ) {
+				continue;
+			}
+			// A site of our own network has a number and no users table
+			if ( is_multisite() && preg_match( '/^[0-9]+_$/', substr( $prefix, strlen( $old ) ) ) && ! isset( $tables[ $prefix . 'users' ] ) ) {
+				continue;
+			}
+			$others[] = $prefix;
+		}
+
+		return $others;
+	}
+
+	/**
+	 * The tables to rename, without the tables of other sites and the users tables set by name in wp-config.php
+	 *
+	 * @param string $old
+	 * @param array $others
+	 *
+	 * @return array|false Names without the prefix
+	 */
+	protected function getTables( $old, $others ) {
+		$keep = array();
+		foreach ( array( 'CUSTOM_USER_TABLE', 'CUSTOM_USER_META_TABLE' ) as $name ) {
+			if ( defined( $name ) ) {
+				$keep[] = constant( $name );
+			}
+		}
+
+		$names = array();
+		foreach ( $this->listTables( $old ) as $table => $type ) {
+			if ( in_array( $table, $keep, true ) ) {
+				continue;
+			}
+			foreach ( $others as $other ) {
+				if ( strpos( $table, $other ) === 0 ) {
+					continue 2;
+				}
+			}
+			// A view keeps the old names inside it
+			if ( $type !== 'BASE TABLE' ) {
+				return false;
+			}
+			$names[] = substr( $table, strlen( $old ) );
+		}
+
+		return in_array( 'options', $names, true ) ? $names : false;
+	}
+
+	/**
+	 * Check the new names, and the triggers that hold the old ones
+	 *
+	 * @param array $tables
+	 * @param string $old
+	 * @param string $new
+	 *
+	 * @return bool
+	 */
+	protected function canRename( $tables, $old, $new ) {
+		global $wpdb;
+
+		$taken = $this->listTables( $new );
+		foreach ( $tables as $table ) {
+			if ( isset( $taken[ $new . $table ] ) || strlen( $new . $table ) > 64 ) {
+				return false;
+			}
+		}
+
+		foreach ( (array) $wpdb->get_results( 'SHOW TRIGGERS', ARRAY_A ) as $trigger ) { //phpcs:ignore
+			foreach ( $tables as $table ) {
+				if ( isset( $trigger['Statement'] ) && preg_match( '/(?<![A-Za-z0-9_])' . preg_quote( $old . $table, '/' ) . '(?![A-Za-z0-9_])/', $trigger['Statement'] ) ) {
+					return false;
 				}
 			}
 		}
 
+		return true;
 	}
 
 	/**
-	 * Change Prefix in User Database
+	 * Rename all tables with one command: the database does all of them or none
 	 *
-	 * @return void
+	 * @param array $tables
+	 * @param string $from
+	 * @param string $to
+	 * @param bool $each Try them one by one when the command fails, used on the way back
+	 *
+	 * @return bool
 	 */
-	protected function changePrefixOptionsDatabase() {
+	protected function renameTables( $tables, $from, $to, $each = false ) {
 		global $wpdb;
 
-		// Update options table
-		//phpcs:ignore
-		$updated_options = $wpdb->query(
-			$wpdb->prepare(
-				'UPDATE `' . esc_sql( $this->prefix ) . 'options` SET option_name = %s WHERE option_name = %s LIMIT 1;',
-				$this->prefix . 'user_roles',
-				$wpdb->base_prefix . 'user_roles' )
-		);
-
-		if ( $updated_options === false ) {
-			HMWP_Classes_Error::setNotification( __( 'Could not update prefix references in options table.', 'hide-my-wp' ), 'error', false );
+		$parts = array();
+		foreach ( $tables as $table ) {
+			$parts[] = '`' . str_replace( '`', '``', $from . $table ) . '` TO `' . str_replace( '`', '``', $to . $table ) . '`';
 		}
+
+		if ( $wpdb->query( 'RENAME TABLE ' . join( ', ', $parts ) ) !== false ) { //phpcs:ignore
+			return true;
+		}
+		if ( $each ) {
+			foreach ( $parts as $part ) {
+				$wpdb->query( 'RENAME TABLE ' . $part ); //phpcs:ignore
+			}
+		}
+
+		return false;
 	}
 
 	/**
-	 * Change Prefix in User Database
+	 * Change the prefix in the saved names: the user roles of each site and the user settings
 	 *
-	 * @return void
+	 * @param string $from
+	 * @param string $to
+	 * @param string $tables The prefix the tables have now
+	 * @param array $others Prefixes of other sites that may share the users table
+	 *
+	 * @return bool
 	 */
-	protected function changePrefixUserDatabase() {
+	protected function renameKeys( $from, $to, $tables, $others ) {
 		global $wpdb;
 
-		// Get all usermeta data
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM `%1$s`', esc_sql( $this->prefix . 'usermeta' ) ) ); //phpcs:ignore
-
-		// Change all prefixes in usermeta
-		foreach ( $rows as $row ) {
-			if ( 0 !== strpos( $row->meta_key, $wpdb->base_prefix ) ) {
+		$blogs = array( '' );
+		if ( is_multisite() ) {
+			// Every site, also private and archived ones
+			foreach ( (array) $wpdb->get_col( 'SELECT blog_id FROM `' . esc_sql( $tables ) . 'blogs`' ) as $blog ) { //phpcs:ignore
+				if ( (int) $blog > 1 ) {
+					$blogs[] = (int) $blog . '_';
+				}
+			}
+		}
+		$list = $this->listTables( $tables );
+		foreach ( $blogs as $blog ) {
+			if ( ! isset( $list[ $tables . $blog . 'options' ] ) ) {
 				continue;
 			}
-
-			$pos     = $this->prefix . substr( $row->meta_key, strlen( $wpdb->base_prefix ), strlen( $row->meta_key ) );
 			//phpcs:ignore
-			$updated = $wpdb->query(
-				$wpdb->prepare(
-					'UPDATE `' . esc_sql( $this->prefix . 'usermeta' ) . '` SET meta_key = %s WHERE meta_key = %s LIMIT 1',
-					$pos,
-					$row->meta_key
-				)
-			);
-
-			if ( ! $updated ) {
-				HMWP_Classes_Error::setNotification( __( 'Could not update prefix references in usermeta table.', 'hide-my-wp' ), 'error', false );
+			if ( $wpdb->query( $wpdb->prepare( 'UPDATE `' . esc_sql( $tables . $blog ) . 'options` SET option_name = %s WHERE option_name = %s', $to . $blog . 'user_roles', $from . $blog . 'user_roles' ) ) === false ) {
+				return false;
 			}
 		}
+
+		$usermeta = defined( 'CUSTOM_USER_META_TABLE' ) ? CUSTOM_USER_META_TABLE : $tables . 'usermeta';
+		$sql      = $wpdb->prepare( 'UPDATE `' . esc_sql( $usermeta ) . '` SET meta_key = CONCAT( %s, SUBSTRING( meta_key, %d ) ) WHERE meta_key LIKE %s', $to, strlen( $from ) + 1, $wpdb->esc_like( $from ) . '%' ); //phpcs:ignore
+		foreach ( $others as $other ) {
+			$sql .= $wpdb->prepare( ' AND meta_key NOT LIKE %s', $wpdb->esc_like( $other ) . '%' );
+		}
+
+		return ( $wpdb->query( $sql ) !== false ); //phpcs:ignore
 	}
 
 }

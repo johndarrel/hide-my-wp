@@ -25,63 +25,32 @@ class HMWP_Models_Salts {
 
 
 	/**
-	 * Check if the Salt Values are valid
-	 *
-	 * @return bool
-	 */
-	public function validateSalts() {
-
-		foreach ( $this->defines as $define ) {
-			if ( ! defined( $define ) ) {
-				return false;
-			}
-
-			$value = constant( $define );
-
-			if ( ! $value || 'put your unique phrase here' === $value ) {
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	/**
-	 * Add the new salt values in config file
+	 * Add new keys in wp-config.php. Missing and default keys are added or replaced.
+	 * Keys that come from another place (server settings, another file) are left as they are.
 	 *
 	 * @return bool
 	 * @throws Exception
 	 */
 	public function generateSalts() {
-		$return      = false;
-		$config_file = HMWP_Classes_Tools::getConfigFile();
-
-		/** @var HMWP_Models_Rules $rulesModel */
-		$rulesModel = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rules' );
-
-		//filesystem
-		$wp_filesystem = HMWP_Classes_ObjController::initFilesystem();
-		$content       = $wp_filesystem->get_contents( $config_file );
-
-		foreach ( $this->defines as $define ) {
-			if ( empty( $salts ) ) {
-				$salts = $this->getNewSalts();
-			}
-
-			$salt = array_pop( $salts );
-
-			if ( empty( $salt ) ) {
-				$salt = wp_generate_password( 64, true, true );
-			}
-
-			$salt  = str_replace( '$', '\\$', $salt );
-			$regex = "/(define\s*\(\s*(['\"])$define\\2\s*,\s*)(['\"]).+?\\3(\s*\)\s*;)/";
-
-			$content = preg_replace( $regex, "\${1}'$salt'\${4}", $content );
-
+		/** @var HMWP_Models_Configfile $config */
+		$config = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Configfile' );
+		if ( ! $config->load() ) {
+			return false;
 		}
 
-		return $wp_filesystem->put_contents( $config_file, $content );
+		$salts = array_values( array_filter( (array) $this->getNewSalts(), function ( $salt ) {
+			return is_string( $salt ) && strlen( $salt ) >= 60;
+		} ) );
+
+		foreach ( array_values( $this->defines ) as $index => $define ) {
+			$salt = isset( $salts[ $index ] ) ? $salts[ $index ] : wp_generate_password( 64, true, true );
+
+			if ( ! $config->setConstant( $define, $config->quote( $salt ), true ) ) {
+				return false;
+			}
+		}
+
+		return $config->save();
 	}
 
 	/**

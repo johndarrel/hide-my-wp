@@ -376,6 +376,9 @@ WP Ghost Premium includes crawler controls, but blocking search crawlers such as
 * Update - Temporary Login pages fit phone screens
 * Update - Firewall check for missing PHP files also reads encoded names
 * Update - Custom paths also apply to the WordPress speculation rules
+* Update - Hide Theme Names also covers the theme name in the body classes
+* Update - Security Check repairs work on more server and database setups
+* Update - File permission repairs keep stricter settings of private files
 * Update - wp-config.php is in the default list of Hide Common Files
 * Update - Security Check shows which repairs are in Premium
 

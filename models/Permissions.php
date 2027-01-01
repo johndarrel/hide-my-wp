@@ -105,7 +105,7 @@ class HMWP_Models_Permissions {
 							$chmod = $wp_filesystem->getchmod($path);
 							$suggested = sprintf('%o', $suggested);
 
-							if($suggested < $chmod) {
+							if($this->isTooOpen($chmod, $suggested)) {
 								$values[] = array(
 									'path' => $path,
 									'suggested' => $suggested,
@@ -119,7 +119,7 @@ class HMWP_Models_Permissions {
 						$chmod = $wp_filesystem->getchmod($path);
 						$suggested = sprintf('%o', $suggested);
 
-						if($suggested < $chmod) {
+						if($this->isTooOpen($chmod, $suggested)) {
 							//if it's a directory
 							$values[] = array(
 								'path' => $path,
@@ -139,75 +139,178 @@ class HMWP_Models_Permissions {
     }
 
     /**
-     * Change the invalid permissions with the recommended ones
-     * @param $value
+     * Check if a permission lets somebody do more than the recommended one. 557 is a smaller number than 755, but open for everybody.
+     *
+     * @param string $chmod
+     * @param string $suggested
      *
      * @return bool
      */
-    public function changePermissions( $value ) {
-
-        $wp_filesystem = HMWP_Classes_Tools::initFilesystem();
-
-        if(!$value){
-            return false;
-        }
-
-        try{
-            //fix all files and directories permissions
-            if ($value == 'complete') {
-                $this->changePermissionsAll(ABSPATH, true);
-            }
-
-            //get all invalid permissions
-            $values = $this->getInvalidPermissions();
-            foreach ( $values as $value ) {
-                if(!$wp_filesystem->chmod($value['path'], octdec($value['suggested']))){
-                    return false;
-                }
-            }
-
-        }catch (Exception $e){}
-
-        return true;
+    private function isTooOpen( $chmod, $suggested ) {
+        return ( octdec( (string) $chmod ) & 0777 & ~octdec( (string) $suggested ) ) !== 0;
     }
 
     /**
-     * Changes filesystem permissions.
+     * Change the invalid permissions with the recommended ones
      *
-     * @param string    $file      Path to the file.
-     * @param bool      $recursive Optional. If set to true, changes file permissions recursively.
-     *                             Default false.
-     * @return bool True on success, false on failure.
+     * @param string $value quick|complete
+     *
+     * @return bool False when a file or folder could not be changed
      */
-    private function changePermissionsAll( $file, $recursive = false ) {
+    public function changePermissions( $value ) {
 
-        $wp_filesystem = HMWP_Classes_Tools::initFilesystem();
-
-        if ( $wp_filesystem->is_file( $file ) ) {
-            if(strpos( $file, '.php' ) !== false){
-                $mode = HMW_FILE_PERMISSION;
-            }else{
-                $mode = 0644;
-            }
-        } elseif ( $wp_filesystem->is_dir( $file ) ) {
-            $mode = HMW_DIR_PERMISSION;
-        } else {
+        if ( ! in_array( $value, array( 'quick', 'complete' ), true ) ) {
             return false;
         }
 
-        if ( ! $recursive || ! $wp_filesystem->is_dir( $file ) ) {
-            return $wp_filesystem->chmod( $file, $mode );
+        // Windows has no such permissions, only the read-only mark
+        if ( HMWP_Classes_Tools::isWindows() ) {
+            $done = true;
+            foreach ( $this->getInvalidPermissions() as $row ) {
+                $done = @chmod( $row['path'], HMW_CONFIG_PERMISSION ) && $done; //phpcs:ignore
+            }
+
+            return $done;
         }
 
-        // Is a directory, and we want recursive.
-        $file     = trailingslashit( $file );
-        $filelist = $wp_filesystem->dirlist( $file );
-
-        foreach ( (array) $filelist as $filename => $filemeta ) {
-            $this->changePermissionsAll( $file . $filename,$recursive );
+        $done = true;
+        foreach ( $this->getInvalidPermissions() as $row ) {
+            $done = $this->setMode( $row['path'], octdec( $row['suggested'] ) ) && $done;
         }
 
-        return true;
+        if ( $value === 'complete' ) {
+            if ( function_exists( 'set_time_limit' ) ) {
+                @set_time_limit( 600 ); //phpcs:ignore
+            }
+            ignore_user_abort( true );
+
+            // The content folders can be outside the WordPress folder
+            $roots = array();
+            foreach ( array( ABSPATH, WP_CONTENT_DIR, WP_PLUGIN_DIR, get_theme_root(), $this->getUploadDir() ) as $folder ) {
+                $folder = $folder ? @realpath( $folder ) : false; //phpcs:ignore
+                foreach ( $roots as $root ) {
+                    if ( $folder && strpos( $folder . '/', rtrim( $root, '/' ) . '/' ) === 0 ) {
+                        continue 2;
+                    }
+                }
+                if ( $folder && $folder !== '/' ) {
+                    $roots[] = $folder;
+                }
+            }
+            foreach ( $roots as $root ) {
+                $done = $this->changePermissionsAll( $root ) && $done;
+            }
+        }
+
+        clearstatcache();
+
+        return $done;
+    }
+
+    /**
+     * Files with passwords or keys, server access files and the quarantine of the Malware Scan
+     *
+     * @param string $file Path to the file.
+     *
+     * @return bool
+     */
+    private function isPrivate( $file ) {
+        return ( strpos( $file, '/wp-ghost-quarantine/' ) !== false || preg_match( '/^(?:wp-config.*|\.ht.+|\.user\.ini|php\.ini|\.env.*|.+\.(?:key|pem))$/i', basename( $file ) ) );
+    }
+
+    /**
+     * Check if the file is a program, like the image tools some plugins bring. It has to stay executable.
+     *
+     * @param string $file
+     *
+     * @return bool
+     */
+    private function isProgram( $file ) {
+        $uploads = $this->getUploads();
+        if ( $uploads && strpos( $file, $uploads ) === 0 ) {
+            return false;
+        }
+        $start = (string) @file_get_contents( $file, false, null, 0, 4 ); //phpcs:ignore
+
+        return ( $start === "\x7fELF" || substr( $start, 0, 2 ) === '#!' || $start === "\xcf\xfa\xed\xfe" );
+    }
+
+    /**
+     * The uploads folder, read once
+     *
+     * @return string
+     */
+    private function getUploads() {
+        static $folder = null;
+        if ( $folder === null ) {
+            $folder = (string) @realpath( (string) $this->getUploadDir() ); //phpcs:ignore
+            $folder = ( $folder !== '' ? $folder . '/' : '' );
+        }
+
+        return $folder;
+    }
+
+    /**
+     * Take away what is too much. Nothing is opened more than it is now, and the group and sticky marks stay.
+     *
+     * @param string $path
+     * @param int $allowed
+     *
+     * @return bool
+     */
+    private function setMode( $path, $allowed ) {
+        $mode = @fileperms( $path ); //phpcs:ignore
+        if ( ! $mode ) {
+            return false;
+        }
+        $new = ( $mode & $allowed ) | ( $mode & 07000 );
+
+        return ( ( $mode & 07777 ) === $new || @chmod( $path, $new ) ); //phpcs:ignore
+    }
+
+    /**
+     * Changes the permissions of a folder and everything in it. Links are not followed.
+     *
+     * @param string $root
+     *
+     * @return bool False when a file or folder could not be changed
+     */
+    private function changePermissionsAll( $root ) {
+
+        $done = $this->setMode( $root, HMW_DIR_PERMISSION );
+
+        try {
+            $list = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::SELF_FIRST, RecursiveIteratorIterator::CATCH_GET_CHILD );
+
+            foreach ( $list as $item ) {
+                $path = $item->getPathname();
+                if ( $item->isLink() ) {
+                    continue;
+                }
+
+                if ( $item->isDir() ) {
+                    $done = $this->setMode( $path, HMW_DIR_PERMISSION ) && $done;
+                    continue;
+                }
+                if ( ! $item->isFile() ) {
+                    continue;
+                }
+
+                $mode = $item->getPerms() & 07777;
+                if ( $this->isPrivate( $path ) || preg_match( '/\.(?:php[0-9]?|phtml|inc)$/i', $path ) ) {
+                    // Only stricter: the owner may have closed them for other users of the server
+                    $done = $this->setMode( $path, HMW_FILE_PERMISSION ) && $done;
+                } elseif ( $mode !== 0644 ) {
+                    // Pictures, styles and scripts are read by the web server
+                    $new  = ( ( $mode & 0100 ) && $this->isProgram( $path ) ) ? 0755 : 0644;
+                    $done = ( $mode === $new || @chmod( $path, $new ) ) && $done; //phpcs:ignore
+                }
+            }
+        } catch ( Exception $e ) {
+            return false;
+        }
+
+        return $done;
     }
 
 }
