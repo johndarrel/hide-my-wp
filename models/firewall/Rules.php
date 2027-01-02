@@ -407,11 +407,12 @@ class HMWP_Models_Firewall_Rules {
 			'role_body' => '/"(wp_capabilities|wp_user_level|default_role|users_can_register)"\s*+:|"(role|roles|user_role|new_role)"\s*+:\s*+\[?\s*+"(administrator|editor|shop_manager|super_admin)"/i', // 11.2026
 			'upload'    => '/(\.(php\d*|phtml?|pht|phar|phps|pgif|shtml?|cgi|aspx?|jspx?|hphp)$|\.(php\d*|phtml?|pht|phar)\.|^\.ht|^\.user\.ini$|^php\.ini$|^web\.config$)/i', // 11.2026
 			'sql_union' => '/\bunion (?:all |distinct )?\(?+ ?select (?:(?:null|\d{1,9}|\'[^\']{0,20}\'|@@\w{1,30}|0x[0-9a-f]{1,60}) ?(?:,|--|#|from\b|$)|\(* ?(?:database|schema|version|user|current_user|session_user|system_user|group_concat|concat|concat_ws|load_file|char|hex|unhex|md5|sha1|substring|ascii|extractvalue|updatexml) ?\([^()]{0,120}+\)|\* ?from ?\(+ ?select\b|[^;]{1,200}?\bfrom [`\w.]{0,40}(?:_users|_usermeta|_options|information_schema)\b)/', // 01.2027
-			'sql_short' => '/\( ?select @@\w|\bunion (?:all |distinct )?\(?+ ?select [^;]{0,200}?\b(?:sleep|benchmark|pg_sleep)(?:\( ?\d| \( ?\d{1,9} ?\)++ ?(?:--|#|\/\*))|\b(?:or|and|where) [`\w.]{1,40} ?(?:=|<|>|like|in) ?\(* ?(?:sleep|benchmark|pg_sleep)(?:\( ?\d| \( ?\d{1,9} ?\)++ ?(?:--|#|\/\*))|\bcase when [^;]{1,100}? then \(*(?:sleep|benchmark)\(\d|^[\d \'"]{0,9}\(+ ?(?:sleep|benchmark|pg_sleep)\( ?\d[^()]{0,60}\)|^\S{0,40}?[\'")]++ ?(?:or|and) ?\(* ?(\d{1,6}) ?(?:=|<|>) ?\d{1,6} ?\)* ?(?:--|#|\/\*)[\s+-]{0,3}\w{0,2}$|^[\d ]{0,9}\(+ ?select \d{1,9} ?[-+*] ?\d{1,9} ?\)/', // 01.2027
+			'sql_short' => '/\bunion\(++select\(|^\s*+-?\d{1,9}\)*+ (?:or|and) (\d{1,6}) ?= ?\1 ?(?:--|#|$)|\( ?select @@\w|\bunion (?:all |distinct )?\(?+ ?select [^;]{0,200}?\b(?:sleep|benchmark|pg_sleep)(?:\( ?\d| \( ?\d{1,9} ?\)++ ?(?:--|#|\/\*))|\b(?:or|and|where) [`\w.]{1,40} ?(?:=|<|>|like|in) ?\(* ?(?:sleep|benchmark|pg_sleep)(?:\( ?\d| \( ?\d{1,9} ?\)++ ?(?:--|#|\/\*))|\bcase when [^;]{1,100}? then \(*(?:sleep|benchmark)\(\d|^[\d \'"]{0,9}\(+ ?(?:sleep|benchmark|pg_sleep)\( ?\d[^()]{0,60}\)|^\S{0,40}?[\'")]++ ?(?:or|and) ?\(* ?(\d{1,6}) ?(?:=|<|>) ?\d{1,6} ?\)* ?(?:--|#|\/\*)[\s+-]{0,3}\w{0,2}$|^[\d ]{0,9}\(+ ?select \d{1,9} ?[-+*] ?\d{1,9} ?\)/', // 01.2027
+			'sql_alone' => '/^\s*+\(*+ ?(?:sleep|benchmark|pg_sleep)\( ?\d{1,3} ?\)++\s*+$/', // 01.2027
 			'php_lines' => '/(?:^|[;{])\s*+(?:echo|print|return|die|exit)\s*+\(?\s*+`\s*+[a-z\/.$][^`<>\n]{0,200}`\s*+\)?\s*+;|^\s*+ob_start\s*+\(\s*+\)\s*+;|^[^\n\'"]{0,40}[\'"][\s)]*+;\s*+@?+(?:system|exec|shell_exec|passthru|popen|proc_open|eval|assert|phpinfo|file_put_contents)\(/', // 01.2027
 			'colon_call' => '/^[\w. -]{0,40}:(?:(?:exec|passthru|shell_exec|popen|proc_open):[^:\s]|system:[^:\s][^:]{0,100}?[\s\/])|^\s*+@?+\w{3,30}\s*+\(\s*+\$_(?:get|post|request|cookie|server)\b[^()]{0,60}+\)\s*+;?\s*+\?>/', // 01.2027
 			'pipe_call' => '/^[\w. -]{0,60}\|(?:system|exec|passthru|shell_exec|popen|proc_open|assert|eval|call_user_func)$/', // 01.2027
-			'climb_far' => '/^(?!.{0,300}\.(?:jpe?g|png|gif|webp|svg|css|js|pdf|html?)\s*+$)\s*+[\w.\/\\\\-]{0,60}?(?:(?:\.\.[\/\\\\]++){4}\S{0,200}+|(?:\.\.[\/\\\\]++){2}[\w.\/-]{0,100}?\.php)\s*+$/', // 01.2027
+			'climb_far' => '/^(?!.{0,300}\.(?:jpe?g|png|gif|webp|svg|css|js|pdf|html?)\s*+$)\s*+[\w.\/\\\\-]{0,60}?(?:(?:\.\.[\/\\\\]++){4}\S{0,200}+|(?:\.\.[\/\\\\]++){2}[\w.\/-]{0,100}?\.php|(?:\.\.[\/\\\\]++){2,}wp-(?:config|login|load|settings)\b\S{0,20})\s*+$/', // 01.2027
 			'script_text' => '/^[\s\w-]{0,40}["\'`][\s"\'`>-]{0,10}(?:<\/[a-z]{1,10}\s*+>\s*+){1,5}<script\b|["\'`]\s++on[a-z]{3,22}\s*+=\s*+["\'`]?+\(?+(?:alert|confirm|prompt|eval|atob|import)\)?+\s*+[(`]/', // 01.2027
 			'script_link' => '/\b(?:href|src|action|formaction|data)\s*+=\s*+["\'`]?+\s*+(?:javascript|vbscript)\s*+:\s*+(?!void\b)[\w.\[]{1,40}+\s*+[(`]/', // 01.2027
 			'file_far'  => '/^[\s"\']*+(?:file:)?[\/.\\\\]{0,300}[\/\\\\](?:etc[\/\\\\]+(?:passwd|shadow|group|gshadow|hosts|hostname|issue|motd|fstab|mtab|crontab|sudoers|os-release|resolv\.conf|(?:apache2|httpd|nginx|mysql|ssh|php)[\/\\\\][\w.\/-]{1,100})|proc[\/\\\\]+(?:self|version|cpuinfo|mounts|net)\b[\w.\/-]{0,60}|var[\/\\\\]+log[\/\\\\]+[\w.\/-]{1,100})(?:%00|\x00)?\s*+$/i', // 01.2027
@@ -898,6 +899,10 @@ class HMWP_Models_Firewall_Rules {
 				if ( $this->matchGhost( $this->getGhostRegex( $name ), $sql ) ) {
 					return array( 'code' => 'FW_GHOST_FIELD_SQLI', 'area' => 'request', 'pattern' => $name );
 				}
+			}
+			// A field that holds only a wait call; a search box may ask about it // 01.2027
+			if ( ! $search && $this->matchGhost( $this->getGhostRegex( 'sql_alone' ), $sql ) ) {
+				return array( 'code' => 'FW_GHOST_FIELD_SQLI', 'area' => 'request', 'pattern' => 'sql_alone' );
 			}
 		}
 
