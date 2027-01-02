@@ -64,6 +64,11 @@ class HMWP_Controllers_Overview extends HMWP_Classes_FrontController {
 			HMWP_Classes_Error::setNotification( esc_html__( 'Your paths have changed. Confirm you can still log in.', 'hide-my-wp' ) . ' <a href="' . esc_url( HMWP_Classes_Tools::getSettingsUrl( 'hmwp_permalinks' ) ) . '" class="btn btn-default btn-sm ml-3">' . esc_html__( 'Change Paths', 'hide-my-wp' ) . '</a>' );
 		}
 
+		// The Safe URL was changed by the update, as on the settings pages
+		if ( get_transient( 'hmwp_safeurl_changed' ) ) {
+			HMWP_Classes_Error::setNotification( esc_html__( 'For your security, your Safe URL has changed. Save the new one:', 'hide-my-wp' ) . ' <strong>' . esc_html( site_url() . '/wp-login.php?' . HMWP_Classes_Tools::getOption( 'hmwp_disable_name' ) ) . '</strong>' );
+		}
+
 		// Same restore offer as on the settings pages
 		if ( get_transient( 'hmwp_restore' ) == 1 ) {
 			$restoreLink = '<a href="' . esc_url( add_query_arg( array( 'hmwp_nonce' => wp_create_nonce( 'hmwp_restore_settings' ), 'action' => 'hmwp_restore_settings' ) ) ) . '" class="btn btn-default btn-sm ml-3">' . esc_html__( "Restore Settings", 'hide-my-wp' ) . '</a>';

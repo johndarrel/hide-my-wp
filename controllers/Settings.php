@@ -168,6 +168,15 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 		}
 
 		// Setting Alerts based on Logout and Error statements
+		// The Safe URL was changed by the update: show the new one until the Advanced page is opened
+		if ( get_transient( 'hmwp_safeurl_changed' ) ) {
+			if ( HMWP_Classes_Tools::getValue( 'page' ) === 'hmwp_advanced' ) {
+				delete_transient( 'hmwp_safeurl_changed' );
+			} else {
+				HMWP_Classes_Error::setNotification( esc_html__( 'For your security, your Safe URL has changed. Save the new one:', 'hide-my-wp' ) . ' <strong>' . esc_html( site_url() . '/wp-login.php?' . HMWP_Classes_Tools::getOption( 'hmwp_disable_name' ) ) . '</strong>' );
+			}
+		}
+
 		if ( get_transient( 'hmwp_restore' ) == 1 ) {
 			$restoreLink = '<a href="' . esc_url( add_query_arg( array( 'hmwp_nonce' => wp_create_nonce( 'hmwp_restore_settings' ), 'action'     => 'hmwp_restore_settings' ) ) ) . '" class="btn btn-default btn-sm ml-3">' . esc_html__( "Restore Settings", 'hide-my-wp' ) . '</a>';
 			HMWP_Classes_Error::setNotification( esc_html__( 'Do you want to restore the last saved settings?', 'hide-my-wp' ) . $restoreLink );
@@ -1451,8 +1460,8 @@ class HMWP_Controllers_Settings extends HMWP_Classes_FrontController {
 	 * @return array The settings of this version that were not restored.
 	 */
 	public function restoreOptions( $options ) {
-		// The account and white label values stay as this site has them
-		$keep = array( 'hmwp_token', 'api_token', 'hmwp_account', 'hmwp_host', 'hmwp_plugin_name', 'hmwp_plugin_menu', 'hmwp_plugin_logo', 'hmwp_plugin_website', 'hmwp_plugin_account_show' );
+		// The account, white label and Safe URL values stay as this site has them: a backup from another site must not bring its Safe URL // 01.2027
+		$keep = array( 'hmwp_disable_name', 'hmwp_email_address', 'hmwp_token', 'api_token', 'hmwp_account', 'hmwp_host', 'hmwp_plugin_name', 'hmwp_plugin_menu', 'hmwp_plugin_logo', 'hmwp_plugin_website', 'hmwp_plugin_account_show' );
 
 		// One captcha at a time: a backup that names one switches off those it doesn't know
 		$captchas = array( 'brute_use_math', 'brute_use_turnstile', 'brute_use_google', 'brute_use_captcha', 'brute_use_captcha_v3' );

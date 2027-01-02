@@ -634,6 +634,14 @@ class HMWP_Classes_Tools {
 			$first_run = ( ! is_array( $saved ) || empty( $saved['hmwp_ver'] ) );
 		}
 
+		// The published example backup gave many sites one Safe URL parameter: this site gets its own (re-packs included) // 01.2027
+		if ( ! empty( self::$options['hmwp_disable_name'] ) && self::isPublicSafeName( self::$options['hmwp_disable_name'] ) ) {
+			self::$options['hmwp_disable_name'] = self::generateRandomString( 32 );
+			self::saveOptions();
+			set_transient( 'hmwp_safeurl_changed', 1, MONTH_IN_SECONDS );
+			add_action( 'admin_init', array( __CLASS__, 'sendLoginPathsApi' ) );
+		}
+
 		// X-XSS-Protection is deprecated and can open XSS holes, stop sending it (any version, re-packs included)
 		if ( isset( self::$options['hmwp_security_headers'] ) && is_array( self::$options['hmwp_security_headers'] ) && isset( self::$options['hmwp_security_headers']['X-XSS-Protection'] ) ) {
 			unset( self::$options['hmwp_security_headers']['X-XSS-Protection'] );
@@ -1424,11 +1432,23 @@ class HMWP_Classes_Tools {
 	public static function calledSafeUrl() {
 
 		// If safe parameter is set, clear the banned IPs and let the default paths
-		if ( HMWP_Classes_Tools::getIsset( HMWP_Classes_Tools::getOption( 'hmwp_disable_name' ) ) ) {
+		$name = (string) HMWP_Classes_Tools::getOption( 'hmwp_disable_name' );
+		if ( $name !== '' && HMWP_Classes_Tools::getIsset( $name ) && ! self::isPublicSafeName( $name ) ) {
 			return true;
 		}
 
 		return false;
+	}
+
+	/**
+	 * A Safe URL parameter that was published in an old example backup file works on no site // 01.2027
+	 *
+	 * @param string $name
+	 *
+	 * @return bool
+	 */
+	public static function isPublicSafeName( $name ) {
+		return hash_equals( '1f490531eb9d0af1dfaedacbcb39c408cccfa4af12d4cba9ed236d12c9c5f9cb', hash( 'sha256', (string) $name ) );
 	}
 
 
