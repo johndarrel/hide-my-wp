@@ -1119,7 +1119,11 @@ class HMWP_Controllers_SecurityCheck extends HMWP_Classes_FrontController {
 		} else {
 			$url = admin_url( HMWP_Classes_Tools::getOption( 'hmwp_admin-ajax_url' ) ) . '?hmwp_preview=' . $disable_name;
 		}
-		$url       = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rewrite' )->find_replace_url( $url );
+		$url = HMWP_Classes_ObjController::getClass( 'HMWP_Models_Rewrite' )->find_replace_url( $url );
+		// The check is a visitor, and visitors get the custom admin path. The old one is closed for them.
+		if ( HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ) <> HMWP_Classes_Tools::getOption( 'hmwp_admin_url' ) ) {
+			$url = str_replace( '/' . HMWP_Classes_Tools::getDefault( 'hmwp_admin_url' ) . '/', '/' . HMWP_Classes_Tools::getOption( 'hmwp_admin_url' ) . '/', $url );
+		}
 		$targets[] = array( 'role' => 'ajax', 'url' => $url );
 
 
