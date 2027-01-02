@@ -402,16 +402,6 @@ class HMWP_Models_EventsLog extends HMWP_Models_Firewall_Threats {
 			wp_mail( $to, $subject, $message );
 		}
 
-		// Tell the cloud so it can alert on its side too
-		HMWP_Classes_Tools::hmwp_remote_post( _HMWP_ACCOUNT_SITE_ . '/api/log', array(
-			'action' => 'security_logging_disabled',
-			'data'   => serialize( array(
-				'logtype'  => $label,
-				'username' => $user->user_login,
-				'email'    => $user->user_email,
-				'ip'       => $ip,
-				'url'      => $site,
-			) ),
-		), array( 'timeout' => 5, 'blocking' => false ) );
+		// The free version keeps event data on the site: nothing is sent to the cloud // 01.2027
 	}
 }
